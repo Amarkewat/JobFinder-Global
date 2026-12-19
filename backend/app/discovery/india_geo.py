@@ -65,6 +65,25 @@ STATE_ALIASES: dict[str, str] = {
     "ts": "Telangana",
 }
 
+PRIORITY_INDIAN_CITIES: tuple[str, ...] = (
+    "Mumbai",
+    "Navi Mumbai",
+    "Thane",
+    "Pune",
+    "Bengaluru",
+    "Hyderabad",
+    "Chennai",
+    "Delhi",
+    "New Delhi",
+    "Noida",
+    "Gurugram",
+    "Ahmedabad",
+    "Surat",
+    "Kolkata",
+    "Nagpur",
+    "Nashik",
+)
+
 CITY_TO_STATE: dict[str, tuple[str, str]] = {
     "bengaluru": ("Bengaluru", "Karnataka"),
     "bangalore": ("Bengaluru", "Karnataka"),
@@ -132,7 +151,197 @@ CITY_TO_STATE: dict[str, tuple[str, str]] = {
     "port blair": ("Port Blair", "Andaman and Nicobar Islands"),
     "kavaratti": ("Kavaratti", "Lakshadweep"),
     "silvassa": ("Silvassa", "Dadra and Nagar Haveli and Daman and Diu"),
+    "rajkot": ("Rajkot", "Gujarat"),
+    "ernakulam": ("Ernakulam", "Kerala"),
+    "howrah": ("Howrah", "West Bengal"),
+    "mohali": ("Mohali", "Punjab"),
+    "sahibzada ajit singh nagar": ("Mohali", "Punjab"),
+    "erode": ("Erode", "Tamil Nadu"),
+    "serilingampally": ("Serilingampally", "Telangana"),
+    "seri lingampally": ("Serilingampally", "Telangana"),
+    "secunderabad": ("Secunderabad", "Telangana"),
+    "rangareddy": ("Rangareddy", "Telangana"),
+    "ranga reddy": ("Rangareddy", "Telangana"),
+    "gautam buddha nagar": ("Gautam Buddha Nagar", "Uttar Pradesh"),
+    "north 24 parganas": ("North 24 Parganas", "West Bengal"),
+    "south 24 parganas": ("South 24 Parganas", "West Bengal"),
+    "hooghly": ("Hooghly", "West Bengal"),
+    "gandhi nagar": ("Gandhinagar", "Gujarat"),
+    "kanchipuram": ("Kanchipuram", "Tamil Nadu"),
+    "kancheepuram": ("Kanchipuram", "Tamil Nadu"),
+    "tiruvallur": ("Tiruvallur", "Tamil Nadu"),
+    "thiruvallur": ("Tiruvallur", "Tamil Nadu"),
+    "kolhapur": ("Kolhapur", "Maharashtra"),
+    "jalandhar": ("Jalandhar", "Punjab"),
+    "gwalior": ("Gwalior", "Madhya Pradesh"),
+    "amritsar": ("Amritsar", "Punjab"),
+    "ambala": ("Ambala", "Haryana"),
+    "aligarh": ("Aligarh", "Uttar Pradesh"),
+    "ajmer": ("Ajmer", "Rajasthan"),
+    "tirupati": ("Tirupati", "Andhra Pradesh"),
+    "pulwama": ("Pulwama", "Jammu and Kashmir"),
+    "pondicherry": ("Puducherry", "Puducherry"),
+    "panipat": ("Panipat", "Haryana"),
+    "moradabad": ("Moradabad", "Uttar Pradesh"),
+    "meerut": ("Meerut", "Uttar Pradesh"),
+    "mangalore": ("Mangaluru", "Karnataka"),
+    "kasaragod": ("Kasaragod", "Kerala"),
+    "kasargod": ("Kasaragod", "Kerala"),
+    "karur": ("Karur", "Tamil Nadu"),
+    "karnal": ("Karnal", "Haryana"),
+    "jharsuguda": ("Jharsuguda", "Odisha"),
+    "jamshedpur": ("Jamshedpur", "Jharkhand"),
+    "dindigul": ("Dindigul", "Tamil Nadu"),
+    "yamuna nagar": ("Yamuna Nagar", "Haryana"),
+    "yamunanagar": ("Yamuna Nagar", "Haryana"),
+    "vellore": ("Vellore", "Tamil Nadu"),
+    "vapi": ("Vapi", "Gujarat"),
+    "valsad": ("Valsad", "Gujarat"),
+    "udupi": ("Udupi", "Karnataka"),
+    "tonk": ("Tonk", "Rajasthan"),
+    "tiruppur": ("Tiruppur", "Tamil Nadu"),
+    "solapur": ("Solapur", "Maharashtra"),
+    "sikar": ("Sikar", "Rajasthan"),
+    "satara": ("Satara", "Maharashtra"),
+    "sangli": ("Sangli", "Maharashtra"),
+    "saharanpur": ("Saharanpur", "Uttar Pradesh"),
+    "rewari": ("Rewari", "Haryana"),
+    "patiala": ("Patiala", "Punjab"),
+    "nellore": ("Nellore", "Andhra Pradesh"),
+    "nagaur": ("Nagaur", "Rajasthan"),
+    "kheda": ("Kheda", "Gujarat"),
+    "kanpur nagar": ("Kanpur Nagar", "Uttar Pradesh"),
+    "jhajjar": ("Jhajjar", "Haryana"),
+    "jamnagar": ("Jamnagar", "Gujarat"),
+    "gorakhpur": ("Gorakhpur", "Uttar Pradesh"),
+    "dhule": ("Dhule", "Maharashtra"),
+    "dharwad": ("Dharwad", "Karnataka"),
+    "dewas": ("Dewas", "Madhya Pradesh"),
+    "cuttack": ("Cuttack", "Odisha"),
+    "chittorgarh": ("Chittorgarh", "Rajasthan"),
+    "botad": ("Botad", "Gujarat"),
+    "bijnor": ("Bijnor", "Uttar Pradesh"),
+    "bhilai": ("Bhilai", "Chhattisgarh"),
+    "belgaum": ("Belagavi", "Karnataka"),
+    "belagavi": ("Belagavi", "Karnataka"),
+    "sonipat": ("Sonipat", "Haryana"),
+    "kota": ("Kota", "Rajasthan"),
+    "jabalpur": ("Jabalpur", "Madhya Pradesh"),
+    "bhilwara": ("Bhilwara", "Rajasthan"),
+    "agra": ("Agra", "Uttar Pradesh"),
+    "alwar": ("Alwar", "Rajasthan"),
+    "panchkula": ("Panchkula", "Haryana"),
+    "rohtak": ("Rohtak", "Haryana"),
+    "siliguri": ("Siliguri", "West Bengal"),
+    "bareilly": ("Bareilly", "Uttar Pradesh"),
+    "south delhi": ("Delhi", "Delhi"),
+    "south west delhi": ("Delhi", "Delhi"),
+    "north delhi": ("Delhi", "Delhi"),
+    "west delhi": ("Delhi", "Delhi"),
+    "east delhi": ("Delhi", "Delhi"),
+    "central delhi": ("Delhi", "Delhi"),
+    "north west delhi": ("Delhi", "Delhi"),
+    "new delhi": ("New Delhi", "Delhi"),
+    "mumbai city": ("Mumbai", "Maharashtra"),
+    "mumbai suburban": ("Mumbai", "Maharashtra"),
 }
+
+PIN3_TO_STATE: dict[str, str] = {
+    "160": "Chandigarh",
+    "403": "Goa",
+    "605": "Puducherry",
+    "682": "Lakshadweep",
+    "737": "Sikkim",
+    "744": "Andaman and Nicobar Islands",
+    "790": "Arunachal Pradesh",
+    "791": "Arunachal Pradesh",
+    "792": "Arunachal Pradesh",
+    "793": "Meghalaya",
+    "794": "Meghalaya",
+    "795": "Manipur",
+    "796": "Mizoram",
+    "797": "Nagaland",
+    "798": "Nagaland",
+    "799": "Tripura",
+}
+
+PIN2_TO_STATE: dict[str, str] = {
+    "11": "Delhi",
+    "12": "Haryana",
+    "13": "Haryana",
+    "14": "Punjab",
+    "15": "Punjab",
+    "17": "Himachal Pradesh",
+    "18": "Jammu and Kashmir",
+    "30": "Rajasthan",
+    "31": "Rajasthan",
+    "32": "Rajasthan",
+    "33": "Rajasthan",
+    "34": "Rajasthan",
+    "36": "Gujarat",
+    "37": "Gujarat",
+    "38": "Gujarat",
+    "40": "Maharashtra",
+    "41": "Maharashtra",
+    "42": "Maharashtra",
+    "43": "Maharashtra",
+    "44": "Maharashtra",
+    "45": "Madhya Pradesh",
+    "46": "Madhya Pradesh",
+    "47": "Madhya Pradesh",
+    "48": "Madhya Pradesh",
+    "49": "Chhattisgarh",
+    "50": "Telangana",
+    "51": "Andhra Pradesh",
+    "52": "Andhra Pradesh",
+    "53": "Andhra Pradesh",
+    "56": "Karnataka",
+    "57": "Karnataka",
+    "58": "Karnataka",
+    "59": "Karnataka",
+    "60": "Tamil Nadu",
+    "61": "Tamil Nadu",
+    "62": "Tamil Nadu",
+    "63": "Tamil Nadu",
+    "64": "Tamil Nadu",
+    "67": "Kerala",
+    "68": "Kerala",
+    "69": "Kerala",
+    "70": "West Bengal",
+    "71": "West Bengal",
+    "72": "West Bengal",
+    "75": "Odisha",
+    "76": "Odisha",
+    "77": "Odisha",
+    "78": "Assam",
+    "80": "Bihar",
+    "84": "Bihar",
+    "85": "Bihar",
+}
+
+# Ambiguous multi-state city names in India that must NEVER be guessed without explicit state evidence.
+AMBIGUOUS_INDIAN_CITIES: set[str] = {
+    "aurangabad",
+    "bilaspur",
+    "hamirpur",
+    "islampur",
+    "pratapgarh",
+    "raigarh",
+    "ramgarh",
+    "shahjahanpur",
+}
+
+
+def infer_state_from_postal_code(postal_code: str | None) -> str | None:
+    """Return Indian state/UT from a 6-digit Indian PIN code when unambiguous."""
+    if not postal_code:
+        return None
+    digits = re.sub(r"\D", "", postal_code)
+    if len(digits) != 6:
+        return None
+    if digits[:3] in PIN3_TO_STATE:
+        return PIN3_TO_STATE[digits[:3]]
+    return PIN2_TO_STATE.get(digits[:2])
 
 INDUSTRIES: tuple[dict[str, str], ...] = (
     {"key": "it_software", "label": "IT and Software"},
@@ -151,16 +360,37 @@ INDUSTRIES: tuple[dict[str, str], ...] = (
 INDUSTRY_KEYS = {item["key"] for item in INDUSTRIES}
 
 _INDUSTRY_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("it_software", ("it", "software", "saas", "tech", "information technology", "cloud", "cyber", "ai", "digital")),
-    ("startups", ("startup", "startups", "venture", "seed", "fintech startup", "edtech", "healthtech")),
-    ("banking_finance", ("bank", "banking", "finance", "financial", "insurance", "fintech", "nbfc", "capital")),
+    ("it_software", ("it", "software", "saas", "tech", "technologies", "infotech", "systems", "information technology", "cloud", "cyber", "cybersecurity", "ai", "analytics", "data analytics", "digital", "computing", "microsystems", "robotics", "telecom", "telecommunications", "edtech")),
+    ("startups", ("startup", "startups", "venture", "ventures", "seed")),
+    ("banking_finance", ("bank", "banking", "finance", "financial", "insurance", "fintech", "nbfc", "capital", "investments", "securities", "wealth", "broking", "payments", "credit")),
     ("bpo_support", ("bpo", "kpo", "customer support", "call center", "contact center", "outsourcing", "bpm")),
-    ("manufacturing", ("manufacturing", "factory", "industrial", "automotive", "textile", "pharma manufacturing", "fmcg")),
-    ("healthcare", ("health", "healthcare", "hospital", "pharma", "medical", "biotech", "diagnostics")),
-    ("retail", ("retail", "ecommerce", "e-commerce", "consumer", "store", "merchandising")),
-    ("engineering", ("engineering", "infrastructure", "construction", "civil", "mechanical", "electrical", "semiconductor")),
-    ("government", ("government", "psu", "public sector", "ministry", "municipal", "railways", "defence", "psu")),
+    ("manufacturing", ("manufacturing", "factory", "industrial", "industries", "automotive", "auto", "motors", "pharma manufacturing", "fmcg", "textiles", "steel", "chemicals", "polymers", "plastics", "cement", "tyres", "logistics", "supply chain")),
+    ("healthcare", ("health", "healthcare", "hospital", "hospitals", "pharma", "pharmaceuticals", "medical", "biotech", "diagnostics", "medtech", "therapeutics", "life sciences")),
+    ("retail", ("retail", "ecommerce", "e-commerce", "consumer", "store", "stores", "merchandising", "apparel", "fashion")),
+    ("engineering", ("engineering", "infrastructure", "infra", "construction", "constructions", "civil", "mechanical", "electrical", "semiconductor", "power", "energy", "solar", "projects", "consulting")),
+    ("government", ("government", "psu", "public sector", "ministry", "municipal", "railways", "defence")),
     ("mnc", ("mnc", "multinational", "global capability center", "gcc")),
+)
+
+_SUB_INDUSTRY_KEYWORDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("ai_ml", "it_software", ("artificial intelligence", "ai", "machine learning", "genai", "robotics")),
+    ("cybersecurity", "it_software", ("cybersecurity", "cyber", "infosec", "security")),
+    ("data_analytics", "it_software", ("analytics", "data science", "big data", "observability")),
+    ("software_development", "it_software", ("software", "saas", "infotech", "technologies", "systems", "cloud", "digital")),
+    ("telecommunications", "engineering", ("telecom", "telecommunications", "network")),
+    ("fintech", "banking_finance", ("fintech", "payments", "broking", "digital banking")),
+    ("insurance", "banking_finance", ("insurance", "insurtech", "assurance")),
+    ("banking", "banking_finance", ("bank", "banking")),
+    ("financial_services", "banking_finance", ("finance", "financial", "capital", "wealth", "securities", "investments", "nbfc")),
+    ("pharmaceuticals", "healthcare", ("pharma", "pharmaceuticals", "biotech", "therapeutics", "life sciences")),
+    ("healthcare_services", "healthcare", ("healthcare", "hospital", "diagnostics", "medical", "medtech")),
+    ("automotive", "manufacturing", ("automotive", "motors", "ev", "mobility")),
+    ("logistics", "manufacturing", ("logistics", "supply chain", "freight", "cargo")),
+    ("manufacturing_industrial", "manufacturing", ("manufacturing", "textiles", "steel", "chemicals", "polymers", "industries")),
+    ("ecommerce", "retail", ("ecommerce", "e-commerce", "d2c", "marketplace")),
+    ("retail_consumer", "retail", ("retail", "stores", "apparel", "fashion", "merchandising")),
+    ("consulting", "engineering", ("consulting", "advisory", "advisors")),
+    ("education", "it_software", ("edtech", "education", "learning")),
 )
 
 
@@ -196,11 +426,33 @@ def infer_indian_location(location_text: str | None) -> tuple[str | None, str | 
             c_name, s_name = CITY_TO_STATE[low]
             city = city or c_name
             state = state or s_name
-        elif low in STATE_ALIASES:
+        elif low in STATE_ALIASES and low not in AMBIGUOUS_INDIAN_CITIES:
             if len(low) <= 2 and (low in _AMBIGUOUS_INDIAN_STATE_CODES or not has_india_context):
                 continue
             state = state or STATE_ALIASES[low]
     return city, state
+
+
+def infer_industry_from_evidence(
+    name: str,
+    *,
+    description: str | None = None,
+    sector: str = "private",
+) -> tuple[str, str | None]:
+    """Infer evidence-based (canonical_industry, sub_industry) from factual name/description without guessing."""
+    if sector == "government":
+        return "government", "government"
+    combined = re.sub(r"\s+", " ", f"{name} {description or ''}".lower()).replace("&", " and ")
+    # Require explicit domain words; avoid turning 'techcity realty' into IT software when 'realty' is dominant.
+    if re.search(r"\b(?:realty|real estate|developers|builders|housing)\b", combined) and not re.search(
+        r"\b(?:software|saas|fintech|cloud|cybersecurity|artificial intelligence)\b", combined
+    ):
+        return "other", None
+    for sub, parent, kws in _SUB_INDUSTRY_KEYWORDS:
+        if any(re.search(rf"\b{re.escape(kw)}\b", combined) for kw in kws):
+            return parent, sub
+    canon = normalize_industry(combined, sector=sector)
+    return canon, None
 
 
 def normalize_industry(value: str | None, *, sector: str = "private") -> str:

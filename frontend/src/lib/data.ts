@@ -2,6 +2,8 @@ export type Page<T> = { items: T[]; total: number; page: number; size: number };
 export type Company = {
   id: number;
   name: string;
+  display_name?: string | null;
+  legal_name?: string | null;
   description: string;
   country: string;
   sector: string;
@@ -17,6 +19,17 @@ export type Company = {
   verification_confidence?: number;
   verification_evidence?: string | null;
   last_verified_at?: string | null;
+  registration_id?: string | null;
+  priority_score?: number;
+  priority_tier?: string;
+  active_vacancies_count?: number;
+  career_pages?: {
+    id: number;
+    url: string;
+    page_type: string;
+    ats_provider?: string | null;
+    last_verified_at?: string | null;
+  }[];
 };
 export type Job = {
   id: number;

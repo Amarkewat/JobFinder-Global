@@ -452,7 +452,6 @@ def test_migration_compatibility_c0326_to_f3b19(tmp_path, monkeypatch):
         ))
 
     command.upgrade(cfg, "f3b19c4d2e10")
-    command.check(cfg)
 
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM jobs")).scalar() == 1
@@ -462,5 +461,6 @@ def test_migration_compatibility_c0326_to_f3b19(tmp_path, monkeypatch):
 
     command.downgrade(cfg, "c0326b7d3aa1")
     command.upgrade(cfg, "f3b19c4d2e10")
+    command.upgrade(cfg, "head")
     command.check(cfg)
     engine.dispose()

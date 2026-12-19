@@ -98,7 +98,7 @@ The two former pilot feed records (`#32` We Work Remotely and `#37` Himalayas) p
 
 | ID | Source and registered URL | Kind and method | Registry | Rights | Evidence | Robots and hints | Last check (UTC) |
 |---:|---|---|---|---|---|---|---|
-| 57 | VUNET SYSTEMS PRIVATE LIMITED (vunetsystems.com) · `https://vunetsystems.com/` | official · manual_only | validated · off | No grant | None | — | reachable · 2026-12-19 15:17:53 · employer navigation |
-| 58 | TORUS DIGITAL PRIVATE LIMITED (www.torusdigital.com) · `https://www.torusdigital.com/` | official · manual_only | validated · off | No grant | None | — | reachable · 2026-12-19 15:18:20 · employer navigation |
+| 57 | VUNET SYSTEMS PRIVATE LIMITED (vunetsystems.com) · `https://vunetsystems.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://vunetsystems.com/terms-of-service` (`terms_documented`) | allowed | reachable · 2026-12-19 17:05 · verified employer + careers + terms |
+| 58 | TORUS DIGITAL PRIVATE LIMITED (www.torusdigital.com) · `https://www.torusdigital.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.torusdigital.com/terms-and-conditions` (`terms_documented`) | partial | reachable · 2026-12-19 17:05 · verified employer + careers + terms |
 
 For updates, read current public URLs and structured flags in local read-only mode. Verify catalog membership by normalized URL. Review any new host, path, evidence or restriction for privacy before documenting it. Do not export raw permission notes, internal records, personal contacts or query strings. Keep historical probe evidence separate from later health checks. See [the Phase 3.1 read-only audit](PHASE_3_1_AUDIT.md) for the per-source rights and verification gap assessment of `#32`, `#37`, `#56`, `#57`, and `#58`.

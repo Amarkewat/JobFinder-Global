@@ -21,8 +21,12 @@ class Company(Record):
             "'manufacturing','healthcare','retail','engineering','government','mnc','other')"
         ),
         CheckConstraint("company_status IN ('discovered','verified','actively_hiring','quarantined')"),
-        CheckConstraint("website_status IN ('unknown','candidate','verified','unreachable','invalid')"),
+        CheckConstraint(
+            "website_status IN ('unknown','candidate','under_review','verified','rejected','inactive','suspicious','unreachable','invalid')"
+        ),
+        CheckConstraint("priority_tier IN ('P0','P1','P2','P3','P4')"),
         CheckConstraint("verification_confidence >= 0.0 AND verification_confidence <= 1.0"),
+        CheckConstraint("priority_score >= 0.0 AND priority_score <= 100.0"),
     )
     name: Mapped[str] = mapped_column(String(160, collation="NOCASE"), unique=True)
     sector: Mapped[str] = mapped_column(index=True)
@@ -49,9 +53,30 @@ class Company(Record):
     discovery_source: Mapped[str | None] = mapped_column(String(120), default=None)
     discovery_metadata: Mapped[str | None] = mapped_column(Text, default=None)
     quarantine_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    priority_score: Mapped[float] = mapped_column(index=True, default=0.0, server_default=text("0.0"))
+    priority_tier: Mapped[str] = mapped_column(
+        String(4), index=True, default="P4", server_default=text("'P4'")
+    )
+    priority_reasons_json: Mapped[str | None] = mapped_column(Text, default=None)
+    priority_version: Mapped[str | None] = mapped_column(String(32), default=None)
+    priority_calculated_at: Mapped[datetime | None] = mapped_column(default=None)
+    discovery_attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    discovery_cooldown_until: Mapped[datetime | None] = mapped_column(default=None)
+    last_discovery_error: Mapped[str | None] = mapped_column(String(500), default=None)
+    display_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    legal_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    registration_id: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
+    postal_code: Mapped[str | None] = mapped_column(String(20), default=None)
+    address_line: Mapped[str | None] = mapped_column(String(500), default=None)
+    parent_company_id: Mapped[int | None] = mapped_column(index=True, default=None)
+    parent_company_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    duplicate_of_company_id: Mapped[int | None] = mapped_column(index=True, default=None)
     updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
     jobs: Mapped[list["Job"]] = relationship(back_populates="company", passive_deletes="all")
     careers: Mapped[list["CareerSite"]] = relationship(back_populates="company", passive_deletes="all")
+    website_candidates: Mapped[list["CompanyWebsiteCandidate"]] = relationship(
+        back_populates="company", passive_deletes="all"
+    )
 
 
 class Source(Record):
@@ -123,6 +148,8 @@ class Permission(Record):
     evidence_quality: Mapped[str] = mapped_column(
         String(32), default="unverified", server_default=text("'unverified'")
     )
+    attribution_requirements: Mapped[str | None] = mapped_column(String(500), default=None)
+    discovered_policy_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     source: Mapped[Source] = relationship(back_populates="permission")
 
 
@@ -130,6 +157,7 @@ class CareerSite(Record):
     __tablename__ = "career_sites"
     __table_args__ = (
         CheckConstraint("page_type IN ('career_page','ats_board','rss_feed','sitemap','api_endpoint')"),
+        CheckConstraint("verification_status IN ('candidate','verified','rejected','disabled')"),
     )
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), index=True)
@@ -146,6 +174,13 @@ class CareerSite(Record):
     http_status: Mapped[int | None] = mapped_column(default=None)
     last_verified_at: Mapped[datetime | None] = mapped_column(default=None)
     notes: Mapped[str | None] = mapped_column(Text, default=None)
+    confidence: Mapped[float] = mapped_column(default=0.0, server_default=text("0.0"))
+    verification_status: Mapped[str] = mapped_column(
+        String(32), default="candidate", server_default=text("'candidate'")
+    )
+    employer_relationship: Mapped[str | None] = mapped_column(String(64), default=None)
+    evidence: Mapped[str | None] = mapped_column(Text, default=None)
+    board_identifier: Mapped[str | None] = mapped_column(String(120), default=None)
     company: Mapped[Company] = relationship(back_populates="careers")
 
 
@@ -211,12 +246,6 @@ class Job(Record):
     generated_summary: Mapped[str | None] = mapped_column(Text, default=None)
     last_checked_at: Mapped[datetime | None] = mapped_column(default=None)
     quarantine_reason: Mapped[str | None] = mapped_column(String(500), default=None)
-    rejection_code: Mapped[str | None] = mapped_column(String(64), default=None)
-    rejection_reason: Mapped[str | None] = mapped_column(String(500), default=None)
-    required_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
-    preferred_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
-    remote_scope: Mapped[str | None] = mapped_column(String(64), default=None)
-    eligibility_countries: Mapped[str | None] = mapped_column(String(255), default=None)
     company: Mapped[Company] = relationship(back_populates="jobs")
     source: Mapped[Source] = relationship()
     source_references: Mapped[list["JobSourceReference"]] = relationship(
@@ -464,6 +493,7 @@ class AppSettings(Base):
     emergency_stop: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     http_worker_limit: Mapped[int] = mapped_column(default=4, server_default=text("4"))
     browser_worker_limit: Mapped[int] = mapped_column(default=1, server_default=text("1"))
+    priority_weights_json: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class Message(Record):
@@ -486,3 +516,88 @@ class ReviewEvent(Record):
     before: Mapped[str | None]
     after: Mapped[str | None]
     evidence: Mapped[str] = mapped_column(Text)
+
+
+class CompanyWebsiteCandidate(Record):
+    """Tracked official website candidates and verification attempts per company."""
+    __tablename__ = "company_website_candidates"
+    __table_args__ = (
+        CheckConstraint(
+            "verification_status IN ('unknown','candidate','under_review','verified','rejected','inactive','suspicious','unreachable','invalid')"
+        ),
+        UniqueConstraint("company_id", "candidate_url", name="uq_company_candidate_url"),
+    )
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    candidate_url: Mapped[str] = mapped_column(String(2048))
+    normalized_domain: Mapped[str] = mapped_column(String(255), index=True)
+    discovery_method: Mapped[str] = mapped_column(String(64), default="manual")
+    evidence_source: Mapped[str] = mapped_column(String(500), default="")
+    evidence_details_json: Mapped[str | None] = mapped_column(Text, default=None)
+    confidence_score: Mapped[float] = mapped_column(default=0.0, server_default=text("0.0"))
+    discovered_at: Mapped[datetime] = mapped_column(default=now)
+    verification_status: Mapped[str] = mapped_column(
+        String(32), index=True, default="candidate", server_default=text("'candidate'")
+    )
+    rejection_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    last_verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    company: Mapped[Company] = relationship(back_populates="website_candidates")
+
+
+class DiscoveryBatch(Record):
+    """Controlled, resumable external website/career/ATS/permission discovery batch."""
+    __tablename__ = "discovery_batches"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued','running','paused','completed','cancelled','failed','stopped_budget','stopped_security')"
+        ),
+        CheckConstraint("batch_size BETWEEN 1 AND 100"),
+        CheckConstraint("max_requests BETWEEN 1 AND 500"),
+        CheckConstraint("max_duration_seconds BETWEEN 10 AND 7200"),
+    )
+    name: Mapped[str] = mapped_column(String(160))
+    status: Mapped[str] = mapped_column(String(24), index=True, default="queued")
+    batch_size: Mapped[int] = mapped_column(default=25)
+    max_requests: Mapped[int] = mapped_column(default=100)
+    max_duration_seconds: Mapped[int] = mapped_column(default=1200)
+    requests_made: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    processed_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    verified_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    candidate_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    rejected_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    failed_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    skipped_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    cursor_index: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    stop_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    use_wikidata: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
+    discover_careers: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
+    discover_permissions: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
+    started_at: Mapped[datetime | None] = mapped_column(default=None)
+    finished_at: Mapped[datetime | None] = mapped_column(default=None)
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
+    items: Mapped[list["DiscoveryBatchItem"]] = relationship(
+        back_populates="batch", passive_deletes="all"
+    )
+
+
+class DiscoveryBatchItem(Record):
+    """Per-company item state and outbound request audit log inside a DiscoveryBatch."""
+    __tablename__ = "discovery_batch_items"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','running','completed','failed','skipped','reviewed')"),
+        UniqueConstraint("batch_id", "company_id", name="uq_batch_company"),
+    )
+    batch_id: Mapped[int] = mapped_column(ForeignKey("discovery_batches.id", ondelete="CASCADE"), index=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    sequence_no: Mapped[int] = mapped_column(default=0)
+    status: Mapped[str] = mapped_column(String(24), index=True, default="pending")
+    attempt_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    requests_used: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    website_result: Mapped[str | None] = mapped_column(String(32), default=None)
+    career_pages_found: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    ats_detected: Mapped[str | None] = mapped_column(String(120), default=None)
+    permission_status: Mapped[str | None] = mapped_column(String(64), default=None)
+    error_message: Mapped[str | None] = mapped_column(String(500), default=None)
+    request_log_json: Mapped[str | None] = mapped_column(Text, default=None)
+    reviewed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
+    batch: Mapped[DiscoveryBatch] = relationship(back_populates="items")

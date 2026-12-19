@@ -74,6 +74,25 @@ function Overview({ data }: { data: Row }) {
 type Entry = Row | { job: Row; queued_at: string };
 type Change = (url: string, method: "POST" | "DELETE", question?: string, body?: unknown) => void;
 
+type CandidateEvidence = {
+  id: number;
+  candidate_url: string;
+  normalized_domain: string;
+  discovery_method: string;
+  evidence_source: string;
+  confidence_score: number;
+  verification_status: string;
+  rejection_reason?: string | null;
+  evidence_details?: Record<string, unknown> | null;
+};
+
+type CandidatePayload = {
+  priority_score: number;
+  priority_tier: string;
+  priority_reasons: { factor: string; points: number; max: number; reason: string }[];
+  candidates: CandidateEvidence[];
+};
+
 function RecordView({
   mod,
   entry,
@@ -90,6 +109,7 @@ function RecordView({
   onActionResult: (msg: string) => void;
 }) {
   const [policy, setPolicy] = useState<Row>();
+  const [candInfo, setCandInfo] = useState<CandidatePayload | null>(null);
   const [actionInfo, setActionInfo] = useState<string>("");
   const row = ("job" in entry ? entry.job : entry) as Row;
   const rawQuality = (row as Record<string, unknown>).quality;
@@ -169,6 +189,47 @@ function RecordView({
     change(api + "blocks", "POST", undefined, { host: row.host, reason: reason.trim() });
   }
 
+  async function toggleCandidates() {
+    if (candInfo) {
+      setCandInfo(null);
+      return;
+    }
+    try {
+      setCandInfo(await request<CandidatePayload>(api + `companies/${row.id}/candidates`));
+    } catch (err) {
+      setActionInfo(err instanceof Error ? err.message : "Could not load evidence candidates.");
+    }
+  }
+
+  async function decideCandidate(candId: number, approve: boolean) {
+    const reason = prompt(approve ? "Record evidence confirming this website:" : "Reason to reject this candidate:", approve ? "Verified corporate branding & domain" : "Mismatching corporate identity");
+    if (!reason || reason.trim().length < 6) return;
+    try {
+      await request(api + `companies/${row.id}/candidates/${candId}/decide?approve=${approve ? "true" : "false"}&reason=${encodeURIComponent(reason.trim())}`, {
+        method: "POST",
+        body: "{}",
+      });
+      setCandInfo(await request<CandidatePayload>(api + `companies/${row.id}/candidates`));
+      onActionResult(`Candidate #${candId} ${approve ? "approved" : "rejected"}.`);
+    } catch (err) {
+      setActionInfo(err instanceof Error ? err.message : "Candidate decision failed.");
+    }
+  }
+
+  async function discoverSourcePermission() {
+    setActionInfo("Inspecting robots.txt & public terms pages…");
+    try {
+      const res = await request<{ robots_status: string; evidence_quality: string; discovered_policy_url?: string | null }>(
+        api + `sources/${row.id}/discover-permission`,
+        { method: "POST", body: "{}" },
+      );
+      setActionInfo(`Permission evidence: robots=${res.robots_status}, quality=${res.evidence_quality}${res.discovered_policy_url ? ` (${res.discovered_policy_url})` : ""}`);
+      onActionResult(`Discovered permission evidence for source #${row.id}.`);
+    } catch (err) {
+      setActionInfo(err instanceof Error ? err.message : "Permission discovery failed.");
+    }
+  }
+
   return (
     <article className="panel record">
       <div className="flex flex-wrap justify-between gap-2 items-start">
@@ -176,6 +237,11 @@ function RecordView({
           {heading} <small className="muted">#{row.id}</small>
         </h3>
         <div className="flex flex-wrap gap-1">
+          {row.priority_tier && (
+            <span className="tag">
+              {String(row.priority_tier)} · {display(row.priority_score ?? 0)}
+            </span>
+          )}
           {row.company_status && <span className="tag">{title(String(row.company_status))}</span>}
           {row.website_status && row.website_status !== "unknown" && (
             <span className="tag">Web: {title(String(row.website_status))}</span>
@@ -193,7 +259,9 @@ function RecordView({
             {row.state ? ` · ${row.state}` : ""}
             {row.city ? ` · ${row.city}` : ""} · {title(String(row.industry || "other"))}
             {row.official_domain ? ` · ${row.official_domain}` : ""}
+            {row.registration_id ? ` · ID ${row.registration_id}` : ""}
           </p>
+          {row.last_discovery_error && <p className="muted">Last discovery note: {display(row.last_discovery_error)}</p>}
           {row.quarantine_reason && <p className="notice">Quarantined: {display(row.quarantine_reason)}</p>}
         </>
       )}
@@ -283,6 +351,46 @@ function RecordView({
         <Properties row={row} />
       </details>
       {policy && <Properties row={policy} />}
+      {candInfo && (
+        <div className="fields mt-2">
+          <strong>
+            Website Evidence &amp; Priority Breakdown ({candInfo.priority_tier} · {candInfo.priority_score}/100)
+          </strong>
+          {candInfo.priority_reasons.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {candInfo.priority_reasons.map((r, i) => (
+                <span key={i} className="tag">
+                  {title(r.factor)}: {r.points}/{r.max} ({r.reason})
+                </span>
+              ))}
+            </div>
+          )}
+          {candInfo.candidates.map((c) => (
+            <div key={c.id} className="panel record">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>
+                  <strong>{c.candidate_url}</strong> · {title(c.verification_status)} · conf={c.confidence_score} ·{" "}
+                  {c.discovery_method} ({c.evidence_source})
+                </span>
+                <div className="flex gap-1">
+                  {c.verification_status !== "verified" && (
+                    <button type="button" className="btn" onClick={() => decideCandidate(c.id, true)}>
+                      Verify candidate
+                    </button>
+                  )}
+                  {c.verification_status !== "rejected" && (
+                    <button type="button" className="btn" onClick={() => decideCandidate(c.id, false)}>
+                      Reject candidate
+                    </button>
+                  )}
+                </div>
+              </div>
+              {c.rejection_reason && <p className="muted mt-1">Reason: {c.rejection_reason}</p>}
+            </div>
+          ))}
+          {!candInfo.candidates.length && <p className="muted">No website candidates recorded yet.</p>}
+        </div>
+      )}
       {(isJob || slug === "companies" || slug === "website-review") && (
         <ReviewTools row={row} company={slug === "companies" || slug === "website-review"}
           queue={slug === "website-review"} onChange={onActionResult} />
@@ -323,6 +431,9 @@ function RecordView({
             </button>
             <button type="button" className="btn" disabled={saving} onClick={discoverCareers}>
               Discover careers
+            </button>
+            <button type="button" className="btn" onClick={toggleCandidates}>
+              {candInfo ? "Hide evidence" : "Website evidence"}
             </button>
             {row.company_status !== "quarantined" ? (
               <button
@@ -404,6 +515,9 @@ function RecordView({
             <button type="button" className="btn" disabled={saving} onClick={validateSource}>
               Validate
             </button>
+            <button type="button" className="btn" disabled={saving} onClick={discoverSourcePermission}>
+              Discover terms
+            </button>
             {row.enabled && (
               <button
                 type="button"
@@ -463,6 +577,15 @@ export function Dashboard({ slug }: { slug: string }) {
   const [categoryGroup, setCategoryGroup] = useState("");
   const [scanResult, setScanResult] = useState("");
   const [companyStatus, setCompanyStatus] = useState("");
+  const [websiteStatus, setWebsiteStatus] = useState("");
+  const [priorityTier, setPriorityTier] = useState("");
+  const [companyIndustry, setCompanyIndustry] = useState("");
+  const [companyState, setCompanyState] = useState("");
+  const [companyCity, setCompanyCity] = useState("");
+  const [failedOnly, setFailedOnly] = useState(false);
+  const [companySort, setCompanySort] = useState<"id_desc" | "priority_desc">(
+    slug === "companies" ? "priority_desc" : "id_desc",
+  );
   const [missingEmployer, setMissingEmployer] = useState(false);
   const [missingPermission, setMissingPermission] = useState(false);
   const [unknownLocation, setUnknownLocation] = useState(false);
@@ -487,6 +610,13 @@ export function Dashboard({ slug }: { slug: string }) {
     ...(slug === "sources" && categoryGroup ? { category_group: categoryGroup } : {}),
     ...(slug === "scans" && scanResult ? { result: scanResult } : {}),
     ...(slug === "companies" && companyStatus ? { company_status: companyStatus } : {}),
+    ...(slug === "companies" && websiteStatus ? { website_status: websiteStatus } : {}),
+    ...(slug === "companies" && priorityTier ? { priority_tier: priorityTier } : {}),
+    ...(slug === "companies" && companyIndustry ? { industry: companyIndustry } : {}),
+    ...(slug === "companies" && companyState ? { state: companyState } : {}),
+    ...(slug === "companies" && companyCity ? { city: companyCity } : {}),
+    ...(slug === "companies" && failedOnly ? { failed_only: "true" } : {}),
+    ...(slug === "companies" ? { sort: companySort } : {}),
   });
 
   const url =
@@ -607,21 +737,124 @@ export function Dashboard({ slug }: { slug: string }) {
             />
             <button className="btn">Search</button>
             {slug === "companies" && (
-              <select
-                className="field"
-                aria-label="Filter by company status"
-                value={companyStatus}
-                onChange={(e) => {
-                  setCompanyStatus(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">All statuses</option>
-                <option value="discovered">Discovered</option>
-                <option value="verified">Verified</option>
-                <option value="actively_hiring">Actively hiring</option>
-                <option value="quarantined">Quarantined</option>
-              </select>
+              <>
+                <select
+                  className="field"
+                  aria-label="Filter by company status"
+                  value={companyStatus}
+                  onChange={(e) => {
+                    setCompanyStatus(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">All statuses</option>
+                  <option value="discovered">Discovered</option>
+                  <option value="verified">Verified</option>
+                  <option value="actively_hiring">Actively hiring</option>
+                  <option value="quarantined">Quarantined</option>
+                </select>
+                <select
+                  className="field"
+                  aria-label="Filter by website status"
+                  value={websiteStatus}
+                  onChange={(e) => {
+                    setWebsiteStatus(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">All website statuses</option>
+                  <option value="verified">Verified</option>
+                  <option value="candidate">Candidate</option>
+                  <option value="under_review">Under review</option>
+                  <option value="unknown">Unknown</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="suspicious">Suspicious</option>
+                  <option value="unreachable">Unreachable</option>
+                  <option value="invalid">Invalid</option>
+                </select>
+                <select
+                  className="field"
+                  aria-label="Filter by priority tier"
+                  value={priorityTier}
+                  onChange={(e) => {
+                    setPriorityTier(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">All tiers</option>
+                  <option value="P0">P0 (90–100)</option>
+                  <option value="P1">P1 (75–89)</option>
+                  <option value="P2">P2 (50–74)</option>
+                  <option value="P3">P3 (25–49)</option>
+                  <option value="P4">P4 (0–24)</option>
+                </select>
+                <select
+                  className="field"
+                  aria-label="Filter by industry"
+                  value={companyIndustry}
+                  onChange={(e) => {
+                    setCompanyIndustry(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">All industries</option>
+                  <option value="it_software">IT &amp; Software</option>
+                  <option value="banking_finance">Banking &amp; Finance</option>
+                  <option value="engineering">Engineering</option>
+                  <option value="manufacturing">Manufacturing</option>
+                  <option value="healthcare">Healthcare &amp; Pharma</option>
+                  <option value="startups">Startups</option>
+                  <option value="retail">Retail &amp; E-commerce</option>
+                  <option value="bpo_support">BPO &amp; Support</option>
+                  <option value="government">Government</option>
+                  <option value="mnc">MNC</option>
+                  <option value="other">Other</option>
+                </select>
+                <input
+                  className="field"
+                  aria-label="Filter by state"
+                  placeholder="State"
+                  value={companyState}
+                  onChange={(e) => {
+                    setCompanyState(e.target.value);
+                    setPage(1);
+                  }}
+                />
+                <input
+                  className="field"
+                  aria-label="Filter by city"
+                  placeholder="City"
+                  value={companyCity}
+                  onChange={(e) => {
+                    setCompanyCity(e.target.value);
+                    setPage(1);
+                  }}
+                />
+                <select
+                  className="field"
+                  aria-label="Sort companies"
+                  value={companySort}
+                  onChange={(e) => {
+                    setCompanySort(e.target.value as "id_desc" | "priority_desc");
+                    setPage(1);
+                  }}
+                >
+                  <option value="priority_desc">Highest priority</option>
+                  <option value="id_desc">Newest first</option>
+                </select>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={failedOnly}
+                    onChange={(e) => {
+                      setFailedOnly(e.target.checked);
+                      setPage(1);
+                    }}
+                  />
+                  Failed only
+                </label>
+              </>
             )}
             {slug === "jobs" && (
               <select

@@ -38,6 +38,10 @@ def control(db: DB):
     return {
         "total_companies": total(Company),
         "verified_websites": total(Company, Company.website_status == "verified"),
+        "candidate_websites": total(Company, Company.website_status.in_(("candidate", "under_review"))),
+        "rejected_websites": total(Company, Company.website_status.in_(("rejected", "invalid", "inactive", "suspicious"))),
+        "verified_career_pages": total(CareerSite, CareerSite.verification_status == "verified", CareerSite.discovery_method != "rejected"),
+        "detected_ats_boards": total(CareerSite, CareerSite.ats_provider.is_not(None), CareerSite.discovery_method != "rejected"),
         "actively_hiring": db.scalar(select(func.count(func.distinct(Job.company_id))).where(visible())),
         "career_sites": total(CareerSite, CareerSite.discovery_method != "rejected"),
         "working_sources": total(Source, Source.enabled, Source.status == "approved", documented(),
@@ -81,8 +85,13 @@ def history(subject: Literal["job", "company", "source"], key: RecordId, db: DB,
 
 @router.get("/website-review")
 def website_queue(db: DB, pages: Pages):
-    return paginate(db, select(Company).where(Company.website_status.in_(
-        ("candidate", "invalid", "unreachable"))).order_by(Company.last_verified_at.desc(), Company.id), pages)
+    return paginate(
+        db,
+        select(Company)
+        .where(Company.website_status.in_(("candidate", "under_review", "rejected", "inactive", "suspicious", "invalid", "unreachable")))
+        .order_by(Company.last_verified_at.desc(), Company.id),
+        pages,
+    )
 
 
 class Decision(Input):
@@ -94,13 +103,18 @@ class Decision(Input):
 def decide(key: RecordId, data: Decision, db: DB):
     company = require(db, Company, key)
     host = urlsplit(company.website or "").hostname
-    if data.approve and (not host or is_host_blocked(db, host) or company.website_status != "candidate"
-                         or not company.last_verified_at or "HTTP 200 at" not in (company.verification_evidence or "")
-                         or "conflict" in (company.verification_evidence or "").lower()
-                         or not data.evidence.strip()):
+    if data.approve and (
+        not host
+        or is_host_blocked(db, host)
+        or company.website_status not in ("candidate", "under_review")
+        or not company.last_verified_at
+        or "HTTP 200 at" not in (company.verification_evidence or "")
+        or "conflict" in (company.verification_evidence or "").lower()
+        or not data.evidence.strip()
+    ):
         raise HTTPException(409, "Check the candidate website and resolve identity conflicts first")
     before = company.website_status
-    company.website_status = "verified" if data.approve else "invalid"
+    company.website_status = "verified" if data.approve else "rejected"
     company.official_domain = host if data.approve else None
     company.verification_evidence = data.evidence
     company.last_verified_at = now()

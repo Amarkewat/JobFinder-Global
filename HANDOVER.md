@@ -1,6 +1,6 @@
 # JobFinder Global handover
 
-Open this working directory directly in Codex or Google Antigravity. Checkpoint `017de55` (Phase 3.1A audit & project memory) on `main` is synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` (`origin/main`), preserving Phase 1 (`cc60fea`) and Phase 3 (`d6a381a`). Phase 3.1B data remediation, schema migration `f3b19c4d2e10`, extraction/verification hardening, and admin quality controls have been implemented and applied cleanly locally; wait for separate approval before Phase 3.1C external website discovery, ATS probes, or bulk collection. Git excludes the local database, backups, dependencies, logs and private settings. Check `git status -sb -uall` after the six startup files. Never reset, clean, stash, stage or overwrite concurrent work. Use only one editor agent at a time.
+Open this working directory directly in Codex or Google Antigravity. Checkpoint `f4c3246` (Phase 3.1B data remediation & quality upgrades) on `main` is synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` (`origin/main`), preserving Phase 1 (`cc60fea`), Phase 3 (`d6a381a`), and Phase 3.1A (`017de55`). Phase 3.1C (company priority engine, offline geo/industry enrichment, multi-signal official website verification, career/ATS platform identification, source permission evidence engine, controlled pilot batch, admin discovery dashboard & profile updates, and schema migration `a4c8d1e2b709`) has been implemented and verified locally with a completed 25-company controlled pilot batch (`37/100` external HTTP requests). Wait for explicit founder approval before Phase 3.1D larger batches, live ATS vacancy collection, scheduled automation, or automatic publishing. Git excludes the local database, backups, dependencies, logs and private settings. Check `git status -sb -uall` after the six startup files. Never reset, clean, stash, stage or overwrite concurrent work. Use only one editor agent at a time.
 
 Read AGENTS.md, PROJECT_MASTER.md, PROJECT_STATUS.md, HANDOVER.md, TASKS.md and KNOWN_ISSUES.md in order. Phase 3 is complete locally. Phase 3.1 and later phases await founder approval. Do not enable automation, publishing automation, billing or deployment. Keep data, .env, backups, logs and credentials local. Check the live database revision before restarting, since start.sh applies migrations.
 
@@ -36,11 +36,11 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Completed Phase 3.1B data remediation, migration f3b19c4d2e10, normalizer and verification hardening, and admin quality controls. Automation remains off. Awaiting Phase 3.1C approval.
+Completed Phase 3.1C company priority engine, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence engine, migration a4c8d1e2b709 and controlled 25 company pilot batch. Automation remains off. Awaiting Phase 3.1D approval.
 
-### Phase 3.1B completion and handover · 19 December 2026
+### Phase 3.1C completion and handover · 19 December 2026
 
-Phase 3.1A (`017de55b58f34be4de5ddc0b71d4c95f975d4be6`) was verified and pushed to private `origin/main` (`https://github.com/Amarkewat/JobFinder-Global.git`). Live SQLite schema is migrated to `f3b19c4d2e10` (`head`), protected by verified online backup `data/backups/jobfinder-20261219T162139328562Z.sqlite3`. Check live Git status dynamically at any handover:
+Phase 3.1B (`f4c324667f1ca97ea1c7d503c5de0c43dde35436`) is preserved on private `origin/main` (`https://github.com/Amarkewat/JobFinder-Global.git`). Live SQLite schema is migrated to `a4c8d1e2b709` (`head`), protected by verified pre-3.1C backup `data/backups/jobfinder-20261219T164548103013Z.sqlite3` and post-pilot backup `data/backups/jobfinder-20261219T170542063041Z.sqlite3` (SHA-256 `2035d164050dcc348965be158d86f9ec51b6289768f984ffdf8dff9cc837e029`, disposable restore verified). Check live Git status dynamically at any handover:
 
 ```bash
 git status -sb -uall
@@ -49,12 +49,12 @@ git rev-list --left-right --count HEAD...origin/main
 git log -5 --oneline
 ```
 
-**State after Phase 3.1B remediation**: All 64 canonical vacancies remain non-public (`0` published, `3` quarantined `#1/#3/#4`, `5` rejected `#60–#64`, `56` pending `#2/#5–#59`), `#53` is quarantined (`1` company quarantined, `2` verified `#131/#1640`, `10,050` discovered, `0` actively_hiring), `#32` We Work Remotely and `#37` Himalayas have revoked `robots_only` permissions and are disabled, and `#56` duplicate `www.wellfound.com` is `restricted` / disabled.
+**State after Phase 3.1C controlled pilot**: Batch #1 (`Phase 3.1C Controlled Pilot`) finished `completed` (`37/100` external HTTP requests, `25` processed, `2` verified `#131` `www.torusdigital.com` & `#1640` `vunetsystems.com`, `1` `inactive` `#6087` Perceptyne placeholder, `22` skipped `unknown` with zero candidate URLs because `wikidata.org/robots.txt` disallows `/w/api.php`, `0` crashes/failed), `2,195` Indian state rows enriched offline (`445` ambiguous/unmapped remaining), `10,053` companies scored (`P0=0, P1=2, P2=7061, P3=2937, P4=53`), `2` verified disabled career pages (`0` rejected in final live filter + 4 retained `rejected` rows), `2` terms-documented disabled company sources (`#57` `/terms-of-service`, `#58` `/terms-and-conditions` `"No reproduction"`), `0` published vacancies (`64` total: `56` pending, `3` quarantined, `5` rejected), and `automation_enabled=0` / `auto_publish=0`.
 
-**Next actions awaiting explicit founder approval** — Execute Phase 3.1C India-first discovery, official website verification, career page discovery, authorized ATS board integration (starting from verified Indian metro corporations and `#131` Torus Digital, `#1640` VuNet Systems, `#6087` Perceptyne), and genuine vacancy collection on `4` HTTP / `1` browser worker limits toward [docs/PHASE_3_1_PLAN.md](docs/PHASE_3_1_PLAN.md). Do not run external scans, automation schedules, or automatic publishing without explicit permission.
+**Next actions awaiting explicit founder approval (Phase 3.1D)** — Ingest approved Indian employer website sources (e.g., operator-supplied MCA RoC `Company Master Data` / startup directories or explicit employer CSV/XLSX URL batches) to resolve the `10,050` unknown domains (`wikidata.org/robots.txt` disallows `/w/api.php` automated search), run bounded follow-up discovery batches, review Perceptyne & career/ATS permissions, and obtain separate explicit approval before external vacancy collection, scheduling, or automatic publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `017de55b58f3` · 0 staged · 40 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `f4c324667f1c` · 0 staged · 34 modified · 6 untracked · 0 changed paths withheld. Recheck Git before editing.
 
-Local migration head `f3b19c4d2e10`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
+Local migration head `a4c8d1e2b709`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

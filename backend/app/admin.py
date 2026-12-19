@@ -264,10 +264,31 @@ def resource(path, model, schema, search_field=None, *, editable=True, register_
 resource("companies", Company, CompanyIn, Company.name, register_list=False)
 resource("sources", Source, SourceIn, Source.name, register_list=False)
 resource("permissions", Permission, PermissionIn, Permission.notes)
-resource("career-sites", CareerSite, CareerIn, CareerSite.url)
+resource("career-sites", CareerSite, CareerIn, CareerSite.url, register_list=False)
 resource("blocks", Block, BlockIn, Block.host)
 resource("scans", Scan, ScanIn, editable=False, register_list=False)
 resource("messages", Message, None, Message.email, editable=False)
+
+
+@router.get("/career-sites", name="List career sites")
+def list_career_sites(
+    db: DB,
+    pages: Pages,
+    q: Search = "",
+    ats_provider: str = "",
+    verification_status: str = "",
+    company_id: RecordId | None = None,
+):
+    query = select(CareerSite).order_by(CareerSite.id.desc())
+    if q.strip():
+        query = query.where(CareerSite.url.icontains(q.strip(), autoescape=True))
+    if ats_provider.strip():
+        query = query.where(CareerSite.ats_provider == ats_provider.strip())
+    if verification_status.strip():
+        query = query.where(CareerSite.verification_status == verification_status.strip())
+    if company_id is not None:
+        query = query.where(CareerSite.company_id == company_id)
+    return paginate(db, query, pages)
 
 
 @router.get("/companies", name="List companies")
@@ -277,23 +298,51 @@ def list_companies(
     q: Search = "",
     country: str = "",
     state: Search = "",
+    city: Search = "",
     industry: str = "",
     company_status: str = "",
     website_status: str = "",
+    priority_tier: str = "",
+    min_priority: float | None = None,
+    failed_only: bool | None = None,
+    sort: Literal["id_desc", "priority_desc"] = "id_desc",
 ):
-    query = select(Company).order_by(Company.id.desc())
+    query = select(Company)
+    query = query.order_by(
+        Company.priority_score.desc(), Company.id.desc()
+    ) if sort == "priority_desc" else query.order_by(Company.id.desc())
     if q.strip():
-        query = query.where(Company.name.icontains(q.strip(), autoescape=True))
+        term = q.strip()
+        query = query.where(
+            or_(
+                Company.name.icontains(term, autoescape=True),
+                Company.official_domain.icontains(term, autoescape=True),
+                Company.registration_id.icontains(term, autoescape=True),
+            )
+        )
     if country.strip():
         query = query.where(Company.country == country.strip().upper())
     if state.strip():
         query = query.where(Company.state.icontains(state.strip(), autoescape=True))
+    if city.strip():
+        query = query.where(Company.city.icontains(city.strip(), autoescape=True))
     if industry.strip():
         query = query.where(Company.industry == industry.strip())
     if company_status.strip():
         query = query.where(Company.company_status == company_status.strip())
     if website_status.strip():
         query = query.where(Company.website_status == website_status.strip())
+    if priority_tier.strip():
+        query = query.where(Company.priority_tier == priority_tier.strip().upper())
+    if min_priority is not None:
+        query = query.where(Company.priority_score >= min_priority)
+    if failed_only is True:
+        query = query.where(
+            or_(
+                Company.last_discovery_error.is_not(None),
+                Company.website_status.in_(("unreachable", "invalid", "rejected", "suspicious", "inactive")),
+            )
+        )
     return paginate(db, query, pages)
 
 

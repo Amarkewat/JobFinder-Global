@@ -2,7 +2,7 @@
 
 The founder’s 144 requirements are indexed below in their original order. Counts refer to capabilities, not activation or live source coverage. See [specification](../PROJECT_MASTER.md), [phase plan](../PROJECT_ROADMAP.md) and [verification](TEST_REPORT.md).
 
-**23 partial** · **49 implemented** · **68 planned** · **4 blocked**
+**23 partial** · **50 implemented** · **67 planned** · **4 blocked**
 
 Implemented means a local code path exists. Partial means part of the requested scope or live acceptance is missing. Planned means no working end-to-end path exists. Blocked marks an external dependency or explicit activation gate. A pricing card or an installed dependency provides no entitlement.
 
@@ -33,16 +33,16 @@ Evidence map
 
 | ID | Capability | Status | Evidence or remaining scope |
 |---:|---|---|---|
-| 13 | Indian company database | Implemented | 10,000 GLEIF imports with distinct LEIs. Coverage is not exhaustive. |
-| 14 | Worldwide company database | Partial | Country fields support other countries. National-scale ingestion covers India only. |
+| 13 | Indian company database | Implemented | 10,000 GLEIF imports (`33` states/UTs populated; offline enrichment filled `2,195` missing states leaving `445` ambiguous/unmapped; `10,000` LEIs, `10,053` clean `display_name`s). Coverage is not exhaustive. |
+| 14 | Worldwide company database | Partial | Country fields support other countries (`53` non-IN rows). National-scale ingestion covers India only. |
 | 15 | Bulk CSV, XLSX and JSON import | Implemented | Import preview, mapping, chunking, resume, errors and export. |
-| 16 | Official website discovery | Partial | Candidate URLs and optional Wikidata lookup. No exhaustive resolver. |
-| 17 | Company identity verification | Partial | Domain signals, conflicts and manual queue. Two positive website checks. |
-| 18 | Career website discovery | Partial | Verified employer discovery supports links, sitemaps and patterns. Two accepted pages. |
-| 19 | Company directory | Implemented | Paginated profiles and directory filters. |
-| 20 | Industry classification | Implemented | Eleven categories and normalization. Unknowns may remain other. |
-| 21 | Active hiring status | Implemented | Company flag plus active counts from visible jobs. Stored flags can lag withdrawals. |
-| 22 | Company priority engine | Planned | Source priority and import-city ordering exist. No separate employer ranking. |
+| 16 | Official website discovery | Partial | `CompanyWebsiteCandidate` multi-candidate history, GLEIF/dataset metadata, optional robots-checked Wikidata P856 (skipped when `/w/api.php` disallowed by robots.txt), and controlled resumable pilot batches (`2` verified, `1` inactive, `10,050` unknown awaiting approved RoC/directory inputs). |
+| 17 | Company identity verification | Partial | Multi-signal verifier (`website_finder.py`): legal/brand/CIN/LEI/location/email-domain/trust-links/canonical matching, parked/inactive/suspicious rejection, domain-conflict guard, 24h cooldown, and evidence viewer (`2` verified `#131`, `#1640`; `#6087` Perceptyne classified `inactive`). |
+| 18 | Career website discovery | Partial | Verified-website prerequisite, segment-bounded path/sitemap/subdomain matching excluding stock/mutual-fund noise, `employer_relationship`, and disabled save (`2` verified disabled career pages: `#131`, `#1640`). |
+| 19 | Company directory | Implemented | Paginated public profiles (hiding unverified URLs/inactive labels) and admin discovery filters (`priority_tier`, `industry`, `state`, `city`, duplicate merge). |
+| 20 | Industry classification | Implemented | Eleven evidence-based categories enriched offline (`694` additional classifications? -> `3,147` total categorized vs `6,906` other). |
+| 21 | Active hiring status | Implemented | Synchronized flag plus `active_vacancies_count` from live published jobs; never displayed without verified active openings. |
+| 22 | Company priority engine | Implemented | Persistent configurable 0–100 (`P0–P4`) scorer (`priority.py`, weights in `settings`, reasons JSON, India-first metro & industry weights, scored all `10,053` records). |
 
 ## Job collection
 
@@ -52,7 +52,7 @@ Evidence map
 | 24 | Bulk website scanner | Implemented | URL file intake, progress, pause, cancel and retry. |
 | 25 | Recruitment website scanner | Partial | Generic parsers only for allowed sources. No blanket support for candidate sites. |
 | 26 | Official career page scanner | Implemented | Career scanner and manual candidate approval. Employer sources remain disabled. |
-| 27 | ATS detection | Implemented | Greenhouse, Lever, Ashby, SmartRecruiters and Workday adapters. Live evidence differs. |
+| 27 | ATS detection | Implemented | 19-platform catalog (`registry.py`: 15 ATS host/embed/board-ID detectors + RSS/Atom, JSON API, JobPosting JSON-LD, custom career pages); collection adapters active for 5 documented APIs/feeds where permitted. |
 | 28 | RSS and Atom integration | Implemented | RSS and Atom parser. Only RSS has a recorded live pilot. |
 | 29 | Authorized API integration | Implemented | JSON parser and Himalayas sample. |
 | 30 | Sitemap discovery | Implemented | Robots sitemap hints and bounded traversal. |
@@ -60,7 +60,7 @@ Evidence map
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | Separate rights, expiry, evidence quality (`robots_only` rejected for commercial/republication), revocation/restore controls, method and rate limits. |
+| 35 | Source permission management | Implemented | Separate rights, expiry, `evidence_quality` (`robots_only` rejected for commercial/republication), revocation/restore controls, `permissions_finder.py` terms/legal/privacy/attribution discovery, method, and rate limits. |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
 | 37 | Scan scheduling | Implemented | Persistent task intervals. Disabled by default. |
 | 38 | Scan history and error logs | Implemented | Scan history, failures, retry queue and task logs. |

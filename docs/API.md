@@ -135,6 +135,25 @@ For public `GET /api/v1/jobs`, `q` searches FTS5 title, skills, location, state,
 
 The career discovery endpoint requires a verified website. Returned `application_candidates` are same-host or recognized ATS links for subsequent evidence checks. They are not approvals. `GET /ats/adapters` lists available code. See [source health](SOURCE_HEALTH.md) for live evidence.
 
+## Phase 3.1C · Priority, discovery engine, candidates, batches & evidence
+
+All admin discovery endpoints below are relative to `/api/v1/admin`.
+
+| Method and path | Result |
+|---|---|
+| GET /discovery/overview | Company verification breakdown, career/ATS catalog (19 platforms), tier counts (`P0–P4`), missing Indian states, and permission review queue |
+| POST /companies/enrich-offline | Deterministic offline enrichment (geo states, PINs, industries, LEI/CIN registration IDs, clean display names) |
+| GET, PUT /priority/weights & POST /priority/recompute | Inspect or tune priority weights (`0–100` tiers) and persist batch scores cleanly |
+| GET /companies/{id}/candidates & POST /companies/{id}/candidates | Inspect candidate URL evidence history and add reviewed website candidates (with SSRF checks) |
+| POST /companies/{id}/candidates/{cid}/decision | Approve or reject a specific website candidate with recorded operator evidence |
+| GET /companies/duplicates & POST /companies/{id}/merge | Inspect normalized name/domain duplicate pairs and quarantine/merge duplicate records |
+| GET, POST /discovery/batches & GET /discovery/batches/{id} | List, queue/execute bounded resumable discovery batches (`max_requests`, `max_duration_seconds`) and inspect per-item logs |
+| POST /discovery/batches/{id}/{run\|pause\|resume\|cancel\|retry} & GET /discovery/batches/{id}/export | Cooperative batch execution, failed-item retry queue, and CSV/JSON batch reports |
+| POST /sources/{id}/discover-permission | Fetch robots.txt and legal/terms/privacy pages to populate `discovered_policy_url` and `attribution_requirements` (fail-closed) |
+| GET /companies (filters) & GET /career-sites (filters) | Filter by `priority_tier`, `website_status`, `industry`, `state`, `city`, `sort=priority_desc` or `ats_provider`, `verification_status` |
+
+Public `GET /api/v1/companies/{id}` now includes `verified` `career_pages` and `active_vacancies_count`, omits unverified `website` links (`website_status != 'verified'`), and displays `actively_hiring` strictly when `active_vacancies_count > 0`.
+
 ### Task types
 
 Only with explicit authorization, create paused tasks with `POST /automation/tasks`. Supply name, task_type, optional source_id, interval_minutes, max_retries, backoff_seconds and optional payload.limit. Existing company_discovery, website_verify, source_scan, incremental_refresh and source_validate are joined by career_discovery, job_verify, publish, expiry_check and backup. Collection tasks require a permitted source ID. The task interval and next_run_at control scheduled release. Use a source ID to restrict verification, expiry and publishing batches. The global scheduler, individual task and separate automatic publishing switch default off. Emergency stop disables automation and automatic publishing. No task needs to be enabled for normal startup.

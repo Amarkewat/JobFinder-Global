@@ -1,36 +1,38 @@
 # Local snapshot · 19 December 2026
 
-Phase 3.1B data remediation, extraction quality upgrades, verification gate enforcement, and schema migration `f3b19c4d2e10` are complete locally on top of synchronized Phase 3.1A checkpoint `017de55b58f34be4de5ddc0b71d4c95f975d4be6` (`https://github.com/Amarkewat/JobFinder-Global.git`). Public visibility of ineligible pilot jobs has been removed (`0` published), automation and automatic publishing remain disabled (`0`), zero external job collection ran, and port `8765` (`KEWAT AI VIDEO ANALYZER PRO`) was left untouched. Wait for separate founder authorization before Phase 3.1C external website discovery, ATS probes, or bulk collection.
+Phase 3.1C intelligent company discovery, priority engine, multi-signal official website & career/ATS verification, source permission evidence engine, controlled resumable pilot batch, and schema migration `a4c8d1e2b709` are complete locally on top of synchronized Phase 3.1B checkpoint. All 64 jobs remain non-public (`0` published), `automation_enabled` and `auto_publish` remain `0` (disabled), all `58` sources remain `enabled=0`, and port `8765` (`KEWAT AI VIDEO ANALYZER PRO`) was left untouched. Wait for explicit founder approval before Phase 3.1D larger batches, live ATS vacancy collection, scheduled automation, or automatic publishing.
 
 | Measure | Observed value |
 |---|---:|
-| Imported GLEIF companies, distinct LEIs | 10,000 |
+| Imported GLEIF companies, distinct LEIs (`IN` total `10,000`) | 10,000 |
 | Total companies (`discovered` / `verified` / `quarantined` / `actively_hiring`) | 10,053 (10,050 / 2 / 1 / 0) |
-| Verified employer domains | 2 |
-| Website candidates awaiting review | 1 |
-| Confirmed employer career pages | 2 |
+| Priority distribution (`P0` / `P1` / `P2` / `P3` / `P4`) | 0 / 2 / 7,061 / 2,937 / 53 |
+| Missing Indian states (reduced offline from `2,640` / `2,195` filled) | 445 |
+| Verified employer domains (`#131` Torus Digital, `#1640` VuNet Systems) | 2 |
+| Inactive / placeholder domains detected (`#6087` Perceptyne) | 1 |
+| Website candidates tracked (`CompanyWebsiteCandidate`) | 3 |
+| Confirmed verified career pages / rejected (`enabled=0`) | 2 / 4 |
 | Registry rows (`validated` / `restricted` / `candidate` / `enabled`) | 58 (24 / 15 / 19 / 0) |
-| Permission rows (`robots_only` revoked / `unverified`) | 55 (2 / 53) |
+| Permission rows (`terms_documented` / `robots_only` revoked / `unverified`) | 57 (2 / 2 / 53) |
 | Canonical vacancies (`pending` / `quarantined` / `rejected` / `published` / `verified`) | 64 (56 / 3 / 5 / 0 / 0) |
 | Job FTS5 rows (`job_fts` == `jobs`) | 64 |
-| Extracted scan previews | 176 |
-| Automation enabled / Auto-publish / Emergency stop | Disabled / Disabled / Off |
+| Pilot Batch #1 (`completed`, requests `37` / `100`, processed `25`, verified `2`, inactive/rejected `1`, skipped `22`, failed `0`) | 25 |
+| Automation enabled / Auto-publish / Emergency stop (`4` HTTP / `1` browser caps) | Disabled / Disabled / Off |
 
-Current SQLite revision is `f3b19c4d2e10` (upgraded from `c0326b7d3aa1` after owner-only backup `data/backups/jobfinder-20261219T162139328562Z.sqlite3`, SHA-256 `77bbe39e4706dff96231de35f8516e142fe40a0b7b492f0869ae31b7a2fb9dc4`). Read `GET /api/v1/admin/stats`, `GET /api/v1/admin/control`, and `GET /api/v1/admin/jobs` for live database state and automated blocker diagnostics.
+Current SQLite revision is `a4c8d1e2b709` (upgraded from `f3b19c4d2e10` after pre-3.1C backup `data/backups/jobfinder-20261219T164548103013Z.sqlite3`; post-pilot backup `data/backups/jobfinder-20261219T170542063041Z.sqlite3`, SHA-256 `2035d164050dcc348965be158d86f9ec51b6289768f984ffdf8dff9cc837e029`, disposable restore verified). Read `GET /api/v1/admin/discovery/overview`, `GET /api/v1/admin/discovery/batches/1`, `GET /api/v1/admin/control`, and `GET /api/v1/admin/stats` for live state.
 
-## Phase 3.1B data remediation and engine upgrades
+## Phase 3.1C discovery, priority, verification and pilot summary
 
-Executed the reviewed backup-protected remediation cleanly against `data/jobfinder.sqlite3` after passing all isolated migration, remediation, backup-restore, pytest, frontend, and Playwright checks:
-- Quarantined jobs `#1`, `#3`, `#4` (removing `#3` and `#4` from public listings and FTS results; public endpoints return `0` live jobs and HTTP `404` on `/jobs/1`, `/jobs/3`, `/jobs/4`, `/jobs/60..64`, `/companies/53`).
-- Rejected non-vacancy HTML navigation links `#60–#64` (`AI_TOOL_PAGE`, `CATEGORY_OR_DIRECTORY_PAGE`) and quarantined synthetic company `#53`; demoted unsupported `actively_hiring` statuses on `#2` and `#3` cleanly to `discovered`.
-- Paused/revoked sources `#32` (We Work Remotely), `#37` (Himalayas), and disabled/restricted duplicate `#56` (`www.wellfound.com`), reclassifying `/robots.txt` grants as `robots_only` with `revoked_at` and clearing affirmative collection/storage/reuse/republication flags while retaining historical evidence.
-- Re-normalized existing feed vacancies (`59` updated) and `48` unverified `job_extraction` company country defaults (`IN` -> `ZZ` unknown region), removing `be`/`iti`/`me` qualification false positives, separating required vs preferred qualifications, classifying remote/Brazil (`#5 -> BR`)/France (`#8 -> FR`)/Canada/US locations without implicit India defaults, updating `review.py` RSS & manual gates, and adding admin quality filters & reversible governance actions.
+- **Offline enrichment (`enrichment.py`, `india_geo.py`)**: Enriched all `10,053` records offline (`2,195` missing Indian states filled via curated city/district & 2/3-digit PIN prefix maps across `33` states/UTs leaving `445` ambiguous/unmapped without guessing; `3,147` total industry-categorized companies; `10,000` LEI registration IDs & `10,053` clean `display_name`s).
+- **Priority scoring engine (`priority.py`)**: Configurable `0–100` (`P0–P4`) scoring persisted on `companies` (`priority_weights_json` on `settings`); top verified leaders `#131` Torus Digital and `#1640` VuNet Systems score `86.5 (P1)`.
+- **Verification, career, ATS & permission engines (`website_finder.py`, `career_finder.py`, `registry.py`, `permissions_finder.py`)**: Added multi-signal corporate verification, candidate history table, 24h cooldowns, 19-platform ATS detection catalog, verified-website prerequisite & segment-bounded career filter (rejecting `#6` `/stocks/career-point-edutech-ltd-share-price`), and fail-closed terms/privacy/attribution discovery (never treating `robots.txt` or HTTP 200 as reuse/commercial authorization).
+- **Controlled 25-company / 100-request pilot (`batch.py`)**: Processed 25 companies (`#131`, `#1640`, `#6087` + top 22 metro companies) in `37/100` external HTTP requests (`0` budget exceeded, `0` crashes): verified `#131` `www.torusdigital.com` (`/careers`, `https://www.torusdigital.com/terms-and-conditions` — `"No reproduction"` prohibition recorded) and `#1640` `vunetsystems.com` (`/company/careers`, `https://vunetsystems.com/terms-of-service` — `"All Rights Reserved"` recorded), flagged `#6087` Perceptyne as `inactive` placeholder, and skipped `#146..#533` cleanly when `wikidata.org/robots.txt` disallowed `/w/api.php` (`22` unknown/no-candidate rows).
 
 <!-- ai:phase -->
-Phase 3.1B remediation, schema migration f3b19c4d2e10, extraction upgrades and governance gates are complete locally cleanly. Phase 3.1C external discovery and automation await approval.
+Phase 3.1C company priority, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence discovery and controlled 25 company pilot with migration a4c8d1e2b709 are complete locally. Phase 3.1D awaits approval.
 
 <!-- ai:implemented -->
-The local system supports company discovery and imports, employer and career review, safe scanner with HTML false job filtering, bounded qualifications, country classification, fail closed rights, quarantine and reject controls, FTS5 search, audit trails, emergency stop and quality filters.
+The local system supports India first priority scoring, offline geo and industry enrichment, multi signal website and career verification, 19 platform ATS detection, terms and robots permission discovery, resumable discovery batches, duplicate merge, scanner, extraction normalization, fail closed review and FTS5 search.
 
 ### Evidence and exceptions
 
@@ -39,7 +41,7 @@ The local system supports company discovery and imports, employer and career rev
 - Port `8765` runs `KEWAT AI VIDEO ANALYZER PRO` (PID `27969`, Python 3.13, ~9.9 MB RSS), unrelated to JobFinder and left running undisturbed.
 - The 55 candidates plus two disabled employer sources (`#57` VuNet, `#58` Torus Digital) and an unchecked manual record (`#56` wellfound) account for 58 sources. The full [registry](docs/SOURCE_REGISTRY.md) has 38 reachable, 15 restricted, four failed and one unchecked. Seven working sample probes are earlier Phase 3 evidence and were not re-probed during this audit.
 - Local code contains a GitHub CI test workflow (`.github/workflows/ci.yml`), no cloud deploy job, no user identity system, no live payment flow and no billing integration. External account/billing configuration is not modified. See [deployment](docs/DEPLOYMENT.md).
-- [Inventory](docs/FEATURE_INVENTORY.md) covers 144 requirements. There are 49 implemented, 23 partial, 68 planned and four blocked. Product coverage and permission to activate features are separate.
+- [Inventory](docs/FEATURE_INVENTORY.md) covers 144 requirements. There are 50 implemented, 23 partial, 67 planned and four blocked. Product coverage and permission to activate features are separate.
 
 ### Local acceptance
 

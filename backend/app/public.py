@@ -10,7 +10,7 @@ from .common import DB, Pages, Search, paginate, require
 from .data.candidate_sources import build_external_search_links
 from .database import now
 from .discovery.india_geo import INDIAN_STATES_AND_UTS, INDUSTRIES
-from .models import AppSettings, Company, Job, Message
+from .models import AppSettings, CareerSite, Company, Job, Message
 from .safety import visible
 from .schemas import Category, Country, Industry, MessageIn, RecordId
 
@@ -238,7 +238,50 @@ def company_detail(company_id: RecordId, db: DB):
     company = require(db, Company, company_id)
     if company.company_status == "quarantined":
         raise HTTPException(404, "Company record is unavailable")
-    return company
+    active_count = int(db.scalar(select(func.count(Job.id)).where(Job.company_id == company.id, visible())) or 0)
+    career_pages = []
+    if company.website_status == "verified":
+        sites = db.scalars(
+            select(CareerSite).where(
+                CareerSite.company_id == company.id,
+                CareerSite.verification_status == "verified",
+                CareerSite.discovery_method != "rejected",
+            )
+        ).all()
+        career_pages = [
+            {
+                "id": s.id,
+                "url": s.url,
+                "page_type": s.page_type,
+                "ats_provider": s.ats_provider,
+                "last_verified_at": s.last_verified_at,
+            }
+            for s in sites
+        ]
+    public_status = (
+        "actively_hiring"
+        if active_count > 0
+        else ("verified" if company.website_status == "verified" else "discovered")
+    )
+    return {
+        "id": company.id,
+        "name": company.name,
+        "display_name": company.display_name or company.name,
+        "sector": company.sector,
+        "country": company.country,
+        "state": company.state,
+        "district": company.district,
+        "city": company.city,
+        "industry": company.industry,
+        "company_status": public_status,
+        "website_status": company.website_status,
+        "website": company.website if company.website_status == "verified" else None,
+        "official_domain": company.official_domain if company.website_status == "verified" else None,
+        "last_verified_at": company.last_verified_at if company.website_status == "verified" else None,
+        "description": company.description,
+        "career_pages": career_pages,
+        "active_vacancies_count": active_count,
+    }
 
 
 @router.get("/external-search-links")

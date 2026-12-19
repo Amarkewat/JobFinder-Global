@@ -76,9 +76,9 @@ export function ReviewTools({ row, company, queue, onChange }: {
     <div className="flex items-center gap-2 flex-wrap">
       {!company && ["pending","verified","queued","published"].includes(String(row.state)) &&
         <button className="btn" disabled={busy} onClick={() => act("check")}>Check evidence</button>}
-      {queue && row.website_status === "candidate" &&
+      {queue && ["candidate", "under_review"].includes(String(row.website_status)) &&
         <button className="btn" disabled={busy} onClick={() => act("approve")}>Approve domain</button>}
-      {queue && row.website_status !== "invalid" &&
+      {queue && !["rejected", "invalid"].includes(String(row.website_status)) &&
         <button className="btn" disabled={busy} onClick={() => act("reject")}>Reject domain</button>}
       <button className="btn" disabled={busy} onClick={() => act("history")}>Review history</button>
     </div>

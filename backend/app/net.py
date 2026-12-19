@@ -43,6 +43,10 @@ class AccessRestrictedError(PermissionError):
     """Raised when robots.txt, login, paywall, CAPTCHA, or anti-bot protection restricts access."""
 
 
+class BudgetExceededError(AccessRestrictedError):
+    """Raised when a controlled batch exceeds its configured HTTP request or runtime budget."""
+
+
 class ResponseLimitError(ValueError):
     """Raised when a response exceeds byte, timeout, or MIME limits."""
 
@@ -212,6 +216,8 @@ class SafeHttpClient:
         enforce_rate_limit: bool = True,
         max_bytes: int = MAX_HTML_BYTES,
         timeout_seconds: float = 15.0,
+        max_requests: int | None = None,
+        on_request=None,
     ) -> None:
         self._db = db
         self._transport = transport
@@ -220,6 +226,17 @@ class SafeHttpClient:
         self._max_bytes = max_bytes
         self._timeout = httpx.Timeout(connect=8.0, read=timeout_seconds, write=10.0, pool=5.0)
         self._robots_cache: dict[str, tuple[float, RobotsResult, RobotFileParser | None]] = {}
+        self._max_requests = max_requests
+        self._on_request = on_request
+        self.request_count = 0
+        self.request_log: list[dict] = []
+
+    def _record_request(self, method: str, target_url: str, status_code: int | None, note: str) -> None:
+        entry = {"method": method, "url": target_url, "status_code": status_code, "note": note[:200]}
+        if len(self.request_log) < 500:
+            self.request_log.append(entry)
+        if self._on_request is not None:
+            self._on_request(entry)
 
     def _validate_target(self, raw_url: str) -> tuple[str, str, set[str]]:
         try:
@@ -287,6 +304,9 @@ class SafeHttpClient:
             transport = self._transport or PinnedAsyncTransport(pinned)
             owns_transport = self._transport is None
             try:
+                if self._max_requests is not None and self.request_count >= self._max_requests:
+                    raise BudgetExceededError(f"HTTP request budget exceeded ({self._max_requests} max)")
+                self.request_count += 1
                 async with HTTP_CAPACITY, httpx.AsyncClient(
                     transport=transport,
                     trust_env=False,
@@ -298,6 +318,7 @@ class SafeHttpClient:
                         req_kwargs["json"] = json_body
                     async with client.stream(method, clean_url, **req_kwargs) as resp:
                         if resp.status_code in (301, 302, 303, 307, 308):
+                            self._record_request(method, clean_url, resp.status_code, "redirect")
                             loc = resp.headers.get("location")
                             if not loc:
                                 raise ResponseLimitError(f"Redirect {resp.status_code} missing Location header")
@@ -311,10 +332,12 @@ class SafeHttpClient:
                         ct = resp.headers.get("content-type", "").split(";")[0].strip().lower()
                         if ct and allowed_content_types and not any(ct == a or ct.endswith("+xml") or ct.endswith("+json") for a in allowed_content_types):
                             if resp.status_code < 400:
+                                self._record_request(method, clean_url, resp.status_code, f"disallowed_ct:{ct}")
                                 raise ResponseLimitError(f"Disallowed content type: {ct}")
 
                         cl_header = resp.headers.get("content-length")
                         if cl_header and cl_header.isdigit() and int(cl_header) > byte_limit:
+                            self._record_request(method, clean_url, resp.status_code, "content_length_limit")
                             raise ResponseLimitError(f"Response Content-Length {cl_header} exceeds limit {byte_limit}")
 
                         chunks: list[bytes] = []
@@ -322,6 +345,7 @@ class SafeHttpClient:
                         async for chunk in resp.aiter_bytes(chunk_size=32768):
                             total += len(chunk)
                             if total > byte_limit:
+                                self._record_request(method, clean_url, resp.status_code, "byte_limit")
                                 raise ResponseLimitError(f"Response exceeded byte limit ({byte_limit} bytes)")
                             chunks.append(chunk)
                         body = b"".join(chunks)
@@ -329,13 +353,16 @@ class SafeHttpClient:
                         if check_restriction:
                             restricted = detect_access_restriction(resp.status_code, clean_url, resp_headers, body)
                             if restricted:
+                                self._record_request(method, clean_url, resp.status_code, restricted)
                                 raise AccessRestrictedError(restricted)
                         if not allow_any_status and resp.status_code >= 400:
+                            self._record_request(method, clean_url, resp.status_code, f"http_{resp.status_code}")
                             raise httpx.HTTPStatusError(
                                 f"HTTP {resp.status_code}",
                                 request=resp.request,
                                 response=httpx.Response(resp.status_code, headers=resp.headers),
                             )
+                        self._record_request(method, clean_url, resp.status_code, ct or "ok")
                         return SafeResponse(
                             url=url,
                             final_url=clean_url,
@@ -344,6 +371,11 @@ class SafeHttpClient:
                             headers=resp_headers,
                             body=body,
                         )
+            except BudgetExceededError:
+                raise
+            except Exception as exc:
+                self._record_request(method, clean_url, None, f"error:{type(exc).__name__}")
+                raise
             finally:
                 if owns_transport:
                     await transport.aclose()

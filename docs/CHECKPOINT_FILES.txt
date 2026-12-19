@@ -33,10 +33,14 @@ backend/app/data/__init__.py
 backend/app/data/candidate_sources.py
 backend/app/database.py
 backend/app/discovery/__init__.py
+backend/app/discovery/batch.py
 backend/app/discovery/career_finder.py
 backend/app/discovery/engine.py
+backend/app/discovery/enrichment.py
 backend/app/discovery/importer.py
 backend/app/discovery/india_geo.py
+backend/app/discovery/permissions_finder.py
+backend/app/discovery/priority.py
 backend/app/discovery/website_finder.py
 backend/app/extraction/__init__.py
 backend/app/extraction/dedup.py
@@ -60,6 +64,7 @@ backend/app/schemas.py
 backend/backup.py
 backend/migrations/env.py
 backend/migrations/versions/0b236a32d828_phase_two_discovery_scanner_and_.py
+backend/migrations/versions/a4c8d1e2b709_phase31c_discovery_verification.py
 backend/migrations/versions/c0326b7d3aa1_phase3_review_search.py
 backend/migrations/versions/f3b19c4d2e10_phase31b_remediation_quality.py
 config/README.md
@@ -113,4 +118,5 @@ tests/browser_smoke.py
 tests/test_phase2.py
 tests/test_phase3.py
 tests/test_phase31b.py
+tests/test_phase31c.py
 tests/test_project_memory.py

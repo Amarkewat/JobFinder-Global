@@ -12,35 +12,35 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1B remediation, schema migration f3b19c4d2e10, extraction upgrades and governance gates are complete locally cleanly. Phase 3.1C external discovery and automation await approval.
+Phase 3.1C company priority, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence discovery and controlled 25 company pilot with migration a4c8d1e2b709 are complete locally. Phase 3.1D awaits approval.
 
 ## Implemented modules
 
-The local system supports company discovery and imports, employer and career review, safe scanner with HTML false job filtering, bounded qualifications, country classification, fail closed rights, quarantine and reject controls, FTS5 search, audit trails, emergency stop and quality filters.
+The local system supports India first priority scoring, offline geo and industry enrichment, multi signal website and career verification, 19 platform ATS detection, terms and robots permission discovery, resumable discovery batches, duplicate merge, scanner, extraction normalization, fail closed review and FTS5 search.
 
 ## Pending modules
 
-Remaining work includes Phase 3.1C India first website discovery and ATS onboarding, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
+Remaining work includes Phase 3.1D authorized employer website dataset ingestion, expanded ATS board collection and onboarding, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
 
 ## Current task
 
-Completed Phase 3.1B data remediation, migration f3b19c4d2e10, normalizer and verification hardening, and admin quality controls. Automation remains off. Awaiting Phase 3.1C approval.
+Completed Phase 3.1C company priority engine, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence engine, migration a4c8d1e2b709 and controlled 25 company pilot batch. Automation remains off. Awaiting Phase 3.1D approval.
 
 ## Last recorded checks
 
-Passed 69 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 38 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and idempotent live remediation.
+Passed 75 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check at a4c8d1e2b709, isolated desktop and mobile Chrome smoke workflow, 38 live loopback 200 responses, SQLite integrity and foreign key checks, 64 FTS rows and 25 company controlled pilot.
 
 ## Known issues
 
-Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 5 rejected, and 56 pending lacking employer and reuse rights evidence. Admin lacks login isolation.
+Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 5 rejected, and 56 pending lacking rights evidence. Wikidata disallows automated API search so 10050 companies need approved domain inputs. Admin lacks login isolation.
 
 ## Next action
 
-Wait for explicit founder approval before external website discovery, ATS probes, bulk collection, scheduling or Phase 3.1C work. All unsafe pilot records remain quarantined.
+Wait for explicit founder approval before Phase 3.1D larger discovery batches, approved RoC website imports, live ATS vacancy collection, scheduling or automatic publication. Pilot findings and unsafe records remain quarantined.
 
 ## Git and changed files
 
-Git at export · main · base `017de55b58f3` · 0 staged · 40 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `f4c324667f1c` · 0 staged · 34 modified · 6 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
@@ -53,43 +53,40 @@ Git at export · main · base `017de55b58f3` · 0 staged · 40 modified · 3 unt
 - `PROJECT_STATUS.md`
 - `TASKS.md`
 - `backend/app/admin.py`
-- `backend/app/ats/feeds.py`
 - `backend/app/ats/registry.py`
+- `backend/app/discovery/career_finder.py`
 - `backend/app/discovery/india_geo.py`
-- `backend/app/extraction/dedup.py`
-- `backend/app/extraction/normalizer.py`
-- `backend/app/extraction/summary.py`
+- `backend/app/discovery/website_finder.py`
 - `backend/app/models.py`
+- `backend/app/net.py`
 - `backend/app/public.py`
-- `backend/app/review.py`
 - `backend/app/routers/control.py`
-- `backend/app/routers/scanner.py`
-- `backend/app/safety.py`
-- `backend/app/scanner/service.py`
+- `backend/app/routers/discovery.py`
 - `backend/app/schemas.py`
 - `docs/API.md`
 - `docs/CHECKPOINT_FILES.txt`
 - `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
-- `docs/PHASE_3_1_AUDIT.md`
-- `docs/PHASE_3_1_PLAN.md`
-- `docs/PROGRESS.md`
 - `docs/PROJECT_HISTORY.md`
 - `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
-- `frontend/src/app/jobs/[id]/page.tsx`
-- `frontend/src/components/admin/catalog.ts`
+- `frontend/src/app/companies/[id]/page.tsx`
+- `frontend/src/components/admin/companies-panel.tsx`
+- `frontend/src/components/admin/control-center.tsx`
 - `frontend/src/components/admin/dashboard.tsx`
-- `frontend/src/components/admin/scanner-panel.tsx`
 - `frontend/src/lib/data.ts`
 - `tests/browser_smoke.py`
+- `tests/test_phase31b.py`
 
 ### Untracked
 
-- `backend/app/remediation.py`
-- `backend/migrations/versions/f3b19c4d2e10_phase31b_remediation_quality.py`
-- `tests/test_phase31b.py`
+- `backend/app/discovery/batch.py`
+- `backend/app/discovery/enrichment.py`
+- `backend/app/discovery/permissions_finder.py`
+- `backend/app/discovery/priority.py`
+- `backend/migrations/versions/a4c8d1e2b709_phase31c_discovery_verification.py`
+- `tests/test_phase31c.py`
 
 ## Start from the existing repository root
 

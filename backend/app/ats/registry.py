@@ -44,6 +44,42 @@ def supported_adapter_names() -> list[str]:
     return [a.name for a in ATS_ADAPTERS] + ["json_ld", "rss", "public_api", "html"]
 
 
+def supported_platform_catalog() -> list[dict]:
+    """Return full platform matrix separating verified collection adapters from detection-only platforms."""
+    collection_supported = {a.name for a in ATS_ADAPTERS}
+    detected_platforms = (
+        ("greenhouse", "Greenhouse"),
+        ("lever", "Lever"),
+        ("ashby", "Ashby"),
+        ("smartrecruiters", "SmartRecruiters"),
+        ("workday", "Workday"),
+        ("recruitee", "Recruitee"),
+        ("teamtailor", "Teamtailor"),
+        ("bamboohr", "BambooHR"),
+        ("workable", "Workable"),
+        ("jazzhr", "JazzHR"),
+        ("zoho_recruit", "Zoho Recruit"),
+        ("icims", "iCIMS"),
+        ("oracle_recruiting", "Oracle Recruiting"),
+        ("sap_successfactors", "SAP SuccessFactors"),
+        ("phenom", "Phenom"),
+        ("rss_feed", "Official RSS / Atom Feeds"),
+        ("api_endpoint", "Official JSON APIs"),
+        ("json_ld", "JobPosting JSON-LD"),
+        ("career_page", "Custom Employer Career Websites"),
+    )
+    return [
+        {
+            "key": key,
+            "label": label,
+            "detection_supported": True,
+            "collection_adapter": key in collection_supported or key in {"rss_feed", "api_endpoint", "json_ld"},
+            "requires_permission_review": True,
+        }
+        for key, label in detected_platforms
+    ]
+
+
 async def collect_from_url(
     url: str,
     client: SafeHttpClient,

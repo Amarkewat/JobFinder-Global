@@ -26,7 +26,18 @@ Industry = Literal[
     "other",
 ]
 CompanyStatus = Literal["discovered", "verified", "actively_hiring", "quarantined"]
-WebsiteStatus = Literal["unknown", "candidate", "verified", "unreachable", "invalid"]
+WebsiteStatus = Literal[
+    "unknown",
+    "candidate",
+    "under_review",
+    "verified",
+    "rejected",
+    "inactive",
+    "suspicious",
+    "unreachable",
+    "invalid",
+]
+PriorityTier = Literal["P0", "P1", "P2", "P3", "P4"]
 SourceStatus = Literal["candidate", "validated", "approved", "restricted", "blocked"]
 EvidenceQuality = Literal["unverified", "robots_only", "terms_documented", "explicit_written", "official_employer"]
 PermittedMethod = Literal[
@@ -100,6 +111,8 @@ class PermissionIn(Input):
     evidence_quality: EvidenceQuality | None = None
     revoked_at: Annotated[datetime, Field(strict=False)] | None = None
     revocation_reason: str | None = Field(default=None, max_length=500)
+    attribution_requirements: str | None = Field(default=None, max_length=500)
+    discovered_policy_url: Url | None = None
 
     @model_validator(mode="after")
     def sync_defaults(self):
@@ -248,3 +261,36 @@ class AutomationToggleIn(Input):
     automation_enabled: bool
     http_worker_limit: int = Field(default=4, ge=1, le=4)
     browser_worker_limit: int = Field(default=1, ge=0, le=1)
+
+
+class PriorityWeightsIn(Input):
+    country_india: float = Field(ge=0.0, le=30.0)
+    priority_state_city: float = Field(ge=0.0, le=30.0)
+    industry_priority: float = Field(ge=0.0, le=30.0)
+    legal_identity: float = Field(ge=0.0, le=30.0)
+    website_signal: float = Field(ge=0.0, le=30.0)
+    career_and_ats: float = Field(ge=0.0, le=30.0)
+    hiring_and_rights: float = Field(ge=0.0, le=30.0)
+    freshness_and_completeness: float = Field(ge=0.0, le=30.0)
+
+
+class DiscoveryBatchIn(Input):
+    name: Name = "Phase 3.1C Pilot Batch"
+    batch_size: int = Field(default=25, ge=1, le=100)
+    max_requests: int = Field(default=100, ge=1, le=500)
+    max_duration_seconds: int = Field(default=1200, ge=10, le=7200)
+    company_ids: list[RecordId] | None = Field(default=None, max_length=100)
+    use_wikidata: bool = True
+    discover_careers: bool = True
+    discover_permissions: bool = True
+    run_immediately: bool = False
+
+
+class BatchItemReviewIn(Input):
+    reviewed: bool = True
+    note: str | None = Field(default=None, max_length=500)
+
+
+class CompanyMergeIn(Input):
+    canonical_company_id: RecordId
+    reason: Notes
