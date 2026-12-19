@@ -1,0 +1,208 @@
+.console {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  align-items: start;
+  gap: 36px;
+  padding-block: 38px 64px;
+}
+.console aside {
+  padding: 16px;
+}
+.console aside h3 {
+  margin: 6px 12px 18px;
+}
+.console aside a {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-weight: 570;
+  font-size: 14px;
+}
+.console aside a:hover {
+  background: var(--soft);
+}
+.console aside a[aria-current] {
+  background: color-mix(in srgb, var(--orange) 11%, var(--paper));
+  color: var(--accent);
+}
+.console section {
+  padding-top: 9px;
+}
+.console h1 {
+  font-size: clamp(27px, 3vw, 37px);
+}
+.console .section-head {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.console .btn {
+  font-size: 14px;
+  min-height: 39px;
+  padding: 9px 14px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 26px;
+  gap: 15px;
+}
+.metric {
+  display: grid;
+  padding: 23px;
+  font-weight: 580;
+  font-size: 15px;
+}
+.metric svg {
+  color: var(--accent);
+}
+.metric strong {
+  font-size: 34px;
+  margin-top: 10px;
+}
+.metric span {
+  color: var(--sub);
+}
+.record {
+  padding: 22px;
+  margin-top: 14px;
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.record h3 {
+  font-size: 19px;
+}
+.record summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.properties {
+  font-size: 15px;
+}
+.properties > div {
+  display: grid;
+  grid-template-columns: minmax(130px, 25%) minmax(0, 1fr);
+  gap: 9px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.properties dt {
+  color: var(--sub);
+}
+.properties .action {
+  display: inline;
+}
+.properties svg {
+  display: inline;
+}
+.properties dd {
+  white-space: pre-line;
+}
+.control-bar {
+  margin: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.control-bar .field {
+  flex: 1 1 175px;
+  padding: 9px 13px;
+  background: var(--paper);
+  font-size: 15px;
+}
+.control-bar select.field {
+  max-width: 190px;
+}
+.notice {
+  margin: 18px 0;
+  border-radius: 12px;
+  padding: 13px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.editor {
+  margin: auto;
+  width: min(560px, 93%);
+  max-height: 90dvh;
+  padding: 26px;
+  color: var(--ink);
+}
+.editor::backdrop {
+  background: #0e1a307a;
+  backdrop-filter: blur(5px);
+}
+.editor p {
+  font-size: 14px;
+}
+.editor .fields .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--orange);
+}
+.lookup {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 8px;
+  margin-top: 7px;
+}
+.resource-control {
+  font-size: 14px;
+  font-weight: 610;
+}
+@media (max-width: 960px) {
+  .console {
+    display: block;
+    padding-top: 16px;
+  }
+  .console aside {
+    margin-bottom: 18px;
+    padding: 13px 12px;
+    border-radius: 16px;
+  }
+  .console aside h3 {
+    margin: 4px 9px 10px;
+    font-size: 17px;
+  }
+  .console aside nav {
+    display: flex;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .console aside a {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 620px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .metric {
+    padding: 17px;
+    font-size: 14px;
+  }
+  .properties > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .editor {
+    padding: 18px;
+  }
+  .lookup {
+    grid-template-columns: 1fr;
+  }
+  .record {
+    padding: 17px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,199 @@
+"""Exercise the production UI with a private SQLite file and two temporary local processes."""
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlsplit
+
+import httpx
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return str(sock.getsockname()[1])
+
+
+@contextmanager
+def server(cmd, cwd, env, endpoint):
+    process = subprocess.Popen(cmd, cwd=cwd, env=env)
+    try:
+        with httpx.Client(trust_env=False) as client:
+            for _ in range(100):
+                if process.poll() is not None:
+                    raise RuntimeError("Test server exited")
+                try:
+                    if client.get(endpoint).status_code == 200:
+                        break
+                except httpx.HTTPError:
+                    pass
+                time.sleep(.15)
+            else:
+                raise RuntimeError("Test server failed to start")
+        yield
+    finally:
+        process.terminate()
+        process.wait(timeout=15)
+
+
+def exercise(page, web, api):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type in {"warning", "error"} else None)
+    page.on("dialog", lambda d: d.accept())
+
+    def isolate(route):
+        # A production build has a fixed rewrite destination. Never send fixture
+        # writes to that destination. Only forward to the temporary API.
+        request = route.request
+        url = urlsplit(request.url)
+        if not request.url.startswith(web + "/"):
+            route.abort()
+        elif url.path.startswith("/api/"):
+            target = "/health" if url.path == "/api/health" else url.path
+            response = page.request.fetch(
+                api + target + ("?" + url.query if url.query else ""),
+                method=request.method, data=request.post_data_buffer,
+                headers={"Origin": "http://localhost:3000", "Content-Type": "application/json"},
+            )
+            route.fulfill(response=response)
+        elif request.method == "GET":
+            route.continue_()
+        else:
+            route.abort()
+
+    page.route("**/*", isolate)
+
+    def go(path):
+        response = page.goto(web + path, wait_until="networkidle")
+        assert response.status == 200, (path, response.status)
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), path
+        assert not errors, (path, errors)
+
+    def click(text):
+        page.get_by_role("button", name=text, exact=True).click()
+
+    def add(section, label, values):
+        go("/admin/" + section)
+        click(label)
+        for name, value in values.items():
+            control = page.locator(f'dialog [name="{name}"]')
+            if name in {"source_id", "company_id", "kind", "work_mode"}:
+                control.select_option(value)
+            elif value is True:
+                control.check()
+            else:
+                control.fill(value)
+        click("Save")
+        expect(page.get_by_text("Changes saved.")).to_be_visible()
+
+    # Hold Next's bundles until the page has painted, then switch the OS
+    # setting before hydration. React must reconcile the change without a flash.
+    checked_paint = False
+
+    def delay_scripts(route):
+        nonlocal checked_paint
+        if route.request.resource_type == "script":
+            page.wait_for_function("performance.getEntriesByName('first-contentful-paint').length > 0")
+            if not checked_paint:
+                # Claim the check before any other Playwright call can service
+                # a second bundle request.
+                checked_paint = True
+                assert page.evaluate("getComputedStyle(document.documentElement).colorScheme") == "dark"
+                page.emulate_media(color_scheme="light")
+        route.fallback()
+
+    page.emulate_media(color_scheme="dark")
+    page.route("**/_next/static/**", delay_scripts)
+    go("/")
+    page.unroute("**/_next/static/**", delay_scripts)
+    assert checked_paint
+    root = page.locator("html")
+    expect(root).to_have_css("color-scheme", "light")
+    page.emulate_media(color_scheme="dark")
+    expect(root).to_have_css("color-scheme", "dark")
+    click("Toggle dark mode")
+    expect(root).to_have_css("color-scheme", "light")
+    page.reload(wait_until="networkidle")
+    expect(root).to_have_css("color-scheme", "light")
+    click("Toggle dark mode")
+    page.emulate_media(color_scheme="light")
+    page.reload(wait_until="networkidle")
+    expect(root).to_have_css("color-scheme", "dark")
+    go("/admin/health")
+    expect(page.locator("main .record")).to_contain_text("connected")
+    add("companies", "Add company", dict(name="Browser fixture", website="https://browser.example"))
+    add("sources", "Add source", dict(name="Source fixture", url="https://browser.example", enabled=True,
+                                     kind="third_party"))
+    add("permissions", "Add permission", dict(source_id="1", evidence_url="https://browser.example/terms",
+                                               collection_allowed=True, reuse_allowed=True, notes="Test scope only"))
+    add("career-sites", "Add career site", dict(company_id="1", source_id="1", url="https://browser.example/jobs"))
+    add("jobs", "Add job", dict(company_id="1", source_id="1", title="Isolated vacancy", location="Delhi",
+                                apply_url="https://browser.example/apply", description="Browser test only", work_mode="remote"))
+    go("/admin/verification")
+    click("Verify")
+    expect(page.get_by_text("Changes saved.")).to_be_visible()
+    click("Verified")
+    click("Add to queue")
+    expect(page.get_by_text("Changes saved.")).to_be_visible()
+    go("/admin/publishing-queue")
+    click("Publish")
+    expect(page.get_by_text("Changes saved.")).to_be_visible()
+    go("/")
+    page.locator('[name="q"]').fill("Isolated")
+    click("Search jobs")
+    page.get_by_text("Isolated vacancy").click()
+    expect(page.get_by_text("Browser test only")).to_be_visible()
+    click("Save job")
+    go("/saved")
+    expect(page.get_by_text("Isolated vacancy")).to_be_visible()
+    go("/companies/1")
+    expect(page.get_by_text("Isolated vacancy")).to_be_visible()
+    add("blocks", "Block website", dict(host="browser.example", reason="Testing visibility"))
+    go("/remote-jobs")
+    expect(page.get_by_text("No matching jobs")).to_be_visible()
+    go("/admin/blocks")
+    click("Unblock")
+    expect(page.get_by_text("Changes saved.")).to_be_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    go("/remote-jobs")
+    expect(page.get_by_text("Isolated vacancy")).to_be_visible()
+    go("/admin/settings")
+    click("Edit settings")
+    page.locator('[name="page_size"]').fill("8")
+    click("Save")
+    expect(page.get_by_text("Changes saved.")).to_be_visible()
+    go("/contact")
+    page.locator('[name="email"]').fill("fixture@browser.example")
+    page.locator('[name="message"]').fill("Temporary browser test")
+    click("Submit message")
+    expect(page.get_by_text("Your message was saved in the local admin inbox.")).to_be_visible()
+    go("/admin/messages")
+    expect(page.get_by_text("fixture@browser.example", exact=False).first).to_be_visible()
+    assert not errors, errors
+    print("Browser workflow passed on desktop and mobile.")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        a, w = port(), port()
+        api, web = "http://127.0.0.1:" + a, "http://127.0.0.1:" + w
+        env = dict(os.environ, JOBFINDER_DB=str(Path(tmp) / "test.db"), JOBFINDER_API=api,
+                   NEXT_TELEMETRY_DISABLED="1")
+        subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, env=env, check=True)
+        with server([sys.executable, "-m", "uvicorn", "backend.app.main:app", "--port", a, "--host",
+                     "127.0.0.1", "--no-access-log", "--no-proxy-headers"], ROOT, env, api+"/health"), server(
+                ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", w],
+                ROOT/"frontend", env, web+"/"), sync_playwright() as pw:
+            browser = pw.chromium.launch(channel="chrome")
+            try:
+                exercise(browser.new_page(service_workers="block"), web, api)
+            finally:
+                browser.close()
