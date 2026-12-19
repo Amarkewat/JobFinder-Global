@@ -138,6 +138,14 @@ Common audited attributes across all 50 records (`#10–#59`):
 | **#58** | Senior Title Processor - Remote | Local Maryland Title Company (`#51`) | `iti, be` | Location implied US/Maryland; stored `country='IN'` | Manual review required |
 | **#59** | Non-QM Underwriter | Acrisure Mortgage LLC (`#52`) | `iti` | Missing posted date; US mortgage licensing check | Manual review required |
 
+## 8. Phase 3.1B Remediation Outcome (Applied 19 December 2026)
+
+Executed cleanly after passing all isolated migration, remediation, pytest (`69`), lint, build, and Playwright checks (using SHA-256 backup `data/backups/jobfinder-20261219T162139328562Z.sqlite3` and Alembic `f3b19c4d2e10`):
+- **Quarantined (`state='quarantined'`)**: Jobs `#1`, `#3`, `#4` (removing `#3, #4` from public listings and FTS5 index; `/jobs/{1,3,4}` now return `404`). Company `#53` quarantined; unsupported `actively_hiring` statuses on `#2` and `#3` demoted to `discovered`.
+- **Rejected (`state='rejected'`)**: Non-vacancy HTML nav links `#60` (`AI_TOOL_PAGE`) and `#61–#64` (`CATEGORY_OR_DIRECTORY_PAGE`).
+- **Source Governance**: `#32` We Work Remotely and `#37` Himalayas disabled (`validated`), `robots.txt` grants marked `evidence_quality='robots_only'` & `revoked_at` set with rights reset to `0`; duplicate `#56` `www.wellfound.com` set `restricted` / disabled.
+- **Extraction & Verification Fixes**: Removed false `be`/`iti`/`me` tokens across all 59 feed jobs (`0` suspicious qualifications remain), removed implicit `"IN"` fallback (`#5 -> BR`, `#8 -> FR`, `#16 -> US`, 46 remote -> `ZZ`, 48 `job_extraction` companies -> `ZZ`), fixed official RSS verification + non-bypassable manual gates, and added admin quality filters and reversible controls. Zero jobs remain published; Phase 3.1C external collection awaits explicit approval.
+
 ## 6. Code Defects Surfaced (Code Inspected Read-Only)
 
 1. **`backend/app/extraction/normalizer.py` (`extract_qualification`, line 308–318)**: Regex uses unanchored `B.?E.?` and `ITI`, matching `"be"` inside ordinary English words (`being`, `between`, `member`) and `"iti"` inside `position`, `activities`, `responsibilities` across `#1–#59`.

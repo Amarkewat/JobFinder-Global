@@ -11,7 +11,7 @@ Country = Annotated[str, StringConstraints(to_upper=True, pattern=r"^[a-zA-Z]{2}
 Name = Annotated[str, Field(min_length=2, max_length=160)]
 Notes = Annotated[str, Field(min_length=3, max_length=2000)]
 Category = Literal["government", "private", "remote", "fresher", "international"]
-State = Literal["pending", "verified", "queued", "published", "rejected", "archived", "expired"]
+State = Literal["pending", "verified", "queued", "published", "quarantined", "rejected", "archived", "expired"]
 Industry = Literal[
     "it_software",
     "startups",
@@ -25,9 +25,10 @@ Industry = Literal[
     "mnc",
     "other",
 ]
-CompanyStatus = Literal["discovered", "verified", "actively_hiring"]
+CompanyStatus = Literal["discovered", "verified", "actively_hiring", "quarantined"]
 WebsiteStatus = Literal["unknown", "candidate", "verified", "unreachable", "invalid"]
 SourceStatus = Literal["candidate", "validated", "approved", "restricted", "blocked"]
+EvidenceQuality = Literal["unverified", "robots_only", "terms_documented", "explicit_written", "official_employer"]
 PermittedMethod = Literal[
     "manual_only",
     "external_search_link",
@@ -96,6 +97,9 @@ class PermissionIn(Input):
     terms_summary: str | None = Field(default=None, max_length=4000)
     rate_limit_rpm: int = Field(default=10, ge=1, le=120)
     playwright_allowed: bool = False
+    evidence_quality: EvidenceQuality | None = None
+    revoked_at: Annotated[datetime, Field(strict=False)] | None = None
+    revocation_reason: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
     def sync_defaults(self):
@@ -141,6 +145,10 @@ class JobIn(Input):
     salary_currency: str | None = Field(default=None, max_length=10)
     salary_text: str | None = Field(default=None, max_length=160)
     qualification: str | None = Field(default=None, max_length=255)
+    required_qualification: str | None = Field(default=None, max_length=255)
+    preferred_qualification: str | None = Field(default=None, max_length=255)
+    remote_scope: str | None = Field(default=None, max_length=64)
+    eligibility_countries: str | None = Field(default=None, max_length=255)
     experience_text: str | None = Field(default=None, max_length=160)
     experience_min_years: int | None = Field(default=None, ge=0, le=50)
     experience_max_years: int | None = Field(default=None, ge=0, le=50)

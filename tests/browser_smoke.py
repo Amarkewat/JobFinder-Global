@@ -185,7 +185,12 @@ def exercise(page, web, api):
     go("/admin/messages")
     expect(page.get_by_text("fixture@browser.example", exact=False).first).to_be_visible()
 
-    # Verify Phase 2 admin sections & public filters render cleanly on desktop and mobile
+    # Verify Phase 2 & Phase 3.1B admin sections & public filters render cleanly on desktop and mobile
+    go("/admin/verification")
+    expect(page.get_by_role("button", name="Quarantined")).to_be_visible()
+    expect(page.get_by_label("Missing employer evidence")).to_be_visible()
+    page.get_by_role("button", name="Quarantined").click()
+    expect(page.get_by_text("No records here yet")).to_be_visible()
     go("/admin/duplicates")
     go("/admin/automation")
     expect(page.get_by_text("Scheduler: Disabled", exact=False)).to_be_visible()

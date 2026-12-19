@@ -2,14 +2,31 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import delete, func, literal, select
+from pydantic import Field
+from sqlalchemy import delete, func, literal, or_, select
 from sqlalchemy.orm import joinedload
 
-from .review import SCAM, duplicate, log, summarize
+from .review import (
+    SCAM,
+    checks,
+    duplicate,
+    is_suspicious_apply_url,
+    log,
+    official_target,
+    summarize,
+    sync_company_hiring_status,
+)
 from .common import DB, Pages, Search, count, paginate, require
 from .database import now
 from .discovery.india_geo import infer_indian_location, normalize_indian_state
-from .extraction.normalizer import canonicalize_url, compute_content_hash, compute_dedup_fingerprint
+from .extraction.normalizer import (
+    UNKNOWN_COUNTRY,
+    canonicalize_url,
+    classify_non_vacancy_candidate,
+    compute_content_hash,
+    compute_dedup_fingerprint,
+    has_suspicious_qualification,
+)
 from .extraction.summary import generate_job_summary
 from .models import (
     AppSettings,
@@ -27,7 +44,15 @@ from .models import (
     ScheduledTask,
     Source,
 )
-from .safety import documented, eligible, unblocked, visible
+from .safety import (
+    classify_evidence_quality,
+    documented,
+    eligible,
+    is_host_blocked,
+    is_robots_evidence_url,
+    unblocked,
+    visible,
+)
 from .schemas import (
     BlockIn,
     CareerIn,
@@ -41,6 +66,14 @@ from .schemas import (
     SourceIn,
     State,
 )
+
+
+class TransitionIn(Input):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class ReasonIn(Input):
+    reason: str = Field(min_length=3, max_length=500)
 
 router = APIRouter(prefix="/api/v1/admin", tags=["Local administration"])
 
@@ -83,6 +116,22 @@ def save(db, model, data, key=None):
             if values.get(opt) is None:
                 values.pop(opt, None)
 
+    if model is Permission:
+        if is_robots_evidence_url(values.get("evidence_url")):
+            if values.get("commercial_reuse_allowed") or values.get("republication_allowed"):
+                raise HTTPException(
+                    422,
+                    "robots.txt alone never grants republication or commercial reuse rights; provide terms or explicit evidence URL",
+                )
+            values["evidence_quality"] = "robots_only"
+        else:
+            values["evidence_quality"] = classify_evidence_quality(
+                values.get("evidence_url"),
+                source_kind=source.kind if source else "third_party",
+                terms_summary=values.get("terms_summary"),
+                explicit=values.get("evidence_quality"),
+            )
+
     if model is CareerSite and values["host"] != source.host:
         raise HTTPException(422, "Career site must match its source host")
 
@@ -111,6 +160,10 @@ def save(db, model, data, key=None):
             location_state=values.get("location_state"),
             is_fresher=bool(values.get("is_fresher")),
             qualification=values.get("qualification"),
+            required_qualification=values.get("required_qualification"),
+            preferred_qualification=values.get("preferred_qualification"),
+            remote_scope=values.get("remote_scope"),
+            eligibility_countries=values.get("eligibility_countries"),
             graduation_batch=values.get("graduation_batch"),
             skills=values.get("skills"),
             experience_text=values.get("experience_text"),
@@ -155,6 +208,18 @@ def save(db, model, data, key=None):
         for field, value in values.items():
             setattr(row, field, value)
     db.commit()
+    if model is Permission and source is not None:
+        log(
+            db,
+            "source",
+            source.id,
+            "permission_save",
+            None,
+            values.get("evidence_quality", "unverified"),
+            evidence_url=values.get("evidence_url"),
+            commercial=bool(values.get("commercial_reuse_allowed")),
+        )
+        db.commit()
     return row
 
 
@@ -261,19 +326,116 @@ def list_scans(db: DB, pages: Pages, result: str = ""):
     return paginate(db, query, pages)
 
 
+def _job_quality_summary(db, job: Job) -> dict:
+    findings = checks(db, job)
+    perm = job.source.permission if job.source else None
+    missing_emp = not official_target(db, job)
+    missing_perm = not db.scalar(select(Job.id).where(Job.id == job.id, eligible()))
+    unknown_loc = job.country == UNKNOWN_COUNTRY or job.location.strip().lower() in ("", "unknown", "not specified", "n/a")
+    invalid_qual = has_suspicious_qualification(job.qualification)
+    perm_warning = None
+    if perm is None:
+        perm_warning = "No permission record exists for this source"
+    elif perm.revoked_at is not None:
+        perm_warning = f"Permission revoked ({perm.revocation_reason or 'revoked'})"
+    elif perm.expires_on and perm.expires_on < now().date():
+        perm_warning = f"Permission expired on {perm.expires_on}"
+    elif perm.evidence_quality == "robots_only" or is_robots_evidence_url(perm.evidence_url):
+        perm_warning = "robots.txt alone does not grant republication or commercial reuse rights"
+    elif not perm.commercial_reuse_allowed:
+        perm_warning = "Commercial reuse is not authorized"
+    return {
+        "publication_eligible": len(findings) == 0,
+        "manual_gates_clear": bool(
+            not missing_perm
+            and job.state not in ("quarantined", "rejected")
+            and (job.company is None or job.company.company_status != "quarantined")
+            and not is_suspicious_apply_url(job.apply_url)
+            and not SCAM.search(job.title + " " + job.description)
+            and not duplicate(db, job)
+        ),
+        "blockers": findings,
+        "missing_employer_evidence": missing_emp,
+        "missing_permission": missing_perm,
+        "unknown_location": unknown_loc,
+        "invalid_qualification": invalid_qual,
+        "source_permission_warning": perm_warning,
+        "commercial_reuse_allowed": bool(perm.commercial_reuse_allowed) if perm else False,
+        "source_evidence_quality": perm.evidence_quality if perm else "none",
+        "source_name": job.source.name if job.source else None,
+        "company_name": job.company.name if job.company else None,
+        "company_website_status": job.company.website_status if job.company else "unknown",
+        "company_status": job.company.company_status if job.company else "discovered",
+    }
+
+
+def _serialize_admin_job(db, job: Job) -> dict:
+    data = {col.name: getattr(job, col.name) for col in Job.__table__.columns}
+    data["quality"] = _job_quality_summary(db, job)
+    return data
+
+
 @router.get("/jobs")
-def jobs(db: DB, pages: Pages, state: State | None = None, q: Search = ""):
-    query = select(Job).order_by(Job.id.desc())
+def jobs(
+    db: DB,
+    pages: Pages,
+    state: State | None = None,
+    q: Search = "",
+    missing_employer: bool | None = None,
+    missing_permission: bool | None = None,
+    unknown_location: bool | None = None,
+    invalid_qualification: bool | None = None,
+):
+    query = select(Job).join(Company).join(Source).options(
+        joinedload(Job.company), joinedload(Job.source).joinedload(Source.permission)
+    ).order_by(Job.id.desc())
     if state:
         query = query.where(Job.state == state)
     if q.strip():
         query = query.where(Job.title.icontains(q.strip(), autoescape=True))
-    return paginate(db, query, pages)
+    if missing_employer is True:
+        query = query.where(
+            or_(
+                Company.website_status != "verified",
+                Company.official_domain.is_(None),
+                Job.apply_host != Company.official_domain,
+            )
+        )
+    if missing_permission is True:
+        query = query.where(~eligible())
+    if unknown_location is True:
+        query = query.where(
+            or_(
+                Job.country == UNKNOWN_COUNTRY,
+                func.lower(Job.location).in_(("", "unknown", "not specified", "n/a")),
+            )
+        )
+    if invalid_qualification is True:
+        query = query.where(
+            Job.qualification.is_not(None),
+            or_(
+                func.lower(Job.qualification).in_(("be", "be.", "iti", "be, iti", "iti, be", "be., iti, be", "me", "me.", "n/a", "unknown", "not specified")),
+                func.lower(Job.qualification).like("%, iti%"),
+                func.lower(Job.qualification).like("iti, %"),
+                func.lower(Job.qualification).like("be, %"),
+                func.lower(Job.qualification).like("%, be%"),
+                func.lower(Job.qualification).like("%, me%"),
+                func.lower(Job.qualification).like("me, %"),
+            ),
+        )
+    return paginate(db, query, pages, lambda row: _serialize_admin_job(db, row))
 
 
 @router.get("/jobs/{key}")
 def get_job(key: RecordId, db: DB):
-    return require(db, Job, key)
+    row = db.scalar(
+        select(Job)
+        .options(joinedload(Job.company), joinedload(Job.source).joinedload(Source.permission))
+        .where(Job.id == key)
+    )
+    if row is None:
+        raise HTTPException(404, "Record not found")
+    return _serialize_admin_job(db, row)
 
 
 @router.post("/jobs", status_code=201)
@@ -290,22 +452,61 @@ TRANSITIONS = {
     "unpublish": ({"published"}, "verified"),
     "rollback": ({"published"}, "queued"),
     "verify": ({"pending"}, "verified"),
-    "reject": ({"pending", "verified", "queued"}, "rejected"),
+    "quarantine": ({"pending", "verified", "queued", "published", "expired"}, "quarantined"),
+    "reject": ({"pending", "verified", "queued", "quarantined"}, "rejected"),
     "enqueue": ({"verified"}, "queued"),
     "publish": ({"queued"}, "published"),
-    "archive": ({"published", "queued", "pending", "verified", "rejected"}, "archived"),
-    "reopen": ({"archived", "expired", "rejected", "published", "queued", "verified"}, "pending"),
+    "archive": ({"published", "queued", "pending", "verified", "quarantined", "rejected", "expired"}, "archived"),
+    "reopen": ({"archived", "expired", "rejected", "published", "queued", "verified", "quarantined"}, "pending"),
 }
+
+
+def enforce_manual_gates(db, job: Job, action: str) -> None:
+    """Prevent manual admin actions from bypassing mandatory safety, integrity, and permission gates."""
+    app_settings = require(db, AppSettings, 1)
+    if app_settings.emergency_stop:
+        raise HTTPException(409, "Emergency stop is active")
+    if job.state == "quarantined" or job.quarantine_reason:
+        raise HTTPException(409, "Job is quarantined; reopen and resolve findings first")
+    if job.company and (job.company.company_status == "quarantined" or job.company.website_status == "invalid"):
+        raise HTTPException(409, "Associated employer is quarantined or invalid")
+    if classify_non_vacancy_candidate(
+        title=job.title,
+        apply_url=job.apply_url,
+        company_name=job.company.name if job.company else "",
+        location=job.location,
+        description=job.description,
+        requisition_id=job.requisition_id,
+        posted_at=job.posted_at,
+    ):
+        raise HTTPException(409, "Record fails individual job vacancy validation")
+    if is_suspicious_apply_url(job.apply_url):
+        raise HTTPException(409, "Application URL is suspicious or uses an unverified redirect/shortener")
+    if job.location.strip().lower() in ("", "unknown", "not specified", "n/a"):
+        raise HTTPException(409, "Valid job location is required before approval")
+    if has_suspicious_qualification(job.qualification):
+        raise HTTPException(409, "Qualification contains invalid extracted tokens; clean or clear qualification first")
+    if job.company and job.company.official_domain and is_host_blocked(db, job.company.official_domain):
+        raise HTTPException(409, "Employer official domain is blocked")
+    if SCAM.search(job.title + " " + job.description) or duplicate(db, job):
+        raise HTTPException(409, "Resolve the scam warning or duplicate before approval")
+    if not db.scalar(select(Job.id).where(Job.id == job.id, eligible())):
+        raise HTTPException(
+            409,
+            "Check source activation, valid non-robots unrevoked permission, blocks, and deadline",
+        )
+    if action == "publish" and not app_settings.publishing_enabled:
+        raise HTTPException(409, "Publishing is paused in settings")
 
 
 @router.post("/jobs/{key}/{action}")
 def transition(
     key: RecordId,
-    action: Literal["verify", "reject", "enqueue", "publish", "archive", "reopen", "unpublish", "rollback"],
+    action: Literal["verify", "quarantine", "reject", "enqueue", "publish", "archive", "reopen", "unpublish", "rollback"],
     db: DB,
-    payload: Input,
+    payload: TransitionIn,
 ):
-    """Submit an empty JSON object to request a manual state transition."""
+    """Submit an optional reason in JSON body to request a manual state transition."""
     job = require(db, Job, key)
     allowed, target = TRANSITIONS[action]
     if job.state not in allowed:
@@ -313,12 +514,14 @@ def transition(
     if action == "unpublish":
         job.published_at = None
     if action in ("verify", "enqueue", "publish"):
-        if SCAM.search(job.title + " " + job.description) or duplicate(db, job):
-            raise HTTPException(409, "Resolve the scam warning or duplicate before approval")
-        if action == "publish" and require(db, AppSettings, 1).emergency_stop:
-            raise HTTPException(409, "Emergency stop is active")
-        if not db.scalar(select(Job.id).where(Job.id == key, eligible())):
-            raise HTTPException(409, "Check source activation, collection and reuse evidence, blocks and deadline")
+        enforce_manual_gates(db, job, action)
+    if action == "quarantine":
+        job.published_at = job.verified_at = None
+        job.quarantine_reason = payload.reason or "Manual quarantine by operator"
+    if action == "reject":
+        job.published_at = job.verified_at = None
+        job.rejection_code = job.rejection_code or "OPERATOR_REJECTED"
+        job.rejection_reason = payload.reason or "Rejected by operator review"
     if action == "verify":
         job.verified_at = now()
         job.generated_summary = summarize(job)
@@ -326,8 +529,6 @@ def transition(
         job.published_at = None
         db.add(QueueItem(job_id=key))
     if action == "publish":
-        if not require(db, AppSettings, 1).publishing_enabled:
-            raise HTTPException(409, "Publishing is paused in settings")
         job.published_at = now()
         if job.company.company_status != "actively_hiring":
             job.company.company_status = "actively_hiring"
@@ -335,10 +536,70 @@ def transition(
         db.execute(delete(QueueItem).where(QueueItem.job_id == key))
     if action == "reopen":
         job.verified_at = job.published_at = None
-    log(db, "job", job.id, action, job.state, target, source_id=job.source_id)
+        job.quarantine_reason = None
+        job.rejection_code = None
+        job.rejection_reason = None
+    prev_state = job.state
     job.state = target
+    log(db, "job", job.id, action, prev_state, target, source_id=job.source_id, reason=payload.reason)
+    if job.company and target != "published":
+        sync_company_hiring_status(db, job.company)
     db.commit()
-    return job
+    return _serialize_admin_job(db, job)
+
+
+@router.post("/companies/{key}/quarantine")
+def quarantine_company(key: RecordId, data: ReasonIn, db: DB):
+    company = require(db, Company, key)
+    before = company.company_status
+    company.company_status = "quarantined"
+    company.quarantine_reason = data.reason
+    log(db, "company", key, "quarantine", before, "quarantined", reason=data.reason)
+    db.commit()
+    return company
+
+
+@router.post("/companies/{key}/restore")
+def restore_company(key: RecordId, data: ReasonIn, db: DB):
+    company = require(db, Company, key)
+    if company.company_status != "quarantined":
+        raise HTTPException(409, "Company is not quarantined")
+    before = company.company_status
+    target = "verified" if company.website_status == "verified" else "discovered"
+    company.company_status = target
+    company.quarantine_reason = None
+    log(db, "company", key, "restore", before, target, reason=data.reason)
+    db.commit()
+    return company
+
+
+@router.post("/permissions/{key}/revoke")
+def revoke_permission(key: RecordId, data: ReasonIn, db: DB):
+    perm = require(db, Permission, key)
+    perm.revoked_at = now()
+    perm.revocation_reason = data.reason
+    perm.collection_allowed = False
+    perm.storage_allowed = False
+    perm.reuse_allowed = False
+    perm.republication_allowed = False
+    perm.commercial_reuse_allowed = False
+    if perm.source and perm.source.enabled:
+        perm.source.enabled = False
+    log(db, "source", perm.source_id, "revoke_permission", "active", "revoked", reason=data.reason, permission_id=perm.id)
+    db.commit()
+    return perm
+
+
+@router.post("/permissions/{key}/restore")
+def restore_permission(key: RecordId, data: TransitionIn, db: DB):
+    perm = require(db, Permission, key)
+    if is_robots_evidence_url(perm.evidence_url) or perm.evidence_quality in ("robots_only", "unverified"):
+        raise HTTPException(409, "Update non-robots permission evidence URL and quality before restoring")
+    perm.revoked_at = None
+    perm.revocation_reason = None
+    log(db, "source", perm.source_id, "restore_permission", "revoked", "active", reason=data.reason, permission_id=perm.id)
+    db.commit()
+    return perm
 
 
 @router.get("/publishing-queue")
@@ -352,7 +613,7 @@ def policy(key: RecordId, db: DB):
     source = require(db, Source, key)
     app_settings = require(db, AppSettings, 1)
     clear = db.scalar(select(unblocked(literal(source.host))))
-    has_evidence = db.scalar(select(documented()).select_from(Source).where(Source.id == key))
+    has_evidence = bool(db.scalar(select(documented()).select_from(Source).where(Source.id == key)))
     perm = source.permission
     return {
         "enabled": source.enabled,
@@ -365,10 +626,20 @@ def policy(key: RecordId, db: DB):
             and clear
             and perm is not None
             and perm.collection_allowed
+            and perm.revoked_at is None
+            and (perm.expires_on is None or perm.expires_on >= now().date())
+            and perm.evidence_quality != "robots_only"
+            and not is_robots_evidence_url(perm.evidence_url)
         ),
+        "collection_allowed": bool(perm.collection_allowed) if perm else False,
         "storage_allowed": bool(perm.storage_allowed) if perm else False,
+        "reuse_allowed": bool(perm.reuse_allowed) if perm else False,
         "republication_allowed": bool(perm.republication_allowed) if perm else False,
         "commercial_reuse_allowed": bool(perm.commercial_reuse_allowed) if perm else False,
+        "expires_on": perm.expires_on if perm else None,
+        "evidence_quality": perm.evidence_quality if perm else "unverified",
+        "revoked_at": perm.revoked_at if perm else None,
+        "revocation_reason": perm.revocation_reason if perm else None,
         "robots_status": perm.robots_status if perm else "unchecked",
         "rate_limit_rpm": perm.rate_limit_rpm if perm else 10,
         "status": source.status,
@@ -387,12 +658,15 @@ def stats(db: DB):
         "blocked": select(Block),
         "scans": select(Scan),
         "pending": select(Job).where(Job.state == "pending"),
+        "quarantined": select(Job).where(Job.state == "quarantined"),
+        "rejected": select(Job).where(Job.state == "rejected"),
         "queued": select(QueueItem),
         "published": select(Job).where(visible()),
         "messages": select(Message),
         "discovered_companies": select(Company).where(Company.company_status == "discovered"),
         "verified_companies": select(Company).where(Company.company_status == "verified"),
         "actively_hiring_companies": select(Company).where(Company.company_status == "actively_hiring"),
+        "quarantined_companies": select(Company).where(Company.company_status == "quarantined"),
         "candidate_sources": select(Source).where(Source.status == "candidate"),
         "approved_sources": select(Source).where(Source.enabled),
         "scan_jobs": select(ScanJob),

@@ -19,7 +19,13 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   const facts: [string, string][] = [];
   if (j.salary_text) facts.push(["Salary", j.salary_text]);
   if (j.experience_text) facts.push(["Experience", j.experience_text]);
-  if (j.qualification) facts.push(["Qualification", j.qualification]);
+  if (j.required_qualification) facts.push(["Required qualification", j.required_qualification]);
+  else if (j.qualification) facts.push(["Qualification", j.qualification]);
+  if (j.preferred_qualification) facts.push(["Preferred qualification", j.preferred_qualification]);
+  if (j.remote_scope && j.remote_scope !== "onsite_only" && j.remote_scope !== "unknown") {
+    facts.push(["Remote scope", title(j.remote_scope)]);
+  }
+  if (j.eligibility_countries) facts.push(["Eligible countries", j.eligibility_countries]);
   if (j.graduation_batch) facts.push(["Graduation batch", j.graduation_batch]);
   if (j.skills) facts.push(["Required skills", j.skills]);
   if (j.vacancy_count) facts.push(["Vacancies", String(j.vacancy_count)]);

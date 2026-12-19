@@ -46,6 +46,7 @@ backend/app/main.py
 backend/app/models.py
 backend/app/net.py
 backend/app/public.py
+backend/app/remediation.py
 backend/app/review.py
 backend/app/routers/__init__.py
 backend/app/routers/automation.py
@@ -60,6 +61,7 @@ backend/backup.py
 backend/migrations/env.py
 backend/migrations/versions/0b236a32d828_phase_two_discovery_scanner_and_.py
 backend/migrations/versions/c0326b7d3aa1_phase3_review_search.py
+backend/migrations/versions/f3b19c4d2e10_phase31b_remediation_quality.py
 config/README.md
 docs/AI_HANDOVER_GUIDE.md
 docs/API.md
@@ -110,4 +112,5 @@ scripts/update-handover.sh
 tests/browser_smoke.py
 tests/test_phase2.py
 tests/test_phase3.py
+tests/test_phase31b.py
 tests/test_project_memory.py

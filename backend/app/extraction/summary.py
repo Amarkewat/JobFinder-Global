@@ -19,6 +19,10 @@ def generate_job_summary(
     location_state: str | None = None,
     is_fresher: bool = False,
     qualification: str | None = None,
+    required_qualification: str | None = None,
+    preferred_qualification: str | None = None,
+    remote_scope: str | None = None,
+    eligibility_countries: str | None = None,
     graduation_batch: str | None = None,
     skills: list[str] | str | None = None,
     experience_text: str | None = None,
@@ -39,13 +43,23 @@ def generate_job_summary(
 
     loc_parts = [p for p in (location_city, location_state) if p]
     loc_line = ", ".join(loc_parts) if loc_parts else location
-    if country and country not in loc_line:
+    if country and country != "ZZ" and country not in loc_line:
         loc_line = f"{loc_line} ({country})"
+    if remote_scope == "worldwide" and "worldwide" not in loc_line.lower():
+        loc_line = f"{loc_line} — Worldwide Remote"
+    elif remote_scope == "country_restricted" and eligibility_countries:
+        loc_line = f"{loc_line} (Eligible: {eligibility_countries})"
+    elif remote_scope == "multi_country" and eligibility_countries:
+        loc_line = f"{loc_line} (Eligible: {eligibility_countries})"
     lines.append(f"Location: {loc_line}")
 
     elig_parts: list[str] = []
-    if qualification:
+    if required_qualification:
+        elig_parts.append(f"Required: {required_qualification}")
+    elif qualification:
         elig_parts.append(qualification)
+    if preferred_qualification and preferred_qualification != required_qualification:
+        elig_parts.append(f"Preferred: {preferred_qualification}")
     if graduation_batch:
         elig_parts.append(f"Batch: {graduation_batch}")
     if is_fresher:

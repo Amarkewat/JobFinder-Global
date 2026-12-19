@@ -164,6 +164,9 @@ _INDUSTRY_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+_AMBIGUOUS_INDIAN_STATE_CODES = {"ap", "ar", "as", "br", "ch", "ga", "hp", "hr", "in", "la", "ld", "ml", "mn", "mp", "nl", "or", "py", "rj", "sk", "tr", "uk", "up", "wb"}
+
+
 def normalize_indian_state(value: str | None) -> str | None:
     if not value:
         return None
@@ -174,19 +177,28 @@ def normalize_indian_state(value: str | None) -> str | None:
 
 
 def infer_indian_location(location_text: str | None) -> tuple[str | None, str | None]:
-    """Return (city, state) inferred from a location string when unambiguous."""
+    """Return (city, state) inferred from a location string only when unambiguous."""
     if not location_text:
         return None, None
     tokens = [part.strip() for part in re.split(r"[,/|;\-]+", location_text) if part.strip()]
+    lower_tokens = [tok.lower() for tok in tokens]
+    has_india_context = any(tok in {"india", "bharat"} or tok.startswith("in-") for tok in lower_tokens) or any(
+        tok in CITY_TO_STATE or (len(tok) > 2 and tok in STATE_ALIASES) for tok in lower_tokens
+    )
     city = None
     state = None
     for tok in tokens:
         low = tok.lower()
-        if low in CITY_TO_STATE:
+        stripped_in = low.removeprefix("in-") if low.startswith("in-") else None
+        if stripped_in and stripped_in in STATE_ALIASES:
+            state = state or STATE_ALIASES[stripped_in]
+        elif low in CITY_TO_STATE:
             c_name, s_name = CITY_TO_STATE[low]
             city = city or c_name
             state = state or s_name
         elif low in STATE_ALIASES:
+            if len(low) <= 2 and (low in _AMBIGUOUS_INDIAN_STATE_CODES or not has_india_context):
+                continue
             state = state or STATE_ALIASES[low]
     return city, state
 

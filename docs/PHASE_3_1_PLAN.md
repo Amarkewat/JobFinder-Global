@@ -1,6 +1,6 @@
 # Phase 3.1 Implementation Plan · Genuine Vacancy Expansion and Controlled Automation
 
-Status: **Proposed and awaiting explicit founder approval**. Prepared after read-only audit of Checkpoint `d6a381a76fa79adc8f35065e14dbed8e7f809947` and SQLite revision `c0326b7d3aa1`.
+Status: **Phase 3.1A audit (`017de55`) & Phase 3.1B remediation/engine upgrades (`f3b19c4d2e10`) complete locally; Phase 3.1C external website discovery, ATS probes, and collection await explicit founder approval**. Prepared originally from Checkpoint `d6a381a76fa79adc8f35065e14dbed8e7f809947` / `c0326b7d3aa1`.
 
 ## 0. Scope, Hardware & Security Guardrails
 

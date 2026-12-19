@@ -4,10 +4,10 @@ import re
 import socket
 from urllib.parse import urlsplit, urlunsplit
 
-from sqlalchemy import literal, or_, select
+from sqlalchemy import func, literal, or_, select
 
 from .database import now
-from .models import Block, Job, Permission, Source
+from .models import Block, Company, Job, Permission, Source
 
 _NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
 _NAT64_LOCAL = ipaddress.ip_network("64:ff9b:1::/48")
@@ -82,11 +82,52 @@ def is_host_blocked(db, host: str) -> bool:
     return not bool(db.scalar(select(unblocked(literal(clean)))))
 
 
+def is_robots_evidence_url(url: str | None) -> bool:
+    if not url or not url.strip():
+        return True
+    try:
+        path = urlsplit(url.strip()).path.lower().rstrip("/")
+    except ValueError:
+        return True
+    return path == "/robots.txt" or path.endswith("/robots.txt")
+
+
+def classify_evidence_quality(
+    evidence_url: str | None,
+    *,
+    source_kind: str = "third_party",
+    terms_summary: str | None = None,
+    explicit: str | None = None,
+) -> str:
+    if is_robots_evidence_url(evidence_url):
+        return "robots_only"
+    if explicit in {"explicit_written", "official_employer", "terms_documented"}:
+        return explicit
+    path = (urlsplit((evidence_url or "").strip()).path or "/").rstrip("/")
+    if source_kind == "official" and path:
+        return "official_employer"
+    if path or (terms_summary and terms_summary.strip()):
+        return "terms_documented"
+    return "unverified"
+
+
+def _valid_permission_base():
+    return (
+        Permission.revoked_at.is_(None)
+        & (Permission.expires_on.is_(None) | (Permission.expires_on >= now().date()))
+        & (Permission.evidence_quality != "robots_only")
+        & ~func.lower(Permission.evidence_url).like("%/robots.txt")
+        & ~func.lower(Permission.evidence_url).like("%/robots.txt?%")
+        & (func.length(func.trim(Permission.evidence_url)) > 8)
+        & (func.length(func.trim(Permission.notes)) >= 3)
+    )
+
+
 def collection_permitted():
     return Source.permission.has(
         Permission.collection_allowed
         & Permission.storage_allowed
-        & (Permission.expires_on.is_(None) | (Permission.expires_on >= now().date()))
+        & _valid_permission_base()
     )
 
 
@@ -96,21 +137,28 @@ def documented():
         & Permission.reuse_allowed
         & Permission.storage_allowed
         & Permission.republication_allowed
-        & (Permission.expires_on.is_(None) | (Permission.expires_on >= now().date()))
+        & _valid_permission_base()
     )
 
 
 def approved_source():
-    # A removed grant must withdraw visibility even for official sources.
-    return (Source.enabled & Source.status.not_in(("restricted", "blocked"))
-            & (Source.permitted_method != "external_search_link") & unblocked(Source.host)
-            & documented())
+    # A removed, revoked, or robots-only grant must withdraw visibility even for official sources.
+    return (
+        Source.enabled
+        & Source.status.not_in(("restricted", "blocked"))
+        & (Source.permitted_method != "external_search_link")
+        & unblocked(Source.host)
+        & documented()
+    )
 
 
 def eligible():
     return (
         unblocked(Job.apply_host)
         & Job.source.has(approved_source())
+        & Job.company.has(Company.company_status != "quarantined")
+        & Job.quarantine_reason.is_(None)
+        & Job.rejection_reason.is_(None)
         & (Job.deadline.is_(None) | (Job.deadline >= now().date()))
     )
 

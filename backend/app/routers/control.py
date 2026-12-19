@@ -49,8 +49,11 @@ def control(db: DB):
         "collected_today_utc": total(Job, Job.created_at >= now().date()),
         "pending": total(Job, Job.state == "pending"),
         "verified": total(Job, Job.state == "verified"),
+        "quarantined": total(Job, Job.state == "quarantined"),
+        "rejected": total(Job, Job.state == "rejected"),
         "published": total(Job, visible()),
         "expired": total(Job, Job.state == "expired"),
+        "quarantined_companies": total(Company, Company.company_status == "quarantined"),
         "duplicates_prevented": db.scalar(select(func.sum(ScanJob.jobs_duplicates))) or 0,
         "automatic_publishing": require(db, AppSettings, 1).auto_publish,
         "automation_enabled": worker["automation_enabled"],
@@ -71,7 +74,7 @@ def control(db: DB):
 
 
 @router.get("/history/{subject}/{key}")
-def history(subject: Literal["job", "company"], key: RecordId, db: DB, pages: Pages):
+def history(subject: Literal["job", "company", "source"], key: RecordId, db: DB, pages: Pages):
     return paginate(db, select(ReviewEvent).where(ReviewEvent.subject == subject,
                     ReviewEvent.record_id == key).order_by(ReviewEvent.id.desc()), pages)
 

@@ -1,6 +1,6 @@
 # JobFinder Global handover
 
-Open this working directory directly in Codex or Google Antigravity. Checkpoint `d6a381a` on `main` is synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` (`origin/main`), preserving Phase 1 (`cc60fea`) and adding Phases 2–3 and the multi-AI memory system. Antigravity read-only handover is verified. Git excludes the local database, backups, dependencies, logs and private settings. Check `git status -sb -uall` after the six startup files. Never reset, clean, stash, stage or overwrite concurrent work. Use only one editor agent at a time.
+Open this working directory directly in Codex or Google Antigravity. Checkpoint `017de55` (Phase 3.1A audit & project memory) on `main` is synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` (`origin/main`), preserving Phase 1 (`cc60fea`) and Phase 3 (`d6a381a`). Phase 3.1B data remediation, schema migration `f3b19c4d2e10`, extraction/verification hardening, and admin quality controls have been implemented and applied cleanly locally; wait for separate approval before Phase 3.1C external website discovery, ATS probes, or bulk collection. Git excludes the local database, backups, dependencies, logs and private settings. Check `git status -sb -uall` after the six startup files. Never reset, clean, stash, stage or overwrite concurrent work. Use only one editor agent at a time.
 
 Read AGENTS.md, PROJECT_MASTER.md, PROJECT_STATUS.md, HANDOVER.md, TASKS.md and KNOWN_ISSUES.md in order. Phase 3 is complete locally. Phase 3.1 and later phases await founder approval. Do not enable automation, publishing automation, billing or deployment. Keep data, .env, backups, logs and credentials local. Check the live database revision before restarting, since start.sh applies migrations.
 
@@ -36,11 +36,11 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Completed post handover memory refresh, port 8765 runtime check, Phase 3.1 read only audit and 17 part plan. Zero DB writes, external scans, automation, commits or pushes ran. Wait for founder approval.
+Completed Phase 3.1B data remediation, migration f3b19c4d2e10, normalizer and verification hardening, and admin quality controls. Automation remains off. Awaiting Phase 3.1C approval.
 
-### GitHub sync and Phase 3.1 audit · 19 December 2026
+### Phase 3.1B completion and handover · 19 December 2026
 
-Checkpoint `d6a381a76fa79adc8f35065e14dbed8e7f809947` (**Complete Phase 3 and permanent multi-AI project memory system**) is verified and pushed to private `origin` (`https://github.com/Amarkewat/JobFinder-Global.git`, `main...origin/main`, `0` ahead / `0` behind). Check live Git status dynamically at any handover:
+Phase 3.1A (`017de55b58f34be4de5ddc0b71d4c95f975d4be6`) was verified and pushed to private `origin/main` (`https://github.com/Amarkewat/JobFinder-Global.git`). Live SQLite schema is migrated to `f3b19c4d2e10` (`head`), protected by verified online backup `data/backups/jobfinder-20261219T162139328562Z.sqlite3`. Check live Git status dynamically at any handover:
 
 ```bash
 git status -sb -uall
@@ -49,12 +49,12 @@ git rev-list --left-right --count HEAD...origin/main
 git log -5 --oneline
 ```
 
-Review historical Phase 1 (`cc60fea3a4fe`) personal author metadata if repository visibility ever changes. All follow-up post-handover documentation updates, the [Phase 3.1 read-only audit](docs/PHASE_3_1_AUDIT.md) (covering all 64 canonical vacancies, 58 sources, and port `8765`), and the [Phase 3.1 implementation plan](docs/PHASE_3_1_PLAN.md) remain uncommitted in the working tree awaiting review and explicit founder approval before staging/committing or executing any code/DB changes.
+**State after Phase 3.1B remediation**: All 64 canonical vacancies remain non-public (`0` published, `3` quarantined `#1/#3/#4`, `5` rejected `#60–#64`, `56` pending `#2/#5–#59`), `#53` is quarantined (`1` company quarantined, `2` verified `#131/#1640`, `10,050` discovered, `0` actively_hiring), `#32` We Work Remotely and `#37` Himalayas have revoked `robots_only` permissions and are disabled, and `#56` duplicate `www.wellfound.com` is `restricted` / disabled.
 
-**Exact next actions awaiting explicit approval** — (1) Approve a backup-protected remediation step on a disposable copy first: quarantine `#1, #3, #4` (unpublishing `#3, #4` due to unverified employer domains, aggregator `himalayas.app` apply links, and `/robots.txt`-only evidence), reject `#60–64` HTML nav-page false positives and remove/quarantine company `#53`, disable/pause `#32` WWR, `#37` Himalayas & duplicate `#56` `www.wellfound.com`, and fix [`backend/app/extraction/normalizer.py`](backend/app/extraction/normalizer.py) (`extract_qualification` boundaries & `infer_country` `"Remote"`/`Brazil`/`France` handling); (2) approve the India-first Phase 3.1 execution sequence toward the aspirational 500/200/20/5,000/1,000 milestones in [docs/PHASE_3_1_PLAN.md](docs/PHASE_3_1_PLAN.md) and review proposed Git checkpoint changes in [TASKS.md](TASKS.md).
+**Next actions awaiting explicit founder approval** — Execute Phase 3.1C India-first discovery, official website verification, career page discovery, authorized ATS board integration (starting from verified Indian metro corporations and `#131` Torus Digital, `#1640` VuNet Systems, `#6087` Perceptyne), and genuine vacancy collection on `4` HTTP / `1` browser worker limits toward [docs/PHASE_3_1_PLAN.md](docs/PHASE_3_1_PLAN.md). Do not run external scans, automation schedules, or automatic publishing without explicit permission.
 
 <!-- snapshot:start -->
-Git at export · main · base `d6a381a76fa7` · 0 staged · 15 modified · 2 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `017de55b58f3` · 0 staged · 40 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
 
-Local migration head `c0326b7d3aa1`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
+Local migration head `f3b19c4d2e10`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

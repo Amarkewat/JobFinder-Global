@@ -1,35 +1,36 @@
 # Local snapshot · 19 December 2026
 
-Phase 3 is implemented locally and synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` at checkpoint `d6a381a76fa79adc8f35065e14dbed8e7f809947` (`main...origin/main`, `0` ahead / `0` behind). Antigravity read-only handover is verified. [Tests](docs/TEST_REPORT.md), [source observations](docs/SOURCE_HEALTH.md) and the [Phase 3.1 initial read-only audit](docs/PHASE_3_1_AUDIT.md) describe what was verified. There is no public deployment. Automation and automatic publishing are disabled. Zero saved schedules exist on the live database.
+Phase 3.1B data remediation, extraction quality upgrades, verification gate enforcement, and schema migration `f3b19c4d2e10` are complete locally on top of synchronized Phase 3.1A checkpoint `017de55b58f34be4de5ddc0b71d4c95f975d4be6` (`https://github.com/Amarkewat/JobFinder-Global.git`). Public visibility of ineligible pilot jobs has been removed (`0` published), automation and automatic publishing remain disabled (`0`), zero external job collection ran, and port `8765` (`KEWAT AI VIDEO ANALYZER PRO`) was left untouched. Wait for separate founder authorization before Phase 3.1C external website discovery, ATS probes, or bulk collection.
 
 | Measure | Observed value |
 |---|---:|
 | Imported GLEIF companies, distinct LEIs | 10,000 |
-| Total companies, including 53 existing | 10,053 |
+| Total companies (`discovered` / `verified` / `quarantined` / `actively_hiring`) | 10,053 (10,050 / 2 / 1 / 0) |
 | Verified employer domains | 2 |
 | Website candidates awaiting review | 1 |
 | Confirmed employer career pages | 2 |
-| Registry rows, including two disabled employer sources | 58 |
-| Candidate health, reachable / restricted / failed | 36 / 15 / 4 |
-| Successful live extraction probes / enabled working feed integrations | 7 / 2 |
-| Extracted previews / distinct canonical application URLs | 176 / 67 |
-| Canonical vacancies / pending | 64 / 61 |
-| Verified unpublished / queued / published / expired | 1 / 0 / 2 / 0 |
-| New automatic verifications or releases | 0 |
+| Registry rows (`validated` / `restricted` / `candidate` / `enabled`) | 58 (24 / 15 / 19 / 0) |
+| Permission rows (`robots_only` revoked / `unverified`) | 55 (2 / 53) |
+| Canonical vacancies (`pending` / `quarantined` / `rejected` / `published` / `verified`) | 64 (56 / 3 / 5 / 0 / 0) |
+| Job FTS5 rows (`job_fts` == `jobs`) | 64 |
+| Extracted scan previews | 176 |
+| Automation enabled / Auto-publish / Emergency stop | Disabled / Disabled / Off |
 
-The initial check found 51 companies and 58 jobs. Two feed scans appeared before the migration, adding two companies and six jobs. They were preserved. Of 61 pending job assessments, 61 lacked independently confirmed employer/application identity and sufficient automatic rights evidence, 55 lacked a fresh posting date, 11 lacked a requisition number, five lacked a location and five lacked qualifications. Findings overlap. Published and verified counts reflect pre-existing manual decisions.
+Current SQLite revision is `f3b19c4d2e10` (upgraded from `c0326b7d3aa1` after owner-only backup `data/backups/jobfinder-20261219T162139328562Z.sqlite3`, SHA-256 `77bbe39e4706dff96231de35f8516e142fe40a0b7b492f0869ae31b7a2fb9dc4`). Read `GET /api/v1/admin/stats`, `GET /api/v1/admin/control`, and `GET /api/v1/admin/jobs` for live database state and automated blocker diagnostics.
 
-Current SQLite revision is `c0326b7d3aa1`. Read `GET /api/v1/admin/control` and `GET /api/v1/admin/stats` for refreshed counts. Historical figures are not live guarantees.
+## Phase 3.1B data remediation and engine upgrades
 
-## Memory maintenance and Phase 3.1 initial audit
-
-Verified the repository synchronization (`main...origin/main` at `d6a381a`), Antigravity read-only handover, local services (`127.0.0.1:8000`, `localhost:3000`, plus unrelated `KEWAT AI VIDEO ANALYZER PRO` on `127.0.0.1:8765`), current schema (`c0326b7d3aa1`), all 64 canonical vacancies and 58 source permission records in strict read-only SQLite mode. The product remains at Phase 3 with zero database modifications, external requests, or release changes. See the [Phase 3.1 audit](docs/PHASE_3_1_AUDIT.md) and [Phase 3.1 implementation plan](docs/PHASE_3_1_PLAN.md), which await explicit founder approval.
+Executed the reviewed backup-protected remediation cleanly against `data/jobfinder.sqlite3` after passing all isolated migration, remediation, backup-restore, pytest, frontend, and Playwright checks:
+- Quarantined jobs `#1`, `#3`, `#4` (removing `#3` and `#4` from public listings and FTS results; public endpoints return `0` live jobs and HTTP `404` on `/jobs/1`, `/jobs/3`, `/jobs/4`, `/jobs/60..64`, `/companies/53`).
+- Rejected non-vacancy HTML navigation links `#60–#64` (`AI_TOOL_PAGE`, `CATEGORY_OR_DIRECTORY_PAGE`) and quarantined synthetic company `#53`; demoted unsupported `actively_hiring` statuses on `#2` and `#3` cleanly to `discovered`.
+- Paused/revoked sources `#32` (We Work Remotely), `#37` (Himalayas), and disabled/restricted duplicate `#56` (`www.wellfound.com`), reclassifying `/robots.txt` grants as `robots_only` with `revoked_at` and clearing affirmative collection/storage/reuse/republication flags while retaining historical evidence.
+- Re-normalized existing feed vacancies (`59` updated) and `48` unverified `job_extraction` company country defaults (`IN` -> `ZZ` unknown region), removing `be`/`iti`/`me` qualification false positives, separating required vs preferred qualifications, classifying remote/Brazil (`#5 -> BR`)/France (`#8 -> FR`)/Canada/US locations without implicit India defaults, updating `review.py` RSS & manual gates, and adding admin quality filters & reversible governance actions.
 
 <!-- ai:phase -->
-Phase 3 is synchronized on GitHub main at d6a381a with Antigravity read only handover verified. Phase 3.1 initial local audit and plan are complete; data edits, external scans and automation await approval.
+Phase 3.1B remediation, schema migration f3b19c4d2e10, extraction upgrades and governance gates are complete locally cleanly. Phase 3.1C external discovery and automation await approval.
 
 <!-- ai:implemented -->
-The local product supports company imports, employer and career review, bounded scans, feed and ATS adapters, duplicate checks, FTS5 search, saved jobs, manual publication, expiry monitoring, history, emergency stop and a founder dashboard.
+The local system supports company discovery and imports, employer and career review, safe scanner with HTML false job filtering, bounded qualifications, country classification, fail closed rights, quarantine and reject controls, FTS5 search, audit trails, emergency stop and quality filters.
 
 ### Evidence and exceptions
 

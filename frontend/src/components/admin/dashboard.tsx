@@ -5,39 +5,42 @@ import { ArrowUpRight, Bot, Building2, CopyCheck, Download, Globe2, Plus, Refres
 import { request, title, type Page } from "@/lib/data";
 import { ControlCenter, ReviewTools } from "./control-center";
 import { AutomationPanel } from "./automation-panel";
-import { actions, api, modules, states, type Module, type Row, type Value } from "./catalog";
+import { actions, api, modules, states, type Module, type QualitySummary, type Row, type Value } from "./catalog";
 import { CompaniesToolsPanel } from "./companies-panel";
 import { DuplicatesPanel } from "./duplicates-panel";
 import { Editor } from "./editor";
 import { SmartScannerPanel } from "./scanner-panel";
 import { SourcesToolbar } from "./sources-controls";
 
-function display(value: Value) {
+function display(value: Value): string {
+  if (value && typeof value === "object") return JSON.stringify(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d\d:/.test(value))
     return value.slice(0, 16).replace("T", " ") + " UTC";
-  return value ?? "—";
+  return value == null ? "—" : String(value);
 }
 
 function Properties({ row }: { row: Row }) {
   return (
     <dl className="properties">
-      {Object.entries(row).map(([key, value]) => (
-        <div key={key}>
-          <dt>{title(key)}</dt>
-          <dd>
-            {typeof value === "string" &&
-            /^https:\/\//.test(value) &&
-            ["url", "apply_url", "website", "evidence_url", "source_url"].includes(key) ? (
-              <a className="action" href={value} rel="noreferrer" target="_blank">
-                {value} <ArrowUpRight size={15} />
-              </a>
-            ) : (
-              display(value)
-            )}
-          </dd>
-        </div>
-      ))}
+      {Object.entries(row)
+        .filter(([, value]) => value === null || typeof value !== "object")
+        .map(([key, value]) => (
+          <div key={key}>
+            <dt>{title(key)}</dt>
+            <dd>
+              {typeof value === "string" &&
+              /^https:\/\//.test(value) &&
+              ["url", "apply_url", "website", "evidence_url", "source_url"].includes(key) ? (
+                <a className="action" href={value} rel="noreferrer" target="_blank">
+                  {value} <ArrowUpRight size={15} />
+                </a>
+              ) : (
+                display(value)
+              )}
+            </dd>
+          </div>
+        ))}
     </dl>
   );
 }
@@ -45,8 +48,11 @@ function Properties({ row }: { row: Row }) {
 function Overview({ data }: { data: Row }) {
   const extraMetrics = [
     { slug: "jobs", name: "Live openings", icon: Globe2, stat: "published" },
+    { slug: "verification", name: "Quarantined jobs", icon: Building2, stat: "quarantined" },
+    { slug: "verification", name: "Rejected jobs", icon: Building2, stat: "rejected" },
     { slug: "companies", name: "Discovered companies", icon: Building2, stat: "discovered_companies" },
     { slug: "companies", name: "Verified companies", icon: Building2, stat: "verified_companies" },
+    { slug: "companies", name: "Quarantined companies", icon: Building2, stat: "quarantined_companies" },
     { slug: "career-sites", name: "Scan jobs", icon: ScanLine, stat: "scan_jobs" },
     { slug: "career-sites", name: "Extracted preview", icon: ScanLine, stat: "extracted_jobs" },
     { slug: "duplicates", name: "Duplicate groups", icon: CopyCheck, stat: "duplicates_tracked" },
@@ -86,21 +92,25 @@ function RecordView({
   const [policy, setPolicy] = useState<Row>();
   const [actionInfo, setActionInfo] = useState<string>("");
   const row = ("job" in entry ? entry.job : entry) as Row;
+  const rawQuality = (row as Record<string, unknown>).quality;
+  const quality = rawQuality && typeof rawQuality === "object" ? (rawQuality as QualitySummary) : undefined;
   const slug = mod.slug;
   const isJob = ["jobs", "verification", "publishing-queue"].includes(slug);
   const deletable = (mod.add && !mod.immutable && slug !== "jobs") || slug === "messages";
-  const heading =
+  const heading = String(
     row.name ||
-    row.title ||
-    row.host ||
-    row.email ||
-    row.url ||
-    (row.source_id ? "Source #" + row.source_id : "Record");
-  const label =
+      row.title ||
+      row.host ||
+      row.email ||
+      row.url ||
+      (row.source_id ? "Source #" + row.source_id : "Record"),
+  );
+  const label = String(
     (isJob && row.state) ||
-    row.result ||
-    (row.status ? String(row.status) : "") ||
-    (row.enabled !== undefined ? (row.enabled ? "Enabled" : "Disabled") : "");
+      row.result ||
+      (row.status ? String(row.status) : "") ||
+      (row.enabled !== undefined ? (row.enabled ? "Enabled" : "Disabled") : ""),
+  );
   const path = api + slug + "/" + row.id;
 
   async function check() {
@@ -177,38 +187,93 @@ function RecordView({
 
       {entry.queued_at && <p>Queued {display(entry.queued_at)}</p>}
       {slug === "companies" && (
-        <p>
-          {title(String(row.sector))} · {row.country}
-          {row.state ? ` · ${row.state}` : ""}
-          {row.city ? ` · ${row.city}` : ""} · {title(String(row.industry || "other"))}
-          {row.official_domain ? ` · ${row.official_domain}` : ""}
-        </p>
+        <>
+          <p>
+            {title(String(row.sector))} · {display(row.country)}
+            {row.state ? ` · ${row.state}` : ""}
+            {row.city ? ` · ${row.city}` : ""} · {title(String(row.industry || "other"))}
+            {row.official_domain ? ` · ${row.official_domain}` : ""}
+          </p>
+          {row.quarantine_reason && <p className="notice">Quarantined: {display(row.quarantine_reason)}</p>}
+        </>
       )}
       {slug === "sources" && (
-        <p>
-          {title(String(row.kind))} · {row.host} · Method: {title(String(row.permitted_method || "manual_only"))} ·
-          Availability: {title(String(row.availability_status || "unchecked"))} · Priority {row.priority ?? 50}
-        </p>
+        <>
+          <p>
+            {title(String(row.kind))} · {display(row.host)} · Method: {title(String(row.permitted_method || "manual_only"))} ·
+            Availability: {title(String(row.availability_status || "unchecked"))} · Priority {display(row.priority ?? 50)}
+          </p>
+          {(row.status === "restricted" || row.status === "blocked" || !row.enabled) && (
+            <p className="muted">
+              Permission warning: {row.status === "restricted" || row.status === "blocked"
+                ? `Source is ${String(row.status)} (automation forbidden).`
+                : "Source is disabled; confirm non-robots permission before enabling."}
+            </p>
+          )}
+        </>
       )}
       {isJob && row.state && (
-        <p>
-          Company #{row.company_id} · Source #{row.source_id} · {row.location} · {row.country}
-          {row.requisition_id ? ` · Req ${row.requisition_id}` : ""}
-        </p>
+        <>
+          <p>
+            {quality?.company_name ? `${quality.company_name} (#${row.company_id})` : `Company #${row.company_id}`} ·{" "}
+            {quality?.source_name ? `${quality.source_name} (#${row.source_id})` : `Source #${row.source_id}`} ·{" "}
+            {display(row.location)} · {display(row.country)}
+            {row.remote_scope ? ` · Remote: ${title(String(row.remote_scope))}` : ""}
+            {row.eligibility_countries ? ` · Eligible: ${row.eligibility_countries}` : ""}
+            {row.requisition_id ? ` · Req ${row.requisition_id}` : ""}
+          </p>
+          {quality && (
+            <div className="flex flex-wrap gap-1">
+              <span className="tag">
+                {quality.publication_eligible
+                  ? "Automated checks clear"
+                  : `Automated blockers: ${quality.blockers?.length ?? 0}`}
+              </span>
+              {quality.missing_employer_evidence && <span className="tag">Missing employer evidence</span>}
+              {quality.missing_permission && <span className="tag">Missing permission</span>}
+              {quality.unknown_location && <span className="tag">Unknown location</span>}
+              {quality.invalid_qualification && <span className="tag">Invalid qualification</span>}
+              {quality.source_evidence_quality && (
+                <span className="tag">Evidence: {title(quality.source_evidence_quality)}</span>
+              )}
+            </div>
+          )}
+          {quality?.source_permission_warning && (
+            <p className="notice">Source permission warning: {quality.source_permission_warning}</p>
+          )}
+          {row.quarantine_reason && <p className="notice">Quarantine reason: {display(row.quarantine_reason)}</p>}
+          {(row.rejection_code || row.rejection_reason) && (
+            <p className="notice">
+              Rejection ({display(row.rejection_code || "REJECTED")}): {display(row.rejection_reason || "Rejected")}
+            </p>
+          )}
+        </>
       )}
       {slug === "permissions" && (
-        <p>
-          Collection {display(row.collection_allowed)} · Storage {display(row.storage_allowed)} · Reuse{" "}
-          {display(row.reuse_allowed)} · Republication {display(row.republication_allowed)} · Commercial{" "}
-          {display(row.commercial_reuse_allowed)} · Robots {String(row.robots_status || "unchecked")} · Expires{" "}
-          {display(row.expires_on)}
-        </p>
+        <>
+          <p>
+            Quality: {title(String(row.evidence_quality || "unverified"))} · Collection{" "}
+            {display(row.collection_allowed)} · Storage {display(row.storage_allowed)} · Reuse{" "}
+            {display(row.reuse_allowed)} · Republication {display(row.republication_allowed)} · Commercial{" "}
+            {display(row.commercial_reuse_allowed)} · Robots {String(row.robots_status || "unchecked")} · Expires{" "}
+            {display(row.expires_on)}
+          </p>
+          {(row.revoked_at || row.evidence_quality === "robots_only" || !row.commercial_reuse_allowed) && (
+            <p className="notice">
+              {row.revoked_at
+                ? `Permission revoked (${display(row.revoked_at)}): ${display(row.revocation_reason)}`
+                : row.evidence_quality === "robots_only"
+                  ? "Warning: robots.txt alone does not authorize republication or commercial reuse."
+                  : "Note: Commercial reuse is not authorized under this grant."}
+            </p>
+          )}
+        </>
       )}
-      {slug === "blocks" && <p>{row.reason}</p>}
+      {slug === "blocks" && <p>{display(row.reason)}</p>}
       {slug === "scans" && (
         <p>
-          {row.found} found · Extracted {row.extracted_count ?? 0} · Dupes {row.duplicates_count ?? 0} · Saved{" "}
-          {row.saved_count ?? 0} · {display(row.created_at)}
+          {display(row.found)} found · Extracted {display(row.extracted_count ?? 0)} · Dupes{" "}
+          {display(row.duplicates_count ?? 0)} · Saved {display(row.saved_count ?? 0)} · {display(row.created_at)}
         </p>
       )}
       {actionInfo && <p className="notice">{actionInfo}</p>}
@@ -230,7 +295,13 @@ function RecordView({
               key={action}
               disabled={saving}
               className={"btn " + (i === 0 ? "primary" : "")}
-              onClick={() =>
+              onClick={() => {
+                if (action === "quarantine" || action === "reject") {
+                  const reason = prompt(`Enter reason to ${action} this vacancy:`, `Operator ${action}`);
+                  if (reason === null) return;
+                  change(api + "jobs/" + row.id + "/" + action, "POST", undefined, reason.trim() ? { reason: reason.trim() } : {});
+                  return;
+                }
                 change(
                   api + "jobs/" + row.id + "/" + action,
                   "POST",
@@ -239,8 +310,8 @@ function RecordView({
                     : action === "verify"
                       ? "Have you verified this role, the application URL and permission to publish?"
                       : title(action) + " this vacancy?",
-                )
-              }
+                );
+              }}
             >
               {action === "enqueue" ? "Add to queue" : title(action)}
             </button>
@@ -253,6 +324,63 @@ function RecordView({
             <button type="button" className="btn" disabled={saving} onClick={discoverCareers}>
               Discover careers
             </button>
+            {row.company_status !== "quarantined" ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={saving}
+                onClick={() => {
+                  const reason = prompt("Reason to quarantine this company?", "Unverified or synthetic company record");
+                  if (reason && reason.trim().length >= 3) {
+                    change(api + `companies/${row.id}/quarantine`, "POST", undefined, { reason: reason.trim() });
+                  }
+                }}
+              >
+                Quarantine company
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                disabled={saving}
+                onClick={() => {
+                  const reason = prompt("Reason to restore this company?", "Identity confirmed by operator");
+                  if (reason && reason.trim().length >= 3) {
+                    change(api + `companies/${row.id}/restore`, "POST", undefined, { reason: reason.trim() });
+                  }
+                }}
+              >
+                Restore company
+              </button>
+            )}
+          </>
+        )}
+        {slug === "permissions" && (
+          <>
+            {!row.revoked_at ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={saving}
+                onClick={() => {
+                  const reason = prompt("Reason to revoke this source permission?", "Insufficient licensing evidence");
+                  if (reason && reason.trim().length >= 3) {
+                    change(api + `permissions/${row.id}/revoke`, "POST", undefined, { reason: reason.trim() });
+                  }
+                }}
+              >
+                Revoke grant
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                disabled={saving}
+                onClick={() => change(api + `permissions/${row.id}/restore`, "POST", "Restore this permission?", {})}
+              >
+                Restore grant
+              </button>
+            )}
           </>
         )}
         {slug === "sources" && (
@@ -264,6 +392,14 @@ function RecordView({
               onClick={() => change(path + "/toggle", "POST", undefined, { enabled: !row.enabled })}
             >
               {row.enabled ? "Disable" : "Enable"}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={saving}
+              onClick={() => change(path + "/quarantine", "POST", "Pause this source and revoke collection rights?", { reason: "Quarantined by operator" })}
+            >
+              Quarantine
             </button>
             <button type="button" className="btn" disabled={saving} onClick={validateSource}>
               Validate
@@ -327,18 +463,27 @@ export function Dashboard({ slug }: { slug: string }) {
   const [categoryGroup, setCategoryGroup] = useState("");
   const [scanResult, setScanResult] = useState("");
   const [companyStatus, setCompanyStatus] = useState("");
+  const [missingEmployer, setMissingEmployer] = useState(false);
+  const [missingPermission, setMissingPermission] = useState(false);
+  const [unknownLocation, setUnknownLocation] = useState(false);
+  const [invalidQualification, setInvalidQualification] = useState(false);
   const [search, setSearch] = useState("");
   const [edit, setEdit] = useState<Row | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [loaded, setLoaded] = useState<{ key: string; data?: Row | Page<Entry>; error?: string }>();
   const single = ["", "health", "settings"].includes(slug);
+  const isJobModule = ["jobs", "verification"].includes(slug);
 
   const params = new URLSearchParams({
     page: String(page),
     size: "10",
     ...(search ? { q: search } : {}),
     ...(state ? { state } : {}),
+    ...(isJobModule && missingEmployer ? { missing_employer: "true" } : {}),
+    ...(isJobModule && missingPermission ? { missing_permission: "true" } : {}),
+    ...(isJobModule && unknownLocation ? { unknown_location: "true" } : {}),
+    ...(isJobModule && invalidQualification ? { invalid_qualification: "true" } : {}),
     ...(slug === "sources" && categoryGroup ? { category_group: categoryGroup } : {}),
     ...(slug === "scans" && scanResult ? { result: scanResult } : {}),
     ...(slug === "companies" && companyStatus ? { company_status: companyStatus } : {}),
@@ -475,6 +620,7 @@ export function Dashboard({ slug }: { slug: string }) {
                 <option value="discovered">Discovered</option>
                 <option value="verified">Verified</option>
                 <option value="actively_hiring">Actively hiring</option>
+                <option value="quarantined">Quarantined</option>
               </select>
             )}
             {slug === "jobs" && (
@@ -527,9 +673,58 @@ export function Dashboard({ slug }: { slug: string }) {
           </div>
         )}
 
+        {isJobModule && (
+          <div className="control-bar" aria-label="Quality control filters">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={missingEmployer}
+                onChange={(e) => {
+                  setMissingEmployer(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              Missing employer evidence
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={missingPermission}
+                onChange={(e) => {
+                  setMissingPermission(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              Missing permission
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={unknownLocation}
+                onChange={(e) => {
+                  setUnknownLocation(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              Unknown location
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={invalidQualification}
+                onChange={(e) => {
+                  setInvalidQualification(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              Invalid qualification
+            </label>
+          </div>
+        )}
+
         {slug === "verification" && (
           <div className="control-bar">
-            {["pending", "verified", "expired"].map((s) => (
+            {["pending", "verified", "quarantined", "rejected", "expired"].map((s) => (
               <button
                 key={s}
                 className={"btn " + (state === s ? "primary" : "")}

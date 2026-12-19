@@ -18,8 +18,9 @@ from ..common import DB, Pages, paginate, require
 from ..data.candidate_sources import import_candidate_sources, validate_candidate_source
 from ..database import now
 from ..discovery.importer import MAX_UPLOAD_BYTES
-from ..models import Company, Job, JobSourceReference, Scan, ScanExtractedJob, ScanJob, Source
+from ..models import Company, Job, JobSourceReference, Permission, Scan, ScanExtractedJob, ScanJob, Source
 from ..net import SafeHttpClient
+from ..review import log
 from ..safety import can_automate_source, unblocked, website
 from ..scanner.service import approve_and_save_extracted_jobs, collection_target, run_scan_job
 from ..schemas import (
@@ -87,9 +88,36 @@ def toggle_source(key: RecordId, data: _ToggleBody, db: DB):
         raise HTTPException(409, "Restricted platforms cannot be enabled for automated scraping")
     if data.enabled and not db.scalar(select(unblocked(literal(source.host)))):
         raise HTTPException(409, "Unblock this source's domain before enabling")
+    prev_enabled = source.enabled
+    prev_status = source.status
     source.enabled = data.enabled
     if data.enabled and source.status in ("candidate", "validated"):
         source.status = "approved"
+    log(db, "source", source.id, "toggle", f"{prev_status}:{prev_enabled}", f"{source.status}:{source.enabled}")
+    db.commit()
+    return source
+
+
+class _QuarantineBody(Input):
+    reason: str = "Quarantined for permission or quality review"
+
+
+@router.post("/sources/{key}/quarantine")
+def quarantine_source(key: RecordId, data: _QuarantineBody, db: DB):
+    source = require(db, Source, key)
+    prev = f"{source.status}:{source.enabled}"
+    source.enabled = False
+    if source.status == "approved":
+        source.status = "validated"
+    if source.permission:
+        source.permission.revoked_at = now()
+        source.permission.revocation_reason = data.reason[:500]
+        source.permission.collection_allowed = False
+        source.permission.storage_allowed = False
+        source.permission.reuse_allowed = False
+        source.permission.republication_allowed = False
+        source.permission.commercial_reuse_allowed = False
+    log(db, "source", source.id, "quarantine", prev, f"{source.status}:False", reason=data.reason)
     db.commit()
     return source
 

@@ -123,6 +123,11 @@ All admin paths below are relative to `/api/v1/admin`. Requests use the same loc
 | GET /history/job/{id} or /history/company/{id} | Newest first decision history, including prior and next state and JSON evidence |
 | POST /jobs/{id}/unpublish | Withdraw a published job to verified, with no new automatic release |
 | POST /jobs/{id}/rollback | Reverse a publication into its manual queue. Does not undo content edits or bypass permission checks. |
+| POST /jobs/{id}/quarantine | Quarantine a job, clear verified/published visibility, remove from queue/public search, and sync company hiring status. |
+| POST /companies/{id}/{quarantine\|restore} | Quarantine or restore a company with logged audit trail; quarantined companies return `404` publicly and block job approval. |
+| POST /permissions/{id}/{revoke\|restore} | Revoke or restore source permissions; revocation clears rights immediately and hides dependent jobs. `PUT /permissions/{id}` rejects `/robots.txt` for republication or commercial reuse (`422`). |
+| POST /sources/{id}/quarantine | Disable source, revoke active grants, and quarantine dependent active jobs. |
+| GET /jobs?state={quarantined\|rejected} | Filter admin jobs by state or quality blockers `missing_employer`, `missing_permission`, `unknown_location`, `invalid_qualification`; returns `quality` diagnostic summary per row. |
 | GET /jobs?state=expired | Expired jobs retained for audit. Use the existing reopen action to return to pending. |
 | PUT /settings | Keep existing fields and optionally set `auto_publish` and `freshness_days` (1–90, default 30). Automatic release requires the scheduler, publishing and automatic release switches. Manual release has a separate workflow. |
 

@@ -27,7 +27,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Passed 62 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 39 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and checkpoint dry run.
+Passed 69 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 38 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and idempotent live remediation.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 
@@ -61,3 +61,15 @@ Verified dynamically in strict read-only SQLite mode and against the running loo
 | Isolated browser workflow | `.venv/bin/python tests/browser_smoke.py` | Passed in 31s (`Browser workflow passed on desktop and mobile.` on disposable SQLite copy). |
 | Live loopback HTTP checks | `.venv/bin/python scripts/check_site.py` | All `39` HTTP requests to `127.0.0.1:8000` and `localhost:3000` returned `200`. |
 | Project memory, SQLite integrity & Git dry run | `./scripts/check-project.sh` and `./scripts/check-project.sh --checkpoint` | Passed: 28 docs, 144 inventory entries, 7 skills, SQLite `quick_check` / `foreign_key_check` / `job_fts=64`, and temporary-index dry run across reviewed paths in `docs/CHECKPOINT_FILES.txt`. |
+
+## Phase 3.1B remediation & extraction quality verification · 19 December 2026
+
+Verified across isolated databases, a disposable SHA-256-verified backup copy (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migration round-trips (`c0326b7d3aa1 -> f3b19c4d2e10 -> c0326b7d3aa1 -> f3b19c4d2e10`), and post-remediation live local verification (`data/jobfinder.sqlite3`, port `8765` left undisturbed). Zero external job collection ran.
+
+| Check | Scope / Command | Observed result |
+|---|---|---|
+| Full automated test & build suite | `./scripts/test.sh` | Passed: `69` Python tests (62 prior + 7 Phase 3.1B suites covering bounded required/preferred qualification parsing, remote/Brazil/France/India ambiguity country inference, HQ separation, HTML nav/category/AI-tool false-vacancy rejection, RSS verification + negative third-party RSS refusal, manual safety gates, `/robots.txt` API 422 rejection, quarantine & permission revocation FTS unpublishing, audit event logging, idempotent remediation, backup restore, and `c0326 -> f3b19` migration compatibility), `eslint . --max-warnings 0`, `next typegen && tsc --noEmit`, `next build --webpack`. |
+| Isolated browser workflow | `.venv/bin/python tests/browser_smoke.py` | Passed on desktop (1366) & mobile (390) viewports against isolated disposable database and ephemeral Next/Uvicorn servers (`0` console/page errors). |
+| Migration & backup restore verification | Empty DB & backup copy `upgrade -> downgrade -> upgrade` + `./scripts/migrate.sh check` | Passed cleanly with zero drift at head `f3b19c4d2e10`; `PRAGMA integrity_check == ok`, `foreign_key_check == []`, identical pre/post table counts & logical dump on backup restore. |
+| Disposable & live idempotent remediation | `apply_phase31b_remediation` (Pass 1 & Pass 2 idempotency) | Pass 1 applied `3` quarantined jobs (`#1, #3, #4`), `5` rejected HTML nav jobs (`#60–64`), `1` quarantined company (`#53`), `2` hiring demotions (`#2, #3`), `48` company HQ country fixes (`IN -> ZZ`), `3` source governance actions (`#32, #37, #56`), `2` revoked `robots_only` permissions (`#32, #37`), `59` re-normalized jobs (`#5->BR`, `#8->FR`, `#16->US`, zero `be`/`iti`/`me` tokens). Pass 2 returned all zeros (`idempotent`). |
+| Live public/admin & route verification | `.venv/bin/python scripts/check_site.py` + loopback API assertions + `./scripts/check-project.sh` | All `38` route probes returned HTTP `200`; `/api/v1/jobs` returned `total=0`; `/jobs/{1,3,4,60..64}` and `/companies/53` returned HTTP `404` on both backend and Next.js proxy; admin filters verified (`quarantined=3`, `rejected=5`, `unknown_location=51`, `missing_employer=64`, `missing_permission=64`, `invalid_qualification=0`); `automation_enabled=False`, `auto_publish=False`, `job_fts=64`, `integrity_check=ok`, `foreign_key_check=[]`. |

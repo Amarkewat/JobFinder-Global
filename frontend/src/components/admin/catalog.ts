@@ -17,6 +17,22 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+export type QualitySummary = {
+  publication_eligible?: boolean;
+  manual_gates_clear?: boolean;
+  blockers?: string[];
+  missing_employer_evidence?: boolean;
+  missing_permission?: boolean;
+  unknown_location?: boolean;
+  invalid_qualification?: boolean;
+  source_permission_warning?: string | null;
+  commercial_reuse_allowed?: boolean;
+  source_evidence_quality?: string;
+  source_name?: string | null;
+  company_name?: string | null;
+  company_website_status?: string;
+  company_status?: string;
+};
 export type Value = string | boolean | number | null;
 export type Row = Record<string, Value>;
 export type Field = {
@@ -128,6 +144,15 @@ export const modules: Module[] = [
       { key: "experience_max_years", name: "Maximum experience (years)", type: "number", optional: true },
       { key: "salary_text", name: "Disclosed salary", optional: true, placeholder: "e.g. ₹8–12 LPA" },
       { key: "qualification", name: "Qualification", optional: true, placeholder: "B.E. / B.Tech / Any Graduate" },
+      { key: "required_qualification", name: "Required qualification", optional: true, placeholder: "B.Tech, B.E." },
+      { key: "preferred_qualification", name: "Preferred qualification", optional: true, placeholder: "M.Tech / MBA" },
+      {
+        key: "remote_scope",
+        name: "Remote scope",
+        options: ["unknown", "onsite_only", "worldwide", "country_restricted", "multi_country", "regional"],
+        optional: true,
+      },
+      { key: "eligibility_countries", name: "Eligible countries (ISO codes)", optional: true, placeholder: "IN or US, GB" },
       { key: "experience_text", name: "Experience", optional: true, placeholder: "0–2 years" },
       { key: "skills", name: "Required skills (comma-separated)", optional: true },
       { key: "graduation_batch", name: "Graduation batch", optional: true, placeholder: "2025 / 2026" },
@@ -192,6 +217,12 @@ export const modules: Module[] = [
       { key: "api_available", name: "API available", type: "checkbox" },
       { key: "rss_available", name: "RSS available", type: "checkbox" },
       { key: "playwright_allowed", name: "Playwright allowed (when needed)", type: "checkbox" },
+      {
+        key: "evidence_quality",
+        name: "Evidence quality",
+        options: ["unverified", "robots_only", "terms_documented", "explicit_written", "official_employer"],
+        initial: "terms_documented",
+      },
       {
         key: "robots_status",
         name: "Robots.txt status",
@@ -308,13 +339,14 @@ export const modules: Module[] = [
   },
 ];
 
-export const states = ["pending", "verified", "queued", "published", "rejected", "archived", "expired"];
+export const states = ["pending", "verified", "queued", "published", "quarantined", "rejected", "archived", "expired"];
 export const actions: Record<string, string[]> = {
-  pending: ["verify", "reject", "archive"],
-  verified: ["enqueue", "reopen", "reject"],
-  queued: ["publish", "reopen", "reject"],
-  published: ["unpublish", "rollback", "archive", "reopen"],
-  expired: ["reopen"],
+  pending: ["verify", "quarantine", "reject", "archive"],
+  verified: ["enqueue", "quarantine", "reopen", "reject"],
+  queued: ["publish", "quarantine", "reopen", "reject"],
+  published: ["unpublish", "rollback", "quarantine", "archive", "reopen"],
+  quarantined: ["reopen", "reject", "archive"],
+  expired: ["reopen", "quarantine", "archive"],
   rejected: ["reopen", "archive"],
   archived: ["reopen"],
 };

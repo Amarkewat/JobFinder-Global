@@ -160,6 +160,10 @@ tests/test_api.py
 
 The [current work log](../PROGRESS.md), [snapshot](../PROJECT_STATUS.md), [handover](../HANDOVER.md) and [test report](TEST_REPORT.md) record the implementation. The live revision is c0326b7d3aa1. Imported 10,000 GLEIF entities, verified two domains, found two employer career pages, assessed 61 pending jobs and left automation and automatic release off. No cloud services or credentials were added.
 
+## Phase 3.1A & 3.1B · 19 December 2026
+
+Preserved Phase 3.1A audit (`docs/PHASE_3_1_AUDIT.md`, commit `017de55`) on private `origin/main`, created verified SQLite backup `data/backups/jobfinder-20261219T162139328562Z.sqlite3`, applied Alembic migration `f3b19c4d2e10`, and executed transaction-safe idempotent remediation ([`backend/app/remediation.py`](../backend/app/remediation.py)) after passing isolated `pytest` (`69` tests), ESLint, TypeScript, Next.js build, migration checks, backup restore, and Playwright browser smoke tests. Wait for separate authorization before Phase 3.1C external collection.
+
 ## Later releases
 
 This log preserves Phase 1 observations. The Phase 2 and Phase 3 record is in [project history](PROJECT_HISTORY.md) and the [current work log](../PROGRESS.md). Consult [current status](../PROJECT_STATUS.md) before using old counts or approval boundaries.

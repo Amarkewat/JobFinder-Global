@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 
 from ..database import now
 from ..models import Company, Job, JobSourceReference, Source
-from .normalizer import ExtractedJobData, canonicalize_url, normalize_token_text
+from .normalizer import ExtractedJobData, UNKNOWN_COUNTRY, canonicalize_url, classify_non_vacancy_candidate, normalize_token_text
 from .summary import generate_job_summary
 
 
@@ -139,7 +139,14 @@ def upsert_job_source_reference(
     return ref
 
 
-def resolve_or_create_company(db, company_name: str, *, country: str = "IN", state: str | None = None, city: str | None = None) -> Company:
+def resolve_or_create_company(
+    db,
+    company_name: str,
+    *,
+    headquarters_country: str | None = None,
+    headquarters_state: str | None = None,
+    headquarters_city: str | None = None,
+) -> Company:
     clean = company_name.strip()[:160]
     existing = db.scalar(select(Company).where(Company.name == clean))
     if existing is not None:
@@ -147,9 +154,9 @@ def resolve_or_create_company(db, company_name: str, *, country: str = "IN", sta
     comp = Company(
         name=clean,
         sector="private",
-        country=country,
-        state=state,
-        city=city,
+        country=(headquarters_country or UNKNOWN_COUNTRY)[:2].upper(),
+        state=headquarters_state,
+        city=headquarters_city,
         industry="other",
         company_status="discovered",
         website=None,
@@ -173,20 +180,27 @@ def save_candidate_to_drafts(
 ) -> tuple[Job, bool]:
     """Save extracted job as a pending draft or attach source reference to existing canonical job.
 
-    Returns (job, created_new). Never auto-publishes.
+    Returns (job, created_new). Never auto-publishes. Rejects obvious non-vacancy items fail-closed.
     """
     source = db.get(Source, source_id)
     if source is None:
         raise ValueError(f"Source {source_id} not found")
 
+    bad = classify_non_vacancy_candidate(
+        title=data.title,
+        apply_url=data.apply_url,
+        company_name=data.company_name,
+        location=data.location,
+        description=data.description,
+        page_type=data.page_type,
+        requisition_id=data.requisition_id,
+        posted_at=data.posted_at,
+    )
+    if bad is not None:
+        raise ValueError(f"Rejected non-vacancy candidate ({bad[0]}): {bad[1]}")
+
     if company_id is None:
-        company = resolve_or_create_company(
-            db,
-            data.company_name,
-            country=data.country,
-            state=data.location_state,
-            city=data.location_city,
-        )
+        company = resolve_or_create_company(db, data.company_name)
     else:
         company = db.get(Company, company_id)
         if company is None:
@@ -245,6 +259,10 @@ def save_candidate_to_drafts(
         location_state=data.location_state,
         is_fresher=data.is_fresher,
         qualification=data.qualification,
+        required_qualification=data.required_qualification,
+        preferred_qualification=data.preferred_qualification,
+        remote_scope=data.remote_scope,
+        eligibility_countries=data.eligibility_countries,
         graduation_batch=data.graduation_batch,
         skills=skills_str,
         experience_text=data.experience_text,
@@ -278,6 +296,10 @@ def save_candidate_to_drafts(
         salary_currency=data.salary_currency,
         salary_text=data.salary_text,
         qualification=data.qualification,
+        required_qualification=data.required_qualification,
+        preferred_qualification=data.preferred_qualification,
+        remote_scope=data.remote_scope,
+        eligibility_countries=data.eligibility_countries,
         experience_text=data.experience_text,
         experience_min_years=data.experience_min_years,
         experience_max_years=data.experience_max_years,

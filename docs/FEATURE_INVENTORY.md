@@ -60,7 +60,7 @@ Evidence map
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | Separate rights, expiry, evidence, method and rate controls. |
+| 35 | Source permission management | Implemented | Separate rights, expiry, evidence quality (`robots_only` rejected for commercial/republication), revocation/restore controls, method and rate limits. |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
 | 37 | Scan scheduling | Implemented | Persistent task intervals. Disabled by default. |
 | 38 | Scan history and error logs | Implemented | Scan history, failures, retry queue and task logs. |
@@ -69,14 +69,14 @@ Evidence map
 
 | ID | Capability | Status | Evidence or remaining scope |
 |---:|---|---|---|
-| 39 | Job normalization | Implemented | Fields normalized in extraction/normalizer.py. Verify inferred values before release. |
+| 39 | Job normalization | Implemented | Bounded required/preferred qualification parser, explicit country/remote-scope normalization (`UNKNOWN_COUNTRY='ZZ'` removes `"IN"` fallback) and HTML false-vacancy filters with diagnostics. |
 | 40 | Duplicate detection | Implemented | Canonical URLs, fingerprints, requisition checks and source references. |
 | 41 | Employer verification | Partial | Identity evidence checked. Grant and application ownership still require operator judgment. |
 | 42 | Official application verification | Partial | Exact employer or ATS link checks. No qualifying pilot records. |
 | 43 | Scam indicators | Implemented | Rule-based flags only. No guarantee against fraud. |
 | 44 | Job freshness verification | Implemented | Posting age, deadline and evidence rules. |
 | 45 | Original job summary generation | Implemented | Original rule-based summary template, no paid AI. |
-| 46 | Manual approval queue | Implemented | Verification actions and publishing queue. |
+| 46 | Manual approval queue | Implemented | Verification actions, publishing queue, non-bypassable manual safety gates, quality filters (`missing_employer`, `missing_permission`, `unknown_location`, `invalid_qualification`) and reversible quarantine/reject/revoke controls. |
 | 47 | Automatic publishing | Partial | Rule engine and settings exist. Live activation blocked by missing evidence and approval. |
 | 48 | Expired vacancy detection | Implemented | Deadlines, permission removal, direct removal and explicit closure. Outages remain inconclusive. |
 | 49 | Publication rollback | Implemented | Return published jobs to queue or unpublish. No content-version restore. |

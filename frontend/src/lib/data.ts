@@ -52,6 +52,10 @@ export type Job = {
   source_name?: string | null;
   verified_at?: string | null;
   generated_summary?: string | null;
+  required_qualification?: string | null;
+  preferred_qualification?: string | null;
+  remote_scope?: string | null;
+  eligibility_countries?: string | null;
 };
 export type ExternalSearchLink = {
   name: string;
@@ -70,8 +74,14 @@ export const title = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
 export const label = (category: Category) => title(category) + " jobs";
 export const categoriesPath = (category: Category) => "/" + category + "-jobs";
-export const countryName = (code: string) =>
-  new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code;
+export const countryName = (code: string) => {
+  if (!code || code === "ZZ") return "Global / Unspecified";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code;
+  } catch {
+    return code;
+  }
+};
 export type Params = { [key: string]: string | string[] | undefined };
 export const single = (x: Params[string]) => (Array.isArray(x) ? x[0] : x)?.trim().slice(0, 160) || "";
 export function pageNumber(value: Params[string]) {

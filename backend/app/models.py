@@ -20,7 +20,7 @@ class Company(Record):
             "industry IN ('it_software','startups','banking_finance','bpo_support',"
             "'manufacturing','healthcare','retail','engineering','government','mnc','other')"
         ),
-        CheckConstraint("company_status IN ('discovered','verified','actively_hiring')"),
+        CheckConstraint("company_status IN ('discovered','verified','actively_hiring','quarantined')"),
         CheckConstraint("website_status IN ('unknown','candidate','verified','unreachable','invalid')"),
         CheckConstraint("verification_confidence >= 0.0 AND verification_confidence <= 1.0"),
     )
@@ -48,6 +48,7 @@ class Company(Record):
     last_verified_at: Mapped[datetime | None] = mapped_column(default=None)
     discovery_source: Mapped[str | None] = mapped_column(String(120), default=None)
     discovery_metadata: Mapped[str | None] = mapped_column(Text, default=None)
+    quarantine_reason: Mapped[str | None] = mapped_column(String(500), default=None)
     updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
     jobs: Mapped[list["Job"]] = relationship(back_populates="company", passive_deletes="all")
     careers: Mapped[list["CareerSite"]] = relationship(back_populates="company", passive_deletes="all")
@@ -96,6 +97,9 @@ class Permission(Record):
     __table_args__ = (
         CheckConstraint("robots_status IN ('unchecked','allowed','disallowed','partial','unreachable')"),
         CheckConstraint("rate_limit_rpm BETWEEN 1 AND 120"),
+        CheckConstraint(
+            "evidence_quality IN ('unverified','robots_only','terms_documented','explicit_written','official_employer')"
+        ),
     )
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), unique=True)
     collection_allowed: Mapped[bool]
@@ -114,6 +118,11 @@ class Permission(Record):
     terms_summary: Mapped[str | None] = mapped_column(Text, default=None)
     rate_limit_rpm: Mapped[int] = mapped_column(default=10, server_default=text("10"))
     playwright_allowed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    revoked_at: Mapped[datetime | None] = mapped_column(default=None)
+    revocation_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    evidence_quality: Mapped[str] = mapped_column(
+        String(32), default="unverified", server_default=text("'unverified'")
+    )
     source: Mapped[Source] = relationship(back_populates="permission")
 
 
@@ -149,7 +158,9 @@ class Block(Record):
 class Job(Record):
     __tablename__ = "jobs"
     __table_args__ = (
-        CheckConstraint("state IN ('pending','verified','queued','published','rejected','archived','expired')"),
+        CheckConstraint(
+            "state IN ('pending','verified','queued','published','quarantined','rejected','archived','expired')"
+        ),
         CheckConstraint("work_mode IN ('onsite','hybrid','remote')"),
         Index("ix_jobs_review", "state", "last_checked_at", "id"),
         Index("ix_jobs_pay", "salary_currency", "salary_min", "salary_max"),
@@ -180,6 +191,12 @@ class Job(Record):
     salary_currency: Mapped[str | None] = mapped_column(String(10), default=None)
     salary_text: Mapped[str | None] = mapped_column(String(160), default=None)
     qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    required_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    preferred_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    remote_scope: Mapped[str | None] = mapped_column(String(64), default=None)
+    eligibility_countries: Mapped[str | None] = mapped_column(String(255), default=None)
+    rejection_code: Mapped[str | None] = mapped_column(String(64), default=None)
+    rejection_reason: Mapped[str | None] = mapped_column(String(500), default=None)
     experience_text: Mapped[str | None] = mapped_column(String(160), default=None)
     experience_min_years: Mapped[int | None] = mapped_column(index=True, default=None)
     experience_max_years: Mapped[int | None] = mapped_column(default=None)
@@ -193,6 +210,13 @@ class Job(Record):
     content_hash: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
     generated_summary: Mapped[str | None] = mapped_column(Text, default=None)
     last_checked_at: Mapped[datetime | None] = mapped_column(default=None)
+    quarantine_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    rejection_code: Mapped[str | None] = mapped_column(String(64), default=None)
+    rejection_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    required_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    preferred_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    remote_scope: Mapped[str | None] = mapped_column(String(64), default=None)
+    eligibility_countries: Mapped[str | None] = mapped_column(String(255), default=None)
     company: Mapped[Company] = relationship(back_populates="jobs")
     source: Mapped[Source] = relationship()
     source_references: Mapped[list["JobSourceReference"]] = relationship(
@@ -229,6 +253,8 @@ class ScanJob(Record):
     cursor_index: Mapped[int] = mapped_column(default=0)
     operator_confirmed_permission: Mapped[bool] = mapped_column(default=False)
     use_playwright: Mapped[bool] = mapped_column(default=False)
+    jobs_rejected: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    rejection_diagnostics_json: Mapped[str | None] = mapped_column(Text, default=None)
     notes: Mapped[str | None] = mapped_column(Text, default=None)
     updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
 
@@ -260,6 +286,12 @@ class ScanExtractedJob(Record):
     salary_currency: Mapped[str | None] = mapped_column(String(10), default=None)
     salary_text: Mapped[str | None] = mapped_column(String(160), default=None)
     qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    required_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    preferred_qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    remote_scope: Mapped[str | None] = mapped_column(String(64), default=None)
+    eligibility_countries: Mapped[str | None] = mapped_column(String(255), default=None)
+    rejection_code: Mapped[str | None] = mapped_column(String(64), default=None)
+    rejection_reason: Mapped[str | None] = mapped_column(String(500), default=None)
     experience_text: Mapped[str | None] = mapped_column(String(160), default=None)
     experience_min_years: Mapped[int | None] = mapped_column(default=None)
     experience_max_years: Mapped[int | None] = mapped_column(default=None)
@@ -444,7 +476,7 @@ class ReviewEvent(Record):
     """Append-only decision record. Store findings, never raw pages or credentials."""
     __tablename__ = "review_events"
     __table_args__ = (
-        CheckConstraint("subject IN ('job','company','backup')"),
+        CheckConstraint("subject IN ('job','company','source','backup')"),
         Index("ix_events_history", "subject", "record_id", "id"),
         Index("ix_events_action", "action", "created_at"),
     )

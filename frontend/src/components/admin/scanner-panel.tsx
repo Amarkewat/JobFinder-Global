@@ -14,6 +14,8 @@ type ScanJob = {
   jobs_extracted: number;
   jobs_duplicates: number;
   jobs_saved: number;
+  jobs_rejected?: number;
+  rejection_diagnostics_json?: string | null;
   error_count: number;
   cursor_index: number;
   notes?: string | null;
@@ -38,6 +40,8 @@ type ExtractedItem = {
   generated_summary?: string | null;
   duplicate_of_job_id?: number | null;
   review_status: string;
+  rejection_code?: string | null;
+  rejection_reason?: string | null;
 };
 
 export function SmartScannerPanel({ onSaved }: { onSaved: (msg: string) => void }) {
@@ -285,9 +289,15 @@ export function SmartScannerPanel({ onSaved }: { onSaved: (msg: string) => void 
         <div className="mt-2">
           <p>
             <strong>Scan #{scanJob.id}</strong> ({scanJob.status}) · URLs {scanJob.processed_urls}/{scanJob.total_urls} ·
-            Career pages {scanJob.career_pages_found} · Extracted {scanJob.jobs_extracted} · Duplicates{" "}
-            {scanJob.jobs_duplicates} · Saved {scanJob.jobs_saved}
+            Career pages {scanJob.career_pages_found} · Extracted {scanJob.jobs_extracted} · Rejected non-vacancies{" "}
+            {scanJob.jobs_rejected ?? 0} · Duplicates {scanJob.jobs_duplicates} · Saved {scanJob.jobs_saved}
           </p>
+          {scanJob.rejection_diagnostics_json && scanJob.rejection_diagnostics_json !== "[]" && (
+            <details className="mt-1">
+              <summary>Rejected non-vacancy diagnostics</summary>
+              <pre className="whitespace-pre-wrap text-sm mt-1">{scanJob.rejection_diagnostics_json}</pre>
+            </details>
+          )}
           {scanJob.notes && (
             <details className="mt-1">
               <summary>Scan trace</summary>
@@ -329,6 +339,11 @@ export function SmartScannerPanel({ onSaved }: { onSaved: (msg: string) => void 
                 {item.salary_text ? ` · ${item.salary_text}` : ""}
                 {item.experience_text ? ` · ${item.experience_text}` : ""}
               </p>
+              {item.rejection_reason && (
+                <p className="notice">
+                  Rejected ({item.rejection_code || "REJECTED"}): {item.rejection_reason}
+                </p>
+              )}
               {item.generated_summary && (
                 <details>
                   <summary>Standardized summary & official link</summary>

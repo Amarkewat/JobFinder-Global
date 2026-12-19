@@ -11,7 +11,12 @@ from ..ats.registry import collect_from_url
 from ..database import now, open_session
 from ..discovery.career_finder import discover_career_pages
 from ..extraction.dedup import find_duplicate_job, save_candidate_to_drafts
-from ..extraction.normalizer import ExtractedJobData, canonicalize_url, normalize_extracted_job
+from ..extraction.normalizer import (
+    ExtractedJobData,
+    canonicalize_url,
+    classify_non_vacancy_candidate,
+    normalize_extracted_job,
+)
 from ..extraction.summary import generate_job_summary
 from ..models import Company, Scan, ScanExtractedJob, ScanJob, Source
 from ..net import AccessRestrictedError, SafeHttpClient, SSRFBlockedError
@@ -185,6 +190,7 @@ async def run_scan_job(
 
                 extracted_all: list[ExtractedJobData] = []
                 detected_methods: list[str] = []
+                rejected_all: list[dict[str, str]] = []
                 for tgt in discovered_targets[:4]:
                     sem = BROWSER_SEMAPHORE if pw_allowed else HTTP_SEMAPHORE
                     async with sem:
@@ -198,18 +204,35 @@ async def run_scan_job(
                         )
                     detected_methods.append(res["method"])
                     extracted_all.extend(res["jobs"])
+                    rejected_all.extend(res.get("rejected_diagnostics") or [])
 
                 # Deduplicate within this scan batch & check DB duplicates
                 seen_apply: set[str] = set()
                 saved_now = 0
                 dups_now = 0
                 extracted_now = 0
+                rejected_now = 0
 
                 with open_session() as db:
                     sj = db.get(ScanJob, scan_job_id)
                     if sj is None or sj.status in ("paused", "cancelled"):
                         return sj
                     for item in extracted_all:
+                        bad = classify_non_vacancy_candidate(
+                            title=item.title,
+                            apply_url=item.apply_url,
+                            company_name=item.company_name,
+                            location=item.location,
+                            description=item.description,
+                            page_type=item.page_type,
+                            requisition_id=item.requisition_id,
+                            posted_at=item.posted_at,
+                            has_job_signals=True,
+                        )
+                        if bad is not None:
+                            rejected_now += 1
+                            rejected_all.append({"title": item.title[:120], "url": item.apply_url[:300], "code": bad[0], "reason": bad[1]})
+                            continue
                         canon = item.canonical_apply_url
                         if canon in seen_apply:
                             continue
@@ -292,6 +315,10 @@ async def run_scan_job(
                                 salary_currency=item.salary_currency,
                                 salary_text=item.salary_text,
                                 qualification=item.qualification,
+                                required_qualification=item.required_qualification,
+                                preferred_qualification=item.preferred_qualification,
+                                remote_scope=item.remote_scope,
+                                eligibility_countries=item.eligibility_countries,
                                 experience_text=item.experience_text,
                                 experience_min_years=item.experience_min_years,
                                 experience_max_years=item.experience_max_years,
@@ -316,10 +343,16 @@ async def run_scan_job(
                     sj.jobs_extracted += extracted_now
                     sj.jobs_duplicates += dups_now
                     sj.jobs_saved += saved_now
+                    sj.jobs_rejected += len(rejected_all)
+                    if rejected_all:
+                        existing_diag = json.loads(sj.rejection_diagnostics_json or "[]")
+                        sj.rejection_diagnostics_json = json.dumps((existing_diag + rejected_all)[:100])
                     sj.processed_urls += 1
                     sj.cursor_index = idx + 1
                     sj.updated_at = now()
-                    note_parts.append(f"{clean_url}: methods={','.join(dict.fromkeys(detected_methods))} extracted={extracted_now}")
+                    note_parts.append(
+                        f"{clean_url}: methods={','.join(dict.fromkeys(detected_methods))} extracted={extracted_now} rejected={len(rejected_all)}"
+                    )
 
                     if resolved_source_id is not None:
                         src_rec = db.get(Source, resolved_source_id)
@@ -460,13 +493,19 @@ def approve_and_save_extracted_jobs(
             ats_provider=item.ats_provider,
             raw_data=json.loads(item.raw_json) if item.raw_json else {},
         )
-        job, created_new = save_candidate_to_drafts(
-            db,
-            data=data,
-            source_id=eff_source_id,
-            company_id=company_id or item.company_id or sj.company_id,
-            extraction_method=item.ats_provider or item.page_type,
-        )
+        try:
+            job, created_new = save_candidate_to_drafts(
+                db,
+                data=data,
+                source_id=eff_source_id,
+                company_id=company_id or item.company_id or sj.company_id,
+                extraction_method=item.ats_provider or item.page_type,
+            )
+        except ValueError as exc:
+            item.review_status = "rejected"
+            item.rejection_code = "NON_VACANCY"
+            item.rejection_reason = str(exc)[:500]
+            continue
         item.saved_job_id = job.id
         if created_new:
             item.review_status = "saved"

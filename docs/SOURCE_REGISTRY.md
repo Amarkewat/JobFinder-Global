@@ -11,7 +11,7 @@ The method is a stored integration preference. Status and on/off are the registr
 
 The rights columns below use the order **collect / store / reuse / republish / commercial**. Zero means denied, one means the operator set the flag. No grant means no permission row. “Same URL” is the URL in that row’s source column, placed there by candidate seeding. Neither a URL nor a robots file establishes a license. All 55 permission rows have 10 requests per minute configured, no expiry date, and no browser permission. API and RSS hints are metadata, not grants. Robots values are the stored permission metadata and may predate the last health observation.
 
-The two approved feed records contain four affirmative flags but no commercial permission. The automatic evidence check rejects their robots-only references. The existing scanner maps the approved We Work Remotely root to `https://weworkremotely.com/remote-jobs.rss` and the Himalayas root to `https://himalayas.app/jobs/api?limit=10`. No new permission is implied. The enabled www.wellfound.com manual record is distinct from the restricted wellfound.com candidate. Both are excluded from authorized automation.
+The two former pilot feed records (`#32` We Work Remotely and `#37` Himalayas) previously held affirmative collection/storage/reuse/republication flags backed solely by `/robots.txt` (`commercial=0`), and `#56` (`www.wellfound.com`) was an enabled manual duplicate. During Phase 3.1B remediation (`f3b19c4d2e10`), `#32` and `#37` were disabled (`validated · off`), reclassified to `evidence_quality='robots_only'`, and had their `/robots.txt`-backed permissions revoked (`0 / 0 / 0 / 0 / 0`) while retaining original evidence URLs; `#56` was disabled and marked `restricted · off` to match `#36`. All 58 sources now have `enabled=0`. The scanner maps We Work Remotely to `https://weworkremotely.com/remote-jobs.rss` and Himalayas to `https://himalayas.app/jobs/api?limit=10`, with zero collection authorized or running.
 
 ## Private Fresher
 
@@ -58,12 +58,12 @@ The two approved feed records contain four affirmative flags but no commercial p
 | ID | Source and registered URL | Kind and method | Registry | Rights | Evidence | Robots and hints | Last check (UTC) |
 |---:|---|---|---|---|---|---|---|
 | 31 | RemoteOK · `https://remoteok.com/` | api · api | validated · off | 0 / 0 / 0 / 0 / 0 | Same URL | partial · API | reachable · 2026-12-19 15:08:22 |
-| 32 | We Work Remotely · `https://weworkremotely.com/` | rss · rss | approved · on | 1 / 1 / 1 / 1 / 0 | https://weworkremotely.com/robots.txt | partial · RSS | reachable · 2026-12-19 15:08:24 |
+| 32 | We Work Remotely · `https://weworkremotely.com/` | rss · rss | validated · off | 0 / 0 / 0 / 0 / 0 (revoked) | https://weworkremotely.com/robots.txt (`robots_only`) | partial · RSS | reachable · 2026-12-19 15:08:24 |
 | 33 | Remotive · `https://remotive.com/` | api · api | validated · off | 0 / 0 / 0 / 0 / 0 | Same URL | partial · API | reachable · 2026-12-19 15:08:25 |
 | 34 | Working Nomads · `https://www.workingnomads.com/` | api · manual_only | candidate · off | 0 / 0 / 0 / 0 / 0 | Same URL | unchecked · API | reachable · 2026-12-19 15:08:33 |
 | 35 | Jobspresso · `https://jobspresso.co/` | third_party · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | Same URL | partial · RSS | reachable · 2026-12-19 15:08:29 |
 | 36 | Wellfound · `https://wellfound.com/` | third_party · external_search_link | restricted · off | 0 / 0 / 0 / 0 / 0 | Same URL | unchecked | restricted · 2026-12-19 15:08:24 |
-| 37 | Himalayas · `https://himalayas.app/` | api · api | approved · on | 1 / 1 / 1 / 1 / 0 | https://himalayas.app/robots.txt | partial · API | reachable · 2026-12-19 15:08:30 |
+| 37 | Himalayas · `https://himalayas.app/` | api · api | validated · off | 0 / 0 / 0 / 0 / 0 (revoked) | https://himalayas.app/robots.txt (`robots_only`) | partial · API | reachable · 2026-12-19 15:08:30 |
 | 38 | Y Combinator Jobs · `https://www.ycombinator.com/jobs` | third_party · manual_only | candidate · off | 0 / 0 / 0 / 0 / 0 | Same URL | unchecked | reachable · 2026-12-19 15:08:31 |
 | 39 | EURES Europe · `https://eures.europa.eu/` | official · manual_only | candidate · off | 0 / 0 / 0 / 0 / 0 | Same URL | unchecked | reachable · 2026-12-19 15:08:42 |
 | 40 | Job Bank Canada · `https://www.jobbank.gc.ca/` | official · manual_only | candidate · off | 0 / 0 / 0 / 0 / 0 | Same URL | unchecked | unreachable · 2026-12-19 15:08:39 · invalid redirect target |
@@ -92,7 +92,7 @@ The two approved feed records contain four affirmative flags but no commercial p
 
 | ID | Source and registered URL | Kind and method | Registry | Rights | Evidence | Robots and hints | Last check (UTC) |
 |---:|---|---|---|---|---|---|---|
-| 56 | wellfound · `https://www.wellfound.com/` | official · manual_only | candidate · on | No grant | None | — | unchecked · never |
+| 56 | wellfound · `https://www.wellfound.com/` | official · manual_only | restricted · off | No grant | None | — | unchecked · never |
 
 ## Employer
 

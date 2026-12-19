@@ -8,7 +8,12 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 import feedparser
 
-from ..extraction.normalizer import ExtractedJobData, clean_html_text, normalize_extracted_job
+from ..extraction.normalizer import (
+    ExtractedJobData,
+    classify_non_vacancy_candidate,
+    clean_html_text,
+    normalize_extracted_job,
+)
 from ..safety import website
 
 
@@ -264,6 +269,14 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
             apply_url = website(urljoin(source_url, raw_url))
         except ValueError:
             continue
+        if classify_non_vacancy_candidate(
+            title=title,
+            apply_url=apply_url,
+            company_name=comp or "",
+            page_type="api",
+            has_job_signals=True,
+        ):
+            continue
         if not comp:
             comp = (urlsplit(source_url).hostname or "Employer").split(".")[0].title()
         loc = item.get("candidate_required_location") or item.get("locationRestrictions") or item.get("location") or "Remote"
@@ -301,20 +314,84 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
     return results
 
 
-_JOB_LINK_RE = re.compile(r"/(?:jobs?|careers?|openings?|positions?|vacancies|role)/[^/#?]+", re.IGNORECASE)
+_JOB_LINK_RE = re.compile(
+    r"/(?:jobs?|careers?|openings?|positions?|vacancies|role)/[^/#?]+",
+    re.IGNORECASE,
+)
+_NAV_CONTAINER_TAGS = ("nav", "header", "footer", "aside")
+_NAV_CLASS_RE = re.compile(r"\b(?:nav|navbar|menu|header|footer|sidebar|breadcrumbs?|pagination)\b", re.IGNORECASE)
+_BOARD_TITLE_RE = re.compile(
+    r"\b(?:job\s+board|job\s+search|find\s+jobs|search\s+tools?|career\s+advice|top\s+countries|top\s+skills)\b",
+    re.IGNORECASE,
+)
+_HTML_JOB_CARD_HINT_RE = re.compile(
+    r"\b(?:apply|location|remote|hybrid|onsite|full[- ]?time|part[- ]?time|intern|experience|years?|salary|inr|usd|closing|deadline|requisition|req\s*id|bengaluru|mumbai|pune|hyderabad|delhi|chennai)\b",
+    re.IGNORECASE,
+)
 
 
-def extract_html_jobs(html: str, source_url: str, *, default_company: str | None = None, limit: int = 30) -> list[ExtractedJobData]:
-    """Permitted HTML fallback: prefers JobPosting JSON-LD, then explicit job links on career pages."""
+def _in_navigation_container(anchor) -> bool:
+    parent = anchor.parent
+    while parent is not None and getattr(parent, "name", None) not in (None, "[document]", "body", "html"):
+        if parent.name in _NAV_CONTAINER_TAGS:
+            return True
+        if str(parent.get("role") or "").lower() == "navigation":
+            return True
+        cls = " ".join(parent.get("class") or [])
+        pid = str(parent.get("id") or "")
+        if _NAV_CLASS_RE.search(f"{cls} {pid}"):
+            return True
+        parent = parent.parent
+    return False
+
+
+def extract_html_jobs_with_diagnostics(
+    html: str,
+    source_url: str,
+    *,
+    default_company: str | None = None,
+    limit: int = 30,
+) -> tuple[list[ExtractedJobData], list[dict[str, str]]]:
+    """Permitted HTML fallback: prefers JobPosting JSON-LD, rejecting nav/category/advice/homepage links."""
     ld_jobs = extract_jsonld_jobs(html, source_url, default_company=default_company, limit=limit)
     if ld_jobs:
-        return ld_jobs
+        filtered: list[ExtractedJobData] = []
+        rejected: list[dict[str, str]] = []
+        for item in ld_jobs:
+            bad = classify_non_vacancy_candidate(
+                title=item.title,
+                apply_url=item.apply_url,
+                company_name=item.company_name,
+                location=item.location,
+                description=item.description,
+                page_type="json_ld",
+                requisition_id=item.requisition_id,
+                posted_at=item.posted_at,
+                has_job_signals=True,
+            )
+            if bad:
+                rejected.append({"title": item.title[:120], "url": item.apply_url[:300], "code": bad[0], "reason": bad[1]})
+            else:
+                filtered.append(item)
+        return filtered, rejected
 
     soup = BeautifulSoup(html, "lxml")
     page_title = soup.title.get_text(" ", strip=True) if soup.title else ""
-    host = urlsplit(source_url).hostname or ""
-    comp = default_company or (page_title.split("|")[0].split("-")[0].strip()[:80] if page_title else host.split(".")[0].title())
+    host = (urlsplit(source_url).hostname or "").lower()
+    inferred_comp = page_title.split("|")[0].split("-")[0].strip()[:80] if page_title else host.split(".")[0].title()
+    if default_company:
+        comp = default_company
+    elif _BOARD_TITLE_RE.search(page_title) or _BOARD_TITLE_RE.search(inferred_comp):
+        comp = ""  # Refuse synthetic aggregator page titles as company identity
+    else:
+        comp = inferred_comp
+
+    # Remove script/style and obvious chrome blocks from HTML anchor parsing
+    for tag in soup(["script", "style", "noscript", "nav", "header", "footer", "aside"]):
+        tag.decompose()
+
     results: list[ExtractedJobData] = []
+    rejected: list[dict[str, str]] = []
     seen: set[str] = set()
 
     for anchor in soup.select("a[href]"):
@@ -322,32 +399,73 @@ def extract_html_jobs(html: str, source_url: str, *, default_company: str | None
         text = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True))
         if not href or len(text) < 4 or len(text) > 140:
             continue
-        if text.lower() in {"apply", "apply now", "careers", "jobs", "view all", "read more", "learn more"}:
-            continue
         abs_url = urljoin(source_url, href)
         try:
             clean_apply = website(abs_url)
         except ValueError:
             continue
-        if not _JOB_LINK_RE.search(urlsplit(clean_apply).path):
-            continue
         if clean_apply in seen:
+            continue
+
+        if _in_navigation_container(anchor):
+            rejected.append({"title": text[:120], "url": clean_apply[:300], "code": "NAV_LINK", "reason": "Anchor inside navigation/menu container"})
+            continue
+
+        path = urlsplit(clean_apply).path
+        if not _JOB_LINK_RE.search(path):
+            bad_non = classify_non_vacancy_candidate(
+                title=text,
+                apply_url=clean_apply,
+                company_name=comp,
+                page_type="html",
+                has_job_signals=False,
+            )
+            if bad_non and bad_non[0] in {"CATEGORY_OR_DIRECTORY_PAGE", "SKILL_OR_COUNTRY_DIRECTORY", "AI_TOOL_PAGE", "SEARCH_OR_FILTER_PAGE"}:
+                rejected.append({"title": text[:120], "url": clean_apply[:300], "code": bad_non[0], "reason": bad_non[1]})
             continue
         seen.add(clean_apply)
 
         parent_text = clean_html_text(anchor.parent.get_text(" ", strip=True) if anchor.parent else text, max_len=500)
+        has_card_signal = bool(
+            comp
+            and (
+                anchor.find_parent(attrs={"data-job-id": True}) is not None
+                or anchor.find_parent(class_=re.compile(r"(?:job|posting|opening|vacancy|career-item|role)", re.IGNORECASE)) is not None
+                or (len(parent_text) > len(text) + 12 and _HTML_JOB_CARD_HINT_RE.search(parent_text))
+            )
+        )
+        bad = classify_non_vacancy_candidate(
+            title=text,
+            apply_url=clean_apply,
+            company_name=comp,
+            location="Not specified",
+            description=parent_text,
+            page_type="html",
+            has_job_signals=has_card_signal,
+        )
+        if bad:
+            rejected.append({"title": text[:120], "url": clean_apply[:300], "code": bad[0], "reason": bad[1]})
+            continue
+
+        eff_comp = comp or host.split(".")[0].title()
         results.append(
             normalize_extracted_job(
-                company_name=comp,
+                company_name=eff_comp,
                 title=text,
                 apply_url=clean_apply,
                 source_url=source_url,
                 location="Not specified",
-                description=f"{text} at {comp}. {parent_text}".strip(),
+                description=f"{text} at {eff_comp}. {parent_text}".strip(),
                 page_type="html",
                 raw_data={"title": text, "url": clean_apply},
             )
         )
         if len(results) >= limit:
             break
-    return results
+    return results, rejected
+
+
+def extract_html_jobs(html: str, source_url: str, *, default_company: str | None = None, limit: int = 30) -> list[ExtractedJobData]:
+    """Permitted HTML fallback: prefers JobPosting JSON-LD, rejecting nav/directory/marketing false positives."""
+    jobs, _ = extract_html_jobs_with_diagnostics(html, source_url, default_company=default_company, limit=limit)
+    return jobs

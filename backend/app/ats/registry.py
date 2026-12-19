@@ -16,7 +16,13 @@ from .adapters import (
     SmartRecruitersAdapter,
     WorkdayAdapter,
 )
-from .feeds import extract_html_jobs, extract_jsonld_jobs, extract_public_api_jobs, extract_rss_jobs
+from .feeds import (
+    extract_html_jobs,
+    extract_html_jobs_with_diagnostics,
+    extract_jsonld_jobs,
+    extract_public_api_jobs,
+    extract_rss_jobs,
+)
 
 ATS_ADAPTERS = (
     GreenhouseAdapter(),
@@ -151,7 +157,7 @@ async def collect_from_url(
         except Exception:
             continue
 
-    html_jobs: list[ExtractedJobData] = extract_html_jobs(
+    html_jobs, rejected_diagnostics = extract_html_jobs_with_diagnostics(
         resp.text, resp.final_url, default_company=company_name, limit=limit
     )
     if html_jobs or not use_playwright:
@@ -161,20 +167,25 @@ async def collect_from_url(
             "ats_provider": embedded_ats,
             "rss_urls": rss_urls,
             "jobs": html_jobs,
+            "rejected_diagnostics": rejected_diagnostics,
         }
 
     # Optional permission-gated Playwright render fallback (strictly bounded, max 1 worker)
     rendered_html = await _render_with_playwright(resp.final_url, client, rpm)
     if rendered_html:
         pw_jobs = extract_jsonld_jobs(rendered_html, resp.final_url, default_company=company_name, limit=limit)
+        pw_rejected = rejected_diagnostics
         if not pw_jobs:
-            pw_jobs = extract_html_jobs(rendered_html, resp.final_url, default_company=company_name, limit=limit)
+            pw_jobs, pw_rejected = extract_html_jobs_with_diagnostics(
+                rendered_html, resp.final_url, default_company=company_name, limit=limit
+            )
         return {
             "url": resp.final_url,
             "method": "playwright_html",
             "ats_provider": embedded_ats,
             "rss_urls": rss_urls,
             "jobs": pw_jobs,
+            "rejected_diagnostics": pw_rejected,
         }
 
     return {
@@ -183,6 +194,7 @@ async def collect_from_url(
         "ats_provider": embedded_ats,
         "rss_urls": rss_urls,
         "jobs": [],
+        "rejected_diagnostics": rejected_diagnostics,
     }
 
 

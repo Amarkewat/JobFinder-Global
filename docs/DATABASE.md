@@ -6,9 +6,10 @@ The default file is `data/jobfinder.sqlite3`. Use JOBFINDER_DB to point independ
 
 - `0d6f3485b22e` created the local editorial workflow.
 - `0b236a32d828` added transfers, scans, company metadata, job references, tasks and execution logs.
-- `c0326b7d3aa1` adds expired state, task kinds, settings.auto_publish (off), settings.freshness_days (30), review_events and search indexes. An FTS5 table keyed by job ID is backfilled and maintained by job insert, update and delete triggers and an employer name/industry change trigger. FTS is a derived index. Public queries always apply backend eligibility.
+- `c0326b7d3aa1` added expired state, task kinds, settings.auto_publish (off), settings.freshness_days (30), review_events and FTS5 triggers.
+- `f3b19c4d2e10` extends `Company.company_status` & `Job.state` with `'quarantined'`, adds `'source'` to `ReviewEvent.subject`, adds `quarantine_reason`, `Permission.{revoked_at, revocation_reason, evidence_quality}` (`ck_permissions_evidence_quality`), structured qualification (`required_qualification`, `preferred_qualification`) & remote-eligibility (`remote_scope`, `eligibility_countries`) columns, rejection diagnostics on `jobs` & `scan_extracted_jobs`, scan rejection metrics on `scan_jobs`, and cleanly drops/recreates all four SQLite FTS5 triggers across table rebuilds.
 
-Run `./scripts/backup.sh` before changes. Verify database integrity, foreign keys and record counts on a working copy. Alembic controls one SQLite DDL transaction with foreign key enforcement restored after table rebuilds and a foreign key check before commit. Downgrading a disposable copy maps expired to archived, removes Phase 3 history and index structures, and refuses to discard newer schedule kinds. Never use this to restore live data.
+Run `./scripts/backup.sh` before changes. Verify database integrity, foreign keys and record counts on a working copy. Alembic controls one SQLite DDL transaction with foreign key enforcement restored after table rebuilds and a foreign key check before commit. Downgrading a disposable copy maps quarantined/expired states safely and reverses schema extensions cleanly. Never downgrade the live database.
 
 ## Company provenance
 

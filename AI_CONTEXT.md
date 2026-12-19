@@ -12,35 +12,35 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3 is synchronized on GitHub main at d6a381a with Antigravity read only handover verified. Phase 3.1 initial local audit and plan are complete; data edits, external scans and automation await approval.
+Phase 3.1B remediation, schema migration f3b19c4d2e10, extraction upgrades and governance gates are complete locally cleanly. Phase 3.1C external discovery and automation await approval.
 
 ## Implemented modules
 
-The local product supports company imports, employer and career review, bounded scans, feed and ATS adapters, duplicate checks, FTS5 search, saved jobs, manual publication, expiry monitoring, history, emergency stop and a founder dashboard.
+The local system supports company discovery and imports, employer and career review, safe scanner with HTML false job filtering, bounded qualifications, country classification, fail closed rights, quarantine and reject controls, FTS5 search, audit trails, emergency stop and quality filters.
 
 ## Pending modules
 
-Remaining work includes Phase 3.1 remediation and India first vacancy expansion, controlled scheduling, advanced search and content, security, identity, hosting, entitlements, payments, AI career tools, notifications and marketing.
+Remaining work includes Phase 3.1C India first website discovery and ATS onboarding, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
 
 ## Current task
 
-Completed post handover memory refresh, port 8765 runtime check, Phase 3.1 read only audit and 17 part plan. Zero DB writes, external scans, automation, commits or pushes ran. Wait for founder approval.
+Completed Phase 3.1B data remediation, migration f3b19c4d2e10, normalizer and verification hardening, and admin quality controls. Automation remains off. Awaiting Phase 3.1C approval.
 
 ## Last recorded checks
 
-Passed 62 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 39 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and checkpoint dry run.
+Passed 69 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 38 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and idempotent live remediation.
 
 ## Known issues
 
-Port 8765 runs an unrelated local app cleanly. Audit found 0 of 64 jobs publishable today: 3 quarantine candidates, 5 nav rejects, 56 needing employer and rights proof, plus normalizer country and qualification bugs. Admin lacks login isolation.
+Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 5 rejected, and 56 pending lacking employer and reuse rights evidence. Admin lacks login isolation.
 
 ## Next action
 
-Wait for explicit founder approval before DB remediation, normalizer bug fixes, external probes, scheduling or Git commits. Next approved step is testing remediation on a disposable SQLite copy and quarantining unsafe pilot records.
+Wait for explicit founder approval before external website discovery, ATS probes, bulk collection, scheduling or Phase 3.1C work. All unsafe pilot records remain quarantined.
 
 ## Git and changed files
 
-Git at export · main · base `d6a381a76fa7` · 0 staged · 15 modified · 2 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `017de55b58f3` · 0 staged · 40 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
@@ -52,18 +52,44 @@ Git at export · main · base `d6a381a76fa7` · 0 staged · 15 modified · 2 unt
 - `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
 - `TASKS.md`
+- `backend/app/admin.py`
+- `backend/app/ats/feeds.py`
+- `backend/app/ats/registry.py`
+- `backend/app/discovery/india_geo.py`
+- `backend/app/extraction/dedup.py`
+- `backend/app/extraction/normalizer.py`
+- `backend/app/extraction/summary.py`
+- `backend/app/models.py`
+- `backend/app/public.py`
+- `backend/app/review.py`
+- `backend/app/routers/control.py`
+- `backend/app/routers/scanner.py`
+- `backend/app/safety.py`
+- `backend/app/scanner/service.py`
+- `backend/app/schemas.py`
+- `docs/API.md`
 - `docs/CHECKPOINT_FILES.txt`
+- `docs/DATABASE.md`
 - `docs/DECISIONS.md`
-- `docs/DEPLOYMENT.md`
+- `docs/FEATURE_INVENTORY.md`
+- `docs/PHASE_3_1_AUDIT.md`
+- `docs/PHASE_3_1_PLAN.md`
+- `docs/PROGRESS.md`
 - `docs/PROJECT_HISTORY.md`
-- `docs/SOURCE_HEALTH.md`
 - `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
+- `frontend/src/app/jobs/[id]/page.tsx`
+- `frontend/src/components/admin/catalog.ts`
+- `frontend/src/components/admin/dashboard.tsx`
+- `frontend/src/components/admin/scanner-panel.tsx`
+- `frontend/src/lib/data.ts`
+- `tests/browser_smoke.py`
 
 ### Untracked
 
-- `docs/PHASE_3_1_AUDIT.md`
-- `docs/PHASE_3_1_PLAN.md`
+- `backend/app/remediation.py`
+- `backend/migrations/versions/f3b19c4d2e10_phase31b_remediation_quality.py`
+- `tests/test_phase31b.py`
 
 ## Start from the existing repository root
 

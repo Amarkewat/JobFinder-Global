@@ -217,7 +217,7 @@ def companies(
     sector: Literal["government", "private"] | None = None,
     company_status: Literal["discovered", "verified", "actively_hiring"] | None = None,
 ):
-    query = select(Company).order_by(Company.name)
+    query = select(Company).where(Company.company_status != "quarantined").order_by(Company.name)
     if q.strip():
         query = query.where(Company.name.icontains(q.strip(), autoescape=True))
     if country:
@@ -235,7 +235,10 @@ def companies(
 
 @router.get("/companies/{company_id}")
 def company_detail(company_id: RecordId, db: DB):
-    return require(db, Company, company_id)
+    company = require(db, Company, company_id)
+    if company.company_status == "quarantined":
+        raise HTTPException(404, "Company record is unavailable")
+    return company
 
 
 @router.get("/external-search-links")
