@@ -17,22 +17,24 @@
 
 Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketing or live scheduled collection.
 
-## Editor handover work
+## Editor handover & Phase 3.1 initial audit
 
 - [x] Inspect current implementation, runtime, source metadata, Git history and Antigravity App conventions.
-- [x] Finish the permanent documentation, workflow skills, local scripts, safe export and Git checkpoint dry run. No Phase 3.1 work is authorized.
-- [x] Audit the 111-path manifest, verify a separate SQLite backup and preserve all completed phases and handover tools in a local commit.
-- [ ] Before any future push, review historical author privacy, confirm the intended private repository and obtain separate approval. No upload or remote change is authorized by this checkpoint.
+- [x] Finish permanent documentation, workflow skills, local scripts, safe export and Phase 3 checkpoint (`d6a381a`).
+- [x] Create private GitHub repository (`https://github.com/Amarkewat/JobFinder-Global`), execute first push, and verify local/remote synchronization (`main...origin/main`, `0` ahead / `0` behind) plus Antigravity read-only handover.
+- [x] Investigate port `8765` runtime listener (`KEWAT AI VIDEO ANALYZER PRO`, PID `27969`) and confirm no conflict with JobFinder `127.0.0.1:8000` / `localhost:3000`.
+- [x] Execute local read-only Phase 3.1 data-rights & eligibility audit across all 64 canonical vacancies, Himalayas (`#37`), We Work Remotely (`#32`), and all 58 sources ([docs/PHASE_3_1_AUDIT.md](docs/PHASE_3_1_AUDIT.md)).
+- [x] Prepare 17-part Phase 3.1 implementation plan prioritizing India & the 10,053 companies ([docs/PHASE_3_1_PLAN.md](docs/PHASE_3_1_PLAN.md)).
 
 ## Approval queue
 
 <!-- ai:pending -->
-Remaining work includes source evidence and coverage, controlled scheduling, advanced search and content, production security, identity, hosting, entitlements, payments, AI career tools, notifications, marketing and employer services.
+Remaining work includes Phase 3.1 remediation and India first vacancy expansion, controlled scheduling, advanced search and content, security, identity, hosting, entitlements, payments, AI career tools, notifications and marketing.
 
 <!-- ai:next -->
-Wait for explicit Phase 3.1 approval. Then start with a local read-only review of both published pilot roles and both feed evidence records. Record official application destinations and independent reuse rights or mark each question unresolved.
+Wait for explicit founder approval before DB remediation, normalizer bug fixes, external probes, scheduling or Git commits. Next approved step is testing remediation on a disposable SQLite copy and quarantining unsafe pilot records.
 
-- [ ] **3.1 proposal, first deliverable** — Compare both published Himalayas roles to existing employer evidence and the Himalayas and We Work Remotely permission records. Record collection, storage, reuse, republication, commercial scope, expiry, source and application host separately. If evidence is absent, record the gap. Do not change status or contact websites during this first review.
-- [ ] After the founder approves the scope, prioritize the identity candidate and four failures above. Test permissions, withdrawal, deduplication, load, expiry and recovery on an isolated copy before proposing a bounded pilot.
-- [ ] Obtain separate permission for external requests, imports, scheduling and automatic release. Verify emergency stop and rollback before any activation.
+- [ ] **3.1 remediation batch (awaiting explicit approval)** — On a verified online backup and disposable `JOBFINDER_DB` copy first: unpublish `#3, #4` and quarantine `#1, #3, #4`; reject `#60–64` HTML nav-page records and quarantine `#53`; disable/demote `#32` WWR, `#37` Himalayas and duplicate `#56` `www.wellfound.com`; fix `extract_qualification` boundaries, `infer_country` (`Remote`/`Brazil`/`France`), and HTML non-job filtering in [`backend/app/extraction/normalizer.py`](backend/app/extraction/normalizer.py) and HTML scanner + regression tests.
+- [ ] **3.1 India-first discovery, verification & ATS rollout (awaiting explicit approval)** — Execute the [17-part Phase 3.1 plan](docs/PHASE_3_1_PLAN.md) prioritizing India (`10,048 IN`, `5,688` priority-metro companies, `2,688` missing Indian state fields, Perceptyne `#6087`, Torus `#131`, VuNet `#1640`) toward aspirational milestones (500 verified sites, 200 career pages, 20 authorized endpoints, 5,000 canonical vacancies, 1,000 publishable vacancies) on 4 HTTP / 1 browser worker caps.
+- [ ] Obtain separate explicit approval before external HTTP requests, live DB writes, scheduled automation runs, automatic publication (`auto_publish`), or any Git commit / GitHub push (`check-project.sh --checkpoint` prepared only).
 - [ ] Keep Phases 4–13 in [the roadmap](PROJECT_ROADMAP.md). The pending feature list and unallocated employer services are in [the inventory](docs/FEATURE_INVENTORY.md). These entries are proposals only.

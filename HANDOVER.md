@@ -1,6 +1,6 @@
 # JobFinder Global handover
 
-Open this working directory directly in Codex or Google Antigravity. The local checkpoint on main preserves Phase 1 and adds Phase 2, Phase 3 and the multi-AI memory system. Git excludes the local database, backups, dependencies, logs and private settings. Check `git status -sb -uall` after the six startup files. Never reset, clean, stash, stage or overwrite concurrent work. Use only one editor agent at a time.
+Open this working directory directly in Codex or Google Antigravity. Checkpoint `d6a381a` on `main` is synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` (`origin/main`), preserving Phase 1 (`cc60fea`) and adding Phases 2–3 and the multi-AI memory system. Antigravity read-only handover is verified. Git excludes the local database, backups, dependencies, logs and private settings. Check `git status -sb -uall` after the six startup files. Never reset, clean, stash, stage or overwrite concurrent work. Use only one editor agent at a time.
 
 Read AGENTS.md, PROJECT_MASTER.md, PROJECT_STATUS.md, HANDOVER.md, TASKS.md and KNOWN_ISSUES.md in order. Phase 3 is complete locally. Phase 3.1 and later phases await founder approval. Do not enable automation, publishing automation, billing or deployment. Keep data, .env, backups, logs and credentials local. Check the live database revision before restarting, since start.sh applies migrations.
 
@@ -20,7 +20,7 @@ curl -fsS http://localhost:3000/api/v1/admin/control
 .venv/bin/python scripts/check_site.py
 ```
 
-Use [the site](http://localhost:3000/), [companies](http://localhost:3000/companies), [the control center](http://localhost:3000/admin), [website review](http://localhost:3000/admin/website-review) and [API docs](http://127.0.0.1:8000/docs). Reuse the running services. The API needs a restart after Python edits. Use `./stop.sh` and `./start.sh` only for this checkout's managed processes.
+Use [the site](http://localhost:3000/), [companies](http://localhost:3000/companies), [the control center](http://localhost:3000/admin), [website review](http://localhost:3000/admin/website-review) and [API docs](http://127.0.0.1:8000/docs). Reuse the running services (`127.0.0.1:8000` backend and `localhost:3000` frontend). An unrelated workstation Uvicorn service (`KEWAT AI VIDEO ANALYZER PRO`, Python 3.13, PID `27969`) listens on `127.0.0.1:8765` with zero port conflict — leave it untouched. The API needs a restart after Python edits. Use `./stop.sh` and `./start.sh` only for this checkout's managed processes.
 
 ## Verification
 
@@ -36,26 +36,25 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-The local checkpoint covers Phases 1 through 3 and the multi-AI memory system. No remote push or further product implementation is approved. Wait for the founder.
+Completed post handover memory refresh, port 8765 runtime check, Phase 3.1 read only audit and 17 part plan. Zero DB writes, external scans, automation, commits or pushes ran. Wait for founder approval.
 
-### Local checkpoint · 19 December 2026
+### GitHub sync and Phase 3.1 audit · 19 December 2026
 
-The checkpoint is **Complete Phase 3 and permanent multi-AI project memory system** on `main`, directly after Phase 1 commit `cc60fea3a4fe`. The [manifest](docs/CHECKPOINT_FILES.txt) records the exact 111 paths reviewed against that parent. The generated Git counts below and in AI_CONTEXT.md describe the inputs before staging. Check the live status and resolve the checkpoint ID even if later commits exist.
+Checkpoint `d6a381a76fa79adc8f35065e14dbed8e7f809947` (**Complete Phase 3 and permanent multi-AI project memory system**) is verified and pushed to private `origin` (`https://github.com/Amarkewat/JobFinder-Global.git`, `main...origin/main`, `0` ahead / `0` behind). Check live Git status dynamically at any handover:
 
 ```bash
-git log -1 --format='%H %s' --fixed-strings --grep='Complete Phase 3 and permanent multi-AI project memory system' main
 git status -sb -uall
-git remote
+git remote -v
+git rev-list --left-right --count HEAD...origin/main
+git log -5 --oneline
 ```
 
-A separate SQLite backup from 15:50:56 UTC passed integrity, foreign key and full logical comparison checks. Keep it local under the ignored backup directory. No remote was configured or push authorized. Review the older commit's personal author metadata and machine-specific startup path before sharing any history. The new commit uses a project-only identity. The [work log](PROGRESS.md) records the checks and the earlier memory changes.
+Review historical Phase 1 (`cc60fea3a4fe`) personal author metadata if repository visibility ever changes. All follow-up post-handover documentation updates, the [Phase 3.1 read-only audit](docs/PHASE_3_1_AUDIT.md) (covering all 64 canonical vacancies, 58 sources, and port `8765`), and the [Phase 3.1 implementation plan](docs/PHASE_3_1_PLAN.md) remain uncommitted in the working tree awaiting review and explicit founder approval before staging/committing or executing any code/DB changes.
 
-Read [the guide](docs/AI_HANDOVER_GUIDE.md), [latest work log](PROGRESS.md) and [recorded checks](docs/TEST_REPORT.md). Compare actual Git changes with [the review list](docs/CHECKPOINT_FILES.txt), inspect the relevant implementation, review migration head and confirm there is no other writer. The memory scripts only refresh reviewed summaries and the marked snapshot. No new database migration or business code change was needed.
-
-**Exact next task, only after approval** — Audit the existing local evidence for both published Himalayas roles and the two pilot feeds, Himalayas and We Work Remotely. For each, document employer, official application destination, evidence for collection, storage, reuse, republication and commercial rights or unresolved gaps. The existing robots references are insufficient. Keep this first step read-only. External requests, edits to grants or release state, schedules and automatic publication need separate scope. See [TASKS.md](TASKS.md).
+**Exact next actions awaiting explicit approval** — (1) Approve a backup-protected remediation step on a disposable copy first: quarantine `#1, #3, #4` (unpublishing `#3, #4` due to unverified employer domains, aggregator `himalayas.app` apply links, and `/robots.txt`-only evidence), reject `#60–64` HTML nav-page false positives and remove/quarantine company `#53`, disable/pause `#32` WWR, `#37` Himalayas & duplicate `#56` `www.wellfound.com`, and fix [`backend/app/extraction/normalizer.py`](backend/app/extraction/normalizer.py) (`extract_qualification` boundaries & `infer_country` `"Remote"`/`Brazil`/`France` handling); (2) approve the India-first Phase 3.1 execution sequence toward the aspirational 500/200/20/5,000/1,000 milestones in [docs/PHASE_3_1_PLAN.md](docs/PHASE_3_1_PLAN.md) and review proposed Git checkpoint changes in [TASKS.md](TASKS.md).
 
 <!-- snapshot:start -->
-Git at export · main · base `cc60fea3a4fe` · 0 staged · 35 modified · 76 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `d6a381a76fa7` · 0 staged · 15 modified · 2 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 Local migration head `c0326b7d3aa1`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

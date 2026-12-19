@@ -72,6 +72,8 @@ docs/DECISIONS.md
 docs/DEPLOYMENT.md
 docs/DEVELOPMENT.md
 docs/FEATURE_INVENTORY.md
+docs/PHASE_3_1_AUDIT.md
+docs/PHASE_3_1_PLAN.md
 docs/PROGRESS.md
 docs/PROJECT_HISTORY.md
 docs/SECURITY.md

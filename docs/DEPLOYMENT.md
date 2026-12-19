@@ -2,7 +2,7 @@
 
 ## Current checkout
 
-The application is for one trusted Mac. No deployment job, cloud sync, active payment implementation or configured Git remote was found. Account-level billing and provider settings were not queried. The GitHub workflow named Phase 1 checks is a local source definition for tests on pushes, pull requests or manual dispatch. It does not publish a site. Keep both ports private. The local UI and workers are unavailable when the Mac is off.
+The runtime executes strictly on one trusted Mac (`127.0.0.1:8000` backend and `localhost:3000` frontend). Checkpoint `d6a381a76fa79adc8f35065e14dbed8e7f809947` is synchronized on `main` with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global.git` (`0` ahead / `0` behind). An unrelated local application (`KEWAT AI VIDEO ANALYZER PRO`, Python 3.13) binds `127.0.0.1:8765` with zero conflict. No cloud deployment job, Firebase provisioning, or live payment implementation exists in this checkout, and external account/billing states were not queried. The GitHub Actions workflow `.github/workflows/ci.yml` defines read-only local-dependency CI tests on pushes, pull requests, and manual dispatch; it does not deploy or publish any site. Keep `data/`, `.env`, backups, logs, and credentials excluded from Git and keep services restricted to loopback.
 
 ## Proposed topology after approval
 

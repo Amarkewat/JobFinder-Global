@@ -12,7 +12,7 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3 is implemented locally with a local Git checkpoint for the application and handover system. Phase 3.1 awaits founder approval. Scheduling and automatic publication are off.
+Phase 3 is synchronized on GitHub main at d6a381a with Antigravity read only handover verified. Phase 3.1 initial local audit and plan are complete; data edits, external scans and automation await approval.
 
 ## Implemented modules
 
@@ -20,144 +20,50 @@ The local product supports company imports, employer and career review, bounded 
 
 ## Pending modules
 
-Remaining work includes source evidence and coverage, controlled scheduling, advanced search and content, production security, identity, hosting, entitlements, payments, AI career tools, notifications, marketing and employer services.
+Remaining work includes Phase 3.1 remediation and India first vacancy expansion, controlled scheduling, advanced search and content, security, identity, hosting, entitlements, payments, AI career tools, notifications and marketing.
 
 ## Current task
 
-The local checkpoint covers Phases 1 through 3 and the multi-AI memory system. No remote push or further product implementation is approved. Wait for the founder.
+Completed post handover memory refresh, port 8765 runtime check, Phase 3.1 read only audit and 17 part plan. Zero DB writes, external scans, automation, commits or pushes ran. Wait for founder approval.
 
 ## Last recorded checks
 
-All 62 Python tests, ESLint, TypeScript, the production build, migration and integrity checks, isolated browser workflow and 39 live HTTP requests passed. Chrome covered 30 live routes each on desktop and mobile with no console warnings or errors.
+Passed 62 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 39 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and checkpoint dry run.
 
 ## Known issues
 
-The checkpoint and backup are local only. Review historical author metadata before sharing. Manual pilot releases need independent rights and application checks. Some source checks failed. The local admin has no account isolation.
+Port 8765 runs an unrelated local app cleanly. Audit found 0 of 64 jobs publishable today: 3 quarantine candidates, 5 nav rejects, 56 needing employer and rights proof, plus normalizer country and qualification bugs. Admin lacks login isolation.
 
 ## Next action
 
-Wait for explicit Phase 3.1 approval. Then start with a local read-only review of both published pilot roles and both feed evidence records. Record official application destinations and independent reuse rights or mark each question unresolved.
+Wait for explicit founder approval before DB remediation, normalizer bug fixes, external probes, scheduling or Git commits. Next approved step is testing remediation on a disposable SQLite copy and quarantining unsafe pilot records.
 
 ## Git and changed files
 
-Git at export · main · base `cc60fea3a4fe` · 0 staged · 35 modified · 76 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `d6a381a76fa7` · 0 staged · 15 modified · 2 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
-- `.gitignore`
-- `AGENTS.md`
-- `PROJECT_ROADMAP.md`
-- `README.md`
-- `admin-dashboard/README.md`
-- `automation/README.md`
-- `backend/app/admin.py`
-- `backend/app/database.py`
-- `backend/app/main.py`
-- `backend/app/models.py`
-- `backend/app/public.py`
-- `backend/app/safety.py`
-- `backend/app/schemas.py`
-- `backend/backup.py`
-- `backend/migrations/env.py`
-- `config/README.md`
-- `docs/API.md`
-- `docs/ARCHITECTURE.md`
-- `docs/DEVELOPMENT.md`
-- `docs/PROGRESS.md`
-- `docs/SECURITY.md`
-- `frontend/src/app/admin/[[...section]]/admin.css`
-- `frontend/src/app/companies/[id]/page.tsx`
-- `frontend/src/app/companies/page.tsx`
-- `frontend/src/app/globals.css`
-- `frontend/src/app/jobs/[id]/page.tsx`
-- `frontend/src/components/admin/catalog.ts`
-- `frontend/src/components/admin/dashboard.tsx`
-- `frontend/src/components/admin/editor.tsx`
-- `frontend/src/components/discovery.tsx`
-- `frontend/src/components/results.tsx`
-- `frontend/src/lib/data.ts`
-- `frontend/src/proxy.ts`
-- `local-engine/README.md`
-- `tests/browser_smoke.py`
-
-### Untracked
-
-- `.agents/rules/jobfinder.md`
-- `.agents/skills/jf-checkpoint/SKILL.md`
-- `.agents/skills/jf-context/SKILL.md`
-- `.agents/skills/jf-finish/SKILL.md`
-- `.agents/skills/jf-handover/SKILL.md`
-- `.agents/skills/jf-memory/SKILL.md`
-- `.agents/skills/jf-resume/SKILL.md`
-- `.agents/skills/jf-test/SKILL.md`
 - `AI_CONTEXT.md`
 - `CHANGELOG.md`
-- `CLAUDE.md`
-- `GEMINI.md`
 - `HANDOVER.md`
 - `KNOWN_ISSUES.md`
 - `PROGRESS.md`
-- `PROJECT_MASTER.md`
+- `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
 - `TASKS.md`
-- `backend/app/ats/__init__.py`
-- `backend/app/ats/adapters.py`
-- `backend/app/ats/feeds.py`
-- `backend/app/ats/registry.py`
-- `backend/app/automation/__init__.py`
-- `backend/app/automation/scheduler.py`
-- `backend/app/data/__init__.py`
-- `backend/app/data/candidate_sources.py`
-- `backend/app/discovery/__init__.py`
-- `backend/app/discovery/career_finder.py`
-- `backend/app/discovery/engine.py`
-- `backend/app/discovery/importer.py`
-- `backend/app/discovery/india_geo.py`
-- `backend/app/discovery/website_finder.py`
-- `backend/app/extraction/__init__.py`
-- `backend/app/extraction/dedup.py`
-- `backend/app/extraction/normalizer.py`
-- `backend/app/extraction/summary.py`
-- `backend/app/net.py`
-- `backend/app/review.py`
-- `backend/app/routers/__init__.py`
-- `backend/app/routers/automation.py`
-- `backend/app/routers/control.py`
-- `backend/app/routers/discovery.py`
-- `backend/app/routers/scanner.py`
-- `backend/app/scanner/__init__.py`
-- `backend/app/scanner/service.py`
-- `backend/migrations/versions/0b236a32d828_phase_two_discovery_scanner_and_.py`
-- `backend/migrations/versions/c0326b7d3aa1_phase3_review_search.py`
-- `docs/AI_HANDOVER_GUIDE.md`
-- `docs/AUTOMATION.md`
-- `docs/BUSINESS_MODEL.md`
 - `docs/CHECKPOINT_FILES.txt`
-- `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/DEPLOYMENT.md`
-- `docs/FEATURE_INVENTORY.md`
 - `docs/PROJECT_HISTORY.md`
 - `docs/SOURCE_HEALTH.md`
 - `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
-- `frontend/src/components/admin/automation-panel.tsx`
-- `frontend/src/components/admin/companies-panel.tsx`
-- `frontend/src/components/admin/control-center.tsx`
-- `frontend/src/components/admin/duplicates-panel.tsx`
-- `frontend/src/components/admin/scanner-panel.tsx`
-- `frontend/src/components/admin/sources-controls.tsx`
-- `scripts/benchmark_search.py`
-- `scripts/check-project.sh`
-- `scripts/export-ai-context.sh`
-- `scripts/india_directory.py`
-- `scripts/project-status.sh`
-- `scripts/project_memory.py`
-- `scripts/source_health.py`
-- `scripts/update-handover.sh`
-- `tests/test_phase2.py`
-- `tests/test_phase3.py`
-- `tests/test_project_memory.py`
+
+### Untracked
+
+- `docs/PHASE_3_1_AUDIT.md`
+- `docs/PHASE_3_1_PLAN.md`
 
 ## Start from the existing repository root
 

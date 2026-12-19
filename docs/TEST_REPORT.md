@@ -27,7 +27,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-All 62 Python tests, ESLint, TypeScript, the production build, migration and integrity checks, isolated browser workflow and 39 live HTTP requests passed. Chrome covered 30 live routes each on desktop and mobile with no console warnings or errors.
+Passed 62 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check, isolated desktop and mobile Chrome smoke workflow, 39 live loopback 200 responses, SQLite quick and foreign key checks, 64 FTS rows and checkpoint dry run.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 
@@ -48,3 +48,16 @@ The additional live sweep used the existing public pages, one job and one compan
 - Compared the manifest with Git's 35 modifications and 76 untracked paths. Inspected all 163 proposed tree files and 87 Phase 1 files, including 198 distinct path and content combinations. The local review covered file types, ignore rules, private paths, contact patterns, authentication strings, provider key formats, credential-bearing URLs, long opaque strings and high-entropy values. Checked findings against fixtures, public references, dependency metadata and timestamps. No live credentials were identified. Pattern scans cannot prove absence of all sensitive information. The earlier personal Git identity and workstation-specific path require review before any upload.
 - The new SQLite online backup matched the complete logical dump of the source, the schema head and all 25 table counts. Both copies passed integrity and foreign key checks. The backup is owner readable and writable only and excluded from the checkpoint.
 - Copied the proposed files to a temporary directory, reused installed dependencies, initialized a disposable database and ran migration checks, `./scripts/test.sh` and the isolated Chrome workflow. All 62 Python tests, lint, type checks, production build and desktop and mobile workflow passed. A separate read-only `scripts/check_site.py` run returned 39 HTTP 200 responses. The earlier 30-route live sweeps were not repeated for this checkpoint.
+
+## Post-handover & Phase 3.1 initial audit checks · 19 December 2026
+
+Verified dynamically in strict read-only SQLite mode and against the running loopback services (`127.0.0.1:8000`, `localhost:3000`) after refreshing project memory and writing [docs/PHASE_3_1_AUDIT.md](PHASE_3_1_AUDIT.md) and [docs/PHASE_3_1_PLAN.md](PHASE_3_1_PLAN.md). No database mutations, external probes, scheduled runs, commits, or pushes occurred. Note: the standalone 30-route live Chrome visual sweep and FTS benchmark were not re-run (unchanged codebase from `d6a381a`).
+
+| Check | Command | Observed result |
+|---|---|---|
+| Git remote & sync | `git rev-list --left-right --count HEAD...origin/main` | `0 0` at `d6a381a76fa79adc8f35065e14dbed8e7f809947` on `https://github.com/Amarkewat/JobFinder-Global.git`. |
+| Migration drift | `./scripts/migrate.sh check` | Passed (`No new upgrade operations detected.`, DB at `c0326b7d3aa1`). |
+| Python, Lint, Types & Build | `./scripts/test.sh` | Passed in 17s: `62 passed in 5.12s`, `eslint . --max-warnings 0`, `next typegen && tsc --noEmit`, `next build --webpack`. |
+| Isolated browser workflow | `.venv/bin/python tests/browser_smoke.py` | Passed in 31s (`Browser workflow passed on desktop and mobile.` on disposable SQLite copy). |
+| Live loopback HTTP checks | `.venv/bin/python scripts/check_site.py` | All `39` HTTP requests to `127.0.0.1:8000` and `localhost:3000` returned `200`. |
+| Project memory, SQLite integrity & Git dry run | `./scripts/check-project.sh` and `./scripts/check-project.sh --checkpoint` | Passed: 28 docs, 144 inventory entries, 7 skills, SQLite `quick_check` / `foreign_key_check` / `job_fts=64`, and temporary-index dry run across reviewed paths in `docs/CHECKPOINT_FILES.txt`. |
