@@ -1,0 +1,16 @@
+# Engineering decisions
+
+These decisions summarize the current implementation and the founder's constraints. The [roadmap](../PROJECT_ROADMAP.md) distinguishes the proposed releases.
+
+| Decision | Why | Consequence |
+|---|---|---|
+| One Next.js installation and one loopback API | An 8 GB Mac needs bounded local processes. | Admin shares the web server. Avoid parallel builds, additional workers or public port forwarding. |
+| SQLite WAL, SQLAlchemy, Alembic and FTS5 | Local review and searchable records need little operating overhead. | Use reviewed upgrades, verified backups and disposable migration tests. Keep eligibility in SQL even for indexed queries. |
+| Separate identity, rights, freshness and publication | A legitimate employer can appear on a board without a reuse license. | Require evidence for each decision. Review ambiguous applications manually. Keep historic approvals visible to the operator. |
+| Guarded network access and opt-in dispatch | A working endpoint can still be restricted or unsafe. | Respect blocks, robots, pinned DNS, limits and per-source evidence. Emergency stop and recovery are tested in isolation. |
+| Store the project memory in this checkout | Chat limits and editor changes can interrupt a task before a Git commit. | One writer maintains six state documents incrementally. Keep the specification, live observations and approvals distinct. Preserve untracked work. |
+| Export explicit summaries and reviewed paths only | Diffs, runtime records, arbitrary filenames and logs may contain private material. | Inspect summaries locally. A private temporary index supports a dry run with no staging in the real checkout. |
+| Use project rules and skills in Antigravity 2.42.0 | The installed App supports workspace skills and marks older workflow files as deprecated. | Keep shared [instructions](../AGENTS.md) and [handover](../HANDOVER.md) usable outside this App. |
+| Defer the public data projection | Desktop availability cannot support an always-on public website. | [Incremental synchronization](DEPLOYMENT.md) is a proposal. No cloud activation or billing is implied. |
+
+When a decision changes, record the date, reason, affected files, migration impact, risks, approval and verification. Preserve the earlier decision in [history](PROJECT_HISTORY.md).

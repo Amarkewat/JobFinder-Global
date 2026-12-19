@@ -201,6 +201,8 @@ export function Cards({ jobs }: { jobs: Job[] }) {
             <span className="tag">{title(j.work_mode)}</span>
             <span className="tag">{j.employment_type}</span>
             {j.is_fresher && <span className="tag">Fresher</span>}
+            {j.experience_text && <span className="tag">{j.experience_text}</span>}
+            {j.salary_text && <span className="tag">{j.salary_text}</span>}
           </div>
           <Link href={"/jobs/" + j.id} className="action mt-auto">
             View details <ArrowRight size={16} />

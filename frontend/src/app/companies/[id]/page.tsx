@@ -14,6 +14,7 @@ import {
   type Page,
   type Params,
 } from "@/lib/data";
+
 export const metadata = { title: "Company details" };
 export default async function CompanyPage({
   params,
@@ -40,14 +41,25 @@ export default async function CompanyPage({
         ← Company directory
       </Link>
       <article className="panel detail my-7">
-        <h1>{c.name}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1>{c.name}</h1>
+          <div className="flex flex-wrap gap-2">
+            {c.company_status && <span className="tag">{title(c.company_status)}</span>}
+            {c.website_status && c.website_status !== "unknown" && (
+              <span className="tag">Website: {title(c.website_status)}</span>
+            )}
+          </div>
+        </div>
         <p>
-          {title(c.sector)} · {countryName(c.country)}
+          {title(c.sector)} · {[c.city, c.district, c.state, countryName(c.country)].filter(Boolean).join(", ")}
+          {c.industry && c.industry !== "other" ? ` · ${title(c.industry)}` : ""}
         </p>
-        <p className="my-5 whitespace-pre-wrap">{c.description}</p>
-        <a className="action" href={c.website} rel="noopener noreferrer" target="_blank">
-          Visit website <ArrowUpRight size={17} />
-        </a>
+        {c.description && <p className="my-5 whitespace-pre-wrap">{c.description}</p>}
+        {c.website && (
+          <a className="action mt-3" href={c.website} rel="noopener noreferrer" target="_blank">
+            Visit website ({c.official_domain || c.website}) <ArrowUpRight size={17} />
+          </a>
+        )}
       </article>
       <h2 className="mb-5">Open roles</h2>
       {!data ? (

@@ -127,6 +127,9 @@ def exercise(page, web, api):
     page.emulate_media(color_scheme="light")
     page.reload(wait_until="networkidle")
     expect(root).to_have_css("color-scheme", "dark")
+    go("/admin")
+    expect(page.get_by_role("heading", name="Founder control center")).to_be_visible()
+    go("/admin/website-review")
     go("/admin/health")
     expect(page.locator("main .record")).to_contain_text("connected")
     add("companies", "Add company", dict(name="Browser fixture", website="https://browser.example"))
@@ -138,6 +141,8 @@ def exercise(page, web, api):
     add("jobs", "Add job", dict(company_id="1", source_id="1", title="Isolated vacancy", location="Delhi",
                                 apply_url="https://browser.example/apply", description="Browser test only", work_mode="remote"))
     go("/admin/verification")
+    click("Check evidence")
+    expect(page.get_by_text("Unconfirmed employer or application", exact=True)).to_be_visible()
     click("Verify")
     expect(page.get_by_text("Changes saved.")).to_be_visible()
     click("Verified")
@@ -165,6 +170,8 @@ def exercise(page, web, api):
     page.set_viewport_size({"width": 390, "height": 844})
     go("/remote-jobs")
     expect(page.get_by_text("Isolated vacancy")).to_be_visible()
+    go("/admin")
+    expect(page.get_by_text("Automatic publishing", exact=True)).to_be_visible()
     go("/admin/settings")
     click("Edit settings")
     page.locator('[name="page_size"]').fill("8")
@@ -177,6 +184,18 @@ def exercise(page, web, api):
     expect(page.get_by_text("Your message was saved in the local admin inbox.")).to_be_visible()
     go("/admin/messages")
     expect(page.get_by_text("fixture@browser.example", exact=False).first).to_be_visible()
+
+    # Verify Phase 2 admin sections & public filters render cleanly on desktop and mobile
+    go("/admin/duplicates")
+    go("/admin/automation")
+    expect(page.get_by_text("Scheduler: Disabled", exact=False)).to_be_visible()
+    go("/admin/sources")
+    click("Import 55 Candidates")
+    expect(page.get_by_text("55 imported", exact=False).first).to_be_visible()
+    go("/jobs")
+    expect(page.get_by_label("Minimum salary")).to_be_visible()
+    expect(page.get_by_label("Posted since")).to_be_visible()
+    expect(page.get_by_text("Also search external job platforms")).to_be_visible()
     assert not errors, errors
     print("Browser workflow passed on desktop and mobile.")
 

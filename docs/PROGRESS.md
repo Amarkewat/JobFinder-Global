@@ -143,3 +143,23 @@ stop.sh
 tests/browser_smoke.py
 tests/test_api.py
 ```
+
+## 8 · Phase 2 · Company discovery, multi-source scanner and local automation (19 December 2026)
+
+| Area | Implemented and verified |
+| --- | --- |
+| Schema & migrations | Added Alembic revision `0b236a32d828` extending `companies`, `sources`, `permissions`, `career_sites`, `jobs`, `scans`, `settings` and creating `company_import_jobs`, `company_discovery_runs`, `scan_jobs`, `scan_extracted_jobs`, `job_source_references`, `scheduled_tasks` and `task_executions`. Roundtrip (`downgrade base` → `upgrade head` → `alembic check`) passed with zero drift. |
+| SSRF & permissions | Implemented `PinnedNetworkBackend` DNS-pinned HTTPX transport (`trust_env=False`, `follow_redirects=False`, per-hop redirect SSRF validation, byte/timeout caps, `robots.txt` evaluator, per-host RPM rate limiter, fail-closed anti-bot/CAPTCHA detector) and granular permission predicates (`collection`, `storage`, `reuse`, `republication`, `commercial_reuse`, `robots_status`, `rate_limit_rpm`). |
+| Company discovery & bulk import | Implemented 36 Indian states/UTs & 11 industry normalizers, constant-memory streaming CSV/XLSX/JSON upload, column mapping, preview, chunked pause/resume/cancel, error reports, streaming CSV/XLSX/JSON export, Official Website Finder, Career Page Discovery and incremental dataset/employer/directory discovery. |
+| ATS, 55-source registry & scanner | Added all 55 candidate URLs (disabled by default, restricted platforms mapped to external search links), modular adapters (Greenhouse, Lever, Ashby, SmartRecruiters, Workday where permitted, JSON-LD `JobPosting`, RSS/Atom, public APIs, HTML + permission-gated Playwright max 1 worker), 20-field normalizer, multi-signal deduplication (`JobSourceReference`), rule-based standardized summary generator and Smart Website Scanner with manual preview approval. |
+| Local scheduler & UI | Added persistent scheduled tasks (disabled by default, 4 HTTP / 1 browser worker cap, exponential backoff retries, crash recovery, execution logs, RSS memory monitor, emergency stop), expanded `/admin` workspace (`companies`, `sources`, `career-sites`, `scans`, `duplicates`, `automation`, `overview`), and connected approved listings + search filters (`state`, `company`, `experience`, `work_mode`, `sector`, `recent_days`, external search links) to `/jobs` and `/companies`. |
+| Pilot results (live workspace DB) | Registered all 55 candidates (`53` disabled/restricted, `2` permitted pilot sources: Himalayas API & We Work Remotely RSS, plus 1 local operator entry). Discovered `51` real companies (`49` discovered, `2` actively hiring), extracted `60` unique (`120` across repeat scans with 0 duplicate `jobs` created), staged `58` drafts: `55` pending, `1` verified, `2` manually published to the public directory. |
+| Verification after final edits | `alembic check` clean; `25 passed` in `pytest -q` (17 Phase 1 + 8 Phase 2 suites); ESLint (`--max-warnings 0`), TypeScript `noEmit` and Next.js production build passed; `tests/browser_smoke.py` passed desktop & mobile; all `33` HTTP checks in `scripts/check_site.py` returned `200`; SQLite online backup verified. |
+
+## Phase 3 · 19 December 2026
+
+The [current work log](../PROGRESS.md), [snapshot](../PROJECT_STATUS.md), [handover](../HANDOVER.md) and [test report](TEST_REPORT.md) record the implementation. The live revision is c0326b7d3aa1. Imported 10,000 GLEIF entities, verified two domains, found two employer career pages, assessed 61 pending jobs and left automation and automatic release off. No cloud services or credentials were added.
+
+## Later releases
+
+This log preserves Phase 1 observations. The Phase 2 and Phase 3 record is in [project history](PROJECT_HISTORY.md) and the [current work log](../PROGRESS.md). Consult [current status](../PROJECT_STATUS.md) before using old counts or approval boundaries.

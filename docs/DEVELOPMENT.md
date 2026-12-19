@@ -5,11 +5,11 @@
 Use macOS ARM64 with Python 3.12, Node.js 22 and npm. The source uses no paid services. The checked workspace already contains a Python virtual environment, installed Node packages and a migrated database. On a fresh clone, run the following at the repository root.
 
 ```bash
-cd /Users/amar/Downloads/JobFinder
+cd "$HOME/Downloads/JobFinder"
 ./scripts/setup.sh
 ```
 
-Setup creates .venv if missing, installs the pinned Python packages, performs a clean npm install from the lockfile and upgrades the schema. Stop dev servers before reinstalling dependencies. The existing Python pins include optional future tooling, but the API does not import browser automation, analysis packages or a scheduler at startup.
+Setup creates .venv if missing, installs the pinned Python packages, performs a clean npm install from the lockfile and upgrades the schema. Stop dev servers before reinstalling dependencies. The existing Python pins include optional future tooling, but the API starts a scheduler loop with dispatch disabled by default. Playwright rendering is loaded on demand.
 
 Use the default configuration or copy .env.example to an untracked .env when no local override file exists. The backend reads JOBFINDER_DB from that file or the environment. The launcher reads JOBFINDER_API. Default URLs are in the [README](../README.md). The browser origin policy covers localhost and 127.0.0.1 on ports 3000 and 8000. Rebuild the frontend after a deployment API URL change.
 
@@ -60,3 +60,9 @@ The GitHub workflow in .github/workflows/ci.yml installs dependencies, checks mi
 - For a 409, inspect the error message, unique URLs, references, queue state, publication switch and grant validity. A 422 includes field details.
 - Jobs disappear at the end of their deadline in UTC. Updated jobs need verification again. Restoring source eligibility may reveal previously published roles.
 - If a port is busy, inspect it before starting anything else. Do not terminate unrecognized processes.
+
+## Switching tools
+
+Use [the startup sequence](../AGENTS.md) before edits and the [handover checklist](AI_HANDOVER_GUIDE.md) after meaningful changes. Preserve local data and in-progress work. Use `./scripts/project-status.sh` for read-only Git and database inspection and `./scripts/check-project.sh` for memory and integrity checks. With the existing managed services running, `./scripts/check-project.sh --full` adds migration drift, the main suite, isolated browser testing and live loopback HTTP checks. Run only one build at a time.
+
+Treat official sources, directories, APIs and third-party boards as separate permission scopes. Check actual rights and explicit operator approval before requests, storage or publication. The handover commands never require new source probes.

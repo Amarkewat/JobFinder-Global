@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base, now
@@ -14,45 +14,129 @@ class Record(Base):
 
 class Company(Record):
     __tablename__ = "companies"
-    __table_args__ = (CheckConstraint("sector IN ('government','private')"),)
+    __table_args__ = (
+        CheckConstraint("sector IN ('government','private')"),
+        CheckConstraint(
+            "industry IN ('it_software','startups','banking_finance','bpo_support',"
+            "'manufacturing','healthcare','retail','engineering','government','mnc','other')"
+        ),
+        CheckConstraint("company_status IN ('discovered','verified','actively_hiring')"),
+        CheckConstraint("website_status IN ('unknown','candidate','verified','unreachable','invalid')"),
+        CheckConstraint("verification_confidence >= 0.0 AND verification_confidence <= 1.0"),
+    )
     name: Mapped[str] = mapped_column(String(160, collation="NOCASE"), unique=True)
     sector: Mapped[str] = mapped_column(index=True)
     country: Mapped[str] = mapped_column(String(2), index=True)
-    website: Mapped[str] = mapped_column(unique=True)
-    description: Mapped[str] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(String(2048), unique=True, nullable=True, default=None)
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    state: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
+    district: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
+    city: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
+    industry: Mapped[str] = mapped_column(
+        String(64), index=True, default="other", server_default=text("'other'")
+    )
+    is_mnc: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    company_status: Mapped[str] = mapped_column(
+        String(32), index=True, default="discovered", server_default=text("'discovered'")
+    )
+    official_domain: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
+    website_status: Mapped[str] = mapped_column(
+        String(32), index=True, default="unknown", server_default=text("'unknown'")
+    )
+    verification_evidence: Mapped[str | None] = mapped_column(Text, default=None)
+    verification_confidence: Mapped[float] = mapped_column(default=0.0, server_default=text("0.0"))
+    last_verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    discovery_source: Mapped[str | None] = mapped_column(String(120), default=None)
+    discovery_metadata: Mapped[str | None] = mapped_column(Text, default=None)
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
     jobs: Mapped[list["Job"]] = relationship(back_populates="company", passive_deletes="all")
     careers: Mapped[list["CareerSite"]] = relationship(back_populates="company", passive_deletes="all")
 
 
 class Source(Record):
     __tablename__ = "sources"
-    __table_args__ = (CheckConstraint("kind IN ('official','third_party','ats','rss','api')"),)
+    __table_args__ = (
+        CheckConstraint("kind IN ('official','third_party','ats','rss','api')"),
+        CheckConstraint("status IN ('candidate','validated','approved','restricted','blocked')"),
+        CheckConstraint(
+            "permitted_method IN ('manual_only','external_search_link','rss','api',"
+            "'ats_api','html_permitted','playwright_permitted')"
+        ),
+        CheckConstraint("availability_status IN ('unchecked','reachable','unreachable','restricted','error')"),
+        CheckConstraint("priority BETWEEN 1 AND 100"),
+        CheckConstraint("scan_frequency_minutes >= 5"),
+    )
     name: Mapped[str] = mapped_column(String(160, collation="NOCASE"), unique=True)
     kind: Mapped[str] = mapped_column(index=True)
     url: Mapped[str] = mapped_column(unique=True)
     host: Mapped[str] = mapped_column(index=True)
     enabled: Mapped[bool]
+    category_group: Mapped[str | None] = mapped_column(String(32), index=True, default=None)
+    country: Mapped[str | None] = mapped_column(String(2), index=True, default=None)
+    status: Mapped[str] = mapped_column(
+        String(32), index=True, default="candidate", server_default=text("'candidate'")
+    )
+    permitted_method: Mapped[str] = mapped_column(
+        String(32), default="manual_only", server_default=text("'manual_only'")
+    )
+    external_search_template: Mapped[str | None] = mapped_column(String(512), default=None)
+    priority: Mapped[int] = mapped_column(default=50, server_default=text("50"))
+    scan_frequency_minutes: Mapped[int] = mapped_column(default=1440, server_default=text("1440"))
+    last_validated_at: Mapped[datetime | None] = mapped_column(default=None)
+    last_scanned_at: Mapped[datetime | None] = mapped_column(default=None)
+    availability_status: Mapped[str] = mapped_column(
+        String(32), default="unchecked", server_default=text("'unchecked'")
+    )
+    validation_notes: Mapped[str | None] = mapped_column(Text, default=None)
     permission: Mapped["Permission | None"] = relationship(back_populates="source", passive_deletes="all")
 
 
 class Permission(Record):
     __tablename__ = "permissions"
+    __table_args__ = (
+        CheckConstraint("robots_status IN ('unchecked','allowed','disallowed','partial','unreachable')"),
+        CheckConstraint("rate_limit_rpm BETWEEN 1 AND 120"),
+    )
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), unique=True)
     collection_allowed: Mapped[bool]
     reuse_allowed: Mapped[bool]
     evidence_url: Mapped[str]
     notes: Mapped[str]
     expires_on: Mapped[date | None]
+    storage_allowed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    commercial_reuse_allowed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    republication_allowed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    api_available: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    rss_available: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    robots_status: Mapped[str] = mapped_column(
+        String(32), default="unchecked", server_default=text("'unchecked'")
+    )
+    terms_summary: Mapped[str | None] = mapped_column(Text, default=None)
+    rate_limit_rpm: Mapped[int] = mapped_column(default=10, server_default=text("10"))
+    playwright_allowed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     source: Mapped[Source] = relationship(back_populates="permission")
 
 
 class CareerSite(Record):
     __tablename__ = "career_sites"
+    __table_args__ = (
+        CheckConstraint("page_type IN ('career_page','ats_board','rss_feed','sitemap','api_endpoint')"),
+    )
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), index=True)
     url: Mapped[str] = mapped_column(unique=True)
     host: Mapped[str] = mapped_column(index=True)
     enabled: Mapped[bool]
+    page_type: Mapped[str] = mapped_column(
+        String(32), default="career_page", server_default=text("'career_page'")
+    )
+    ats_provider: Mapped[str | None] = mapped_column(String(32), default=None)
+    discovery_method: Mapped[str | None] = mapped_column(
+        String(64), default="manual", server_default=text("'manual'")
+    )
+    http_status: Mapped[int | None] = mapped_column(default=None)
+    last_verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
     company: Mapped[Company] = relationship(back_populates="careers")
 
 
@@ -65,8 +149,11 @@ class Block(Record):
 class Job(Record):
     __tablename__ = "jobs"
     __table_args__ = (
-        CheckConstraint("state IN ('pending','verified','queued','published','rejected','archived')"),
+        CheckConstraint("state IN ('pending','verified','queued','published','rejected','archived','expired')"),
         CheckConstraint("work_mode IN ('onsite','hybrid','remote')"),
+        Index("ix_jobs_review", "state", "last_checked_at", "id"),
+        Index("ix_jobs_pay", "salary_currency", "salary_min", "salary_max"),
+        Index("ix_jobs_req", "company_id", "requisition_id"),
         Index("ix_jobs_feed", "state", "published_at"),
         Index("ix_jobs_country_mode", "country", "work_mode"),
     )
@@ -85,8 +172,32 @@ class Job(Record):
     state: Mapped[str] = mapped_column(default="pending")
     verified_at: Mapped[datetime | None]
     published_at: Mapped[datetime | None]
+    requisition_id: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
+    location_state: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
+    location_city: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
+    salary_min: Mapped[float | None] = mapped_column(default=None)
+    salary_max: Mapped[float | None] = mapped_column(default=None)
+    salary_currency: Mapped[str | None] = mapped_column(String(10), default=None)
+    salary_text: Mapped[str | None] = mapped_column(String(160), default=None)
+    qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    experience_text: Mapped[str | None] = mapped_column(String(160), default=None)
+    experience_min_years: Mapped[int | None] = mapped_column(index=True, default=None)
+    experience_max_years: Mapped[int | None] = mapped_column(default=None)
+    skills: Mapped[str | None] = mapped_column(Text, default=None)
+    graduation_batch: Mapped[str | None] = mapped_column(String(80), default=None)
+    vacancy_count: Mapped[int | None] = mapped_column(default=None)
+    posted_at: Mapped[datetime | None] = mapped_column(index=True, default=None)
+    source_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    canonical_apply_url: Mapped[str | None] = mapped_column(String(2048), index=True, default=None)
+    dedup_fingerprint: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
+    content_hash: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
+    generated_summary: Mapped[str | None] = mapped_column(Text, default=None)
+    last_checked_at: Mapped[datetime | None] = mapped_column(default=None)
     company: Mapped[Company] = relationship(back_populates="jobs")
     source: Mapped[Source] = relationship()
+    source_references: Mapped[list["JobSourceReference"]] = relationship(
+        back_populates="job", passive_deletes="all"
+    )
 
 
 class QueueItem(Record):
@@ -95,25 +206,251 @@ class QueueItem(Record):
     job: Mapped[Job] = relationship()
 
 
+class ScanJob(Record):
+    __tablename__ = "scan_jobs"
+    __table_args__ = (
+        CheckConstraint("mode IN ('single','multi','bulk','source')"),
+        CheckConstraint("status IN ('queued','running','paused','completed','cancelled','failed')"),
+        CheckConstraint("total_urls >= 0"),
+        CheckConstraint("processed_urls >= 0"),
+    )
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True, default=None)
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"), index=True, default=None)
+    mode: Mapped[str] = mapped_column(String(16), default="single")
+    target_urls_json: Mapped[str] = mapped_column(Text, default="[]")
+    status: Mapped[str] = mapped_column(String(24), index=True, default="queued")
+    total_urls: Mapped[int] = mapped_column(default=0)
+    processed_urls: Mapped[int] = mapped_column(default=0)
+    career_pages_found: Mapped[int] = mapped_column(default=0)
+    jobs_extracted: Mapped[int] = mapped_column(default=0)
+    jobs_duplicates: Mapped[int] = mapped_column(default=0)
+    jobs_saved: Mapped[int] = mapped_column(default=0)
+    error_count: Mapped[int] = mapped_column(default=0)
+    cursor_index: Mapped[int] = mapped_column(default=0)
+    operator_confirmed_permission: Mapped[bool] = mapped_column(default=False)
+    use_playwright: Mapped[bool] = mapped_column(default=False)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
+
+
+class ScanExtractedJob(Record):
+    __tablename__ = "scan_extracted_jobs"
+    __table_args__ = (
+        CheckConstraint("review_status IN ('preview','approved','saved','rejected','duplicate')"),
+        CheckConstraint("work_mode IN ('onsite','hybrid','remote')"),
+    )
+    scan_job_id: Mapped[int] = mapped_column(ForeignKey("scan_jobs.id", ondelete="CASCADE"), index=True)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True, default=None)
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"), index=True, default=None)
+    source_url: Mapped[str] = mapped_column(String(2048))
+    page_type: Mapped[str] = mapped_column(String(32), default="html")
+    ats_provider: Mapped[str | None] = mapped_column(String(32), default=None)
+    company_name: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(180))
+    requisition_id: Mapped[str | None] = mapped_column(String(120), default=None)
+    location: Mapped[str] = mapped_column(String(255), default="Remote")
+    location_city: Mapped[str | None] = mapped_column(String(120), default=None)
+    location_state: Mapped[str | None] = mapped_column(String(120), default=None)
+    country: Mapped[str] = mapped_column(String(2), default="IN")
+    work_mode: Mapped[str] = mapped_column(String(16), default="onsite")
+    employment_type: Mapped[str] = mapped_column(String(32), default="Full-time")
+    is_fresher: Mapped[bool] = mapped_column(default=False)
+    salary_min: Mapped[float | None] = mapped_column(default=None)
+    salary_max: Mapped[float | None] = mapped_column(default=None)
+    salary_currency: Mapped[str | None] = mapped_column(String(10), default=None)
+    salary_text: Mapped[str | None] = mapped_column(String(160), default=None)
+    qualification: Mapped[str | None] = mapped_column(String(255), default=None)
+    experience_text: Mapped[str | None] = mapped_column(String(160), default=None)
+    experience_min_years: Mapped[int | None] = mapped_column(default=None)
+    experience_max_years: Mapped[int | None] = mapped_column(default=None)
+    skills_json: Mapped[str | None] = mapped_column(Text, default=None)
+    graduation_batch: Mapped[str | None] = mapped_column(String(80), default=None)
+    vacancy_count: Mapped[int | None] = mapped_column(default=None)
+    description: Mapped[str] = mapped_column(Text, default="")
+    generated_summary: Mapped[str | None] = mapped_column(Text, default=None)
+    apply_url: Mapped[str] = mapped_column(String(2048))
+    canonical_apply_url: Mapped[str] = mapped_column(String(2048), index=True)
+    posted_at: Mapped[datetime | None] = mapped_column(default=None)
+    deadline: Mapped[date | None] = mapped_column(default=None)
+    dedup_fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    duplicate_of_job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), default=None)
+    review_status: Mapped[str] = mapped_column(String(24), index=True, default="preview")
+    saved_job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), default=None)
+    raw_json: Mapped[str | None] = mapped_column(Text, default=None)
+
+
+class JobSourceReference(Record):
+    __tablename__ = "job_source_references"
+    __table_args__ = (
+        UniqueConstraint("job_id", "source_id", "source_url", name="uq_job_source_url"),
+    )
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), index=True)
+    source_url: Mapped[str] = mapped_column(String(2048))
+    requisition_id: Mapped[str | None] = mapped_column(String(120), default=None)
+    raw_title: Mapped[str] = mapped_column(String(180))
+    raw_location: Mapped[str | None] = mapped_column(String(255), default=None)
+    raw_apply_url: Mapped[str] = mapped_column(String(2048))
+    raw_payload_hash: Mapped[str] = mapped_column(String(64))
+    extraction_method: Mapped[str] = mapped_column(String(32), default="manual")
+    last_seen_at: Mapped[datetime] = mapped_column(default=now)
+    job: Mapped[Job] = relationship(back_populates="source_references")
+    source: Mapped[Source] = relationship()
+
+
 class Scan(Record):
     __tablename__ = "scans"
-    __table_args__ = (CheckConstraint("result IN ('success','failed','skipped')"),
-                      CheckConstraint("found >= 0"), Index("ix_scans_recent", "source_id", "created_at"))
+    __table_args__ = (
+        CheckConstraint("result IN ('success','failed','skipped')"),
+        CheckConstraint("found >= 0"),
+        Index("ix_scans_recent", "source_id", "created_at"),
+    )
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
     result: Mapped[str]
     found: Mapped[int]
     notes: Mapped[str]
+    scan_job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("scan_jobs.id", ondelete="SET NULL"), index=True, default=None
+    )
+    extracted_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    duplicates_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    saved_count: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    error_message: Mapped[str | None] = mapped_column(Text, default=None)
+
+
+class CompanyImportJob(Record):
+    __tablename__ = "company_import_jobs"
+    __table_args__ = (
+        CheckConstraint("file_format IN ('csv','xlsx','json')"),
+        CheckConstraint("status IN ('uploaded','mapped','running','paused','completed','cancelled','failed')"),
+        CheckConstraint("total_rows >= 0"),
+        CheckConstraint("processed_rows >= 0"),
+    )
+    filename: Mapped[str] = mapped_column(String(255))
+    file_format: Mapped[str] = mapped_column(String(16))
+    file_path: Mapped[str] = mapped_column(String(1024))
+    file_size_bytes: Mapped[int] = mapped_column(default=0)
+    column_mapping_json: Mapped[str | None] = mapped_column(Text, default=None)
+    status: Mapped[str] = mapped_column(String(24), index=True, default="uploaded")
+    total_rows: Mapped[int] = mapped_column(default=0)
+    processed_rows: Mapped[int] = mapped_column(default=0)
+    inserted_rows: Mapped[int] = mapped_column(default=0)
+    updated_rows: Mapped[int] = mapped_column(default=0)
+    duplicate_rows: Mapped[int] = mapped_column(default=0)
+    error_rows: Mapped[int] = mapped_column(default=0)
+    cursor_offset: Mapped[int] = mapped_column(default=0)
+    error_report_json: Mapped[str | None] = mapped_column(Text, default=None)
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
+
+
+class CompanyDiscoveryRun(Record):
+    __tablename__ = "company_discovery_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('running','paused','completed','cancelled','failed')"),
+    )
+    adapter_name: Mapped[str] = mapped_column(String(64), index=True)
+    country: Mapped[str] = mapped_column(String(2), default="IN")
+    state_filter: Mapped[str | None] = mapped_column(String(120), default=None)
+    industry_filter: Mapped[str | None] = mapped_column(String(64), default=None)
+    cursor: Mapped[str | None] = mapped_column(String(255), default=None)
+    status: Mapped[str] = mapped_column(String(24), index=True, default="running")
+    discovered_count: Mapped[int] = mapped_column(default=0)
+    inserted_count: Mapped[int] = mapped_column(default=0)
+    updated_count: Mapped[int] = mapped_column(default=0)
+    skipped_count: Mapped[int] = mapped_column(default=0)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
+    finished_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class ScheduledTask(Record):
+    __tablename__ = "scheduled_tasks"
+    __table_args__ = (
+        CheckConstraint(
+            "task_type IN ('company_discovery','source_scan','incremental_refresh','website_verify','source_validate','career_discovery','job_verify','publish','expiry_check','backup')"
+        ),
+        CheckConstraint("status IN ('idle','queued','running','paused','cancelled','failed')"),
+        CheckConstraint("interval_minutes >= 5"),
+        CheckConstraint("retry_count >= 0"),
+        CheckConstraint("max_retries >= 0"),
+    )
+    name: Mapped[str] = mapped_column(String(160, collation="NOCASE"), unique=True)
+    task_type: Mapped[str] = mapped_column(String(32), index=True)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True, default=None)
+    payload_json: Mapped[str | None] = mapped_column(Text, default=None)
+    interval_minutes: Mapped[int] = mapped_column(default=1440)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    status: Mapped[str] = mapped_column(String(24), index=True, default="idle")
+    cursor: Mapped[str | None] = mapped_column(String(255), default=None)
+    next_run_at: Mapped[datetime] = mapped_column(default=now, index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(default=None)
+    last_success_at: Mapped[datetime | None] = mapped_column(default=None)
+    retry_count: Mapped[int] = mapped_column(default=0)
+    max_retries: Mapped[int] = mapped_column(default=3)
+    backoff_seconds: Mapped[int] = mapped_column(default=60)
+    last_error: Mapped[str | None] = mapped_column(Text, default=None)
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
+
+
+class TaskExecution(Record):
+    __tablename__ = "task_executions"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued','running','paused','completed','failed','cancelled','retrying','interrupted')"),
+        CheckConstraint("worker_kind IN ('http','browser','local')"),
+    )
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("scheduled_tasks.id", ondelete="CASCADE"), index=True, default=None)
+    scan_job_id: Mapped[int | None] = mapped_column(ForeignKey("scan_jobs.id", ondelete="SET NULL"), index=True, default=None)
+    task_type: Mapped[str] = mapped_column(String(32), index=True)
+    status: Mapped[str] = mapped_column(String(24), index=True, default="queued")
+    worker_kind: Mapped[str] = mapped_column(String(16), default="local")
+    started_at: Mapped[datetime | None] = mapped_column(default=None)
+    finished_at: Mapped[datetime | None] = mapped_column(default=None)
+    attempt: Mapped[int] = mapped_column(default=1)
+    items_processed: Mapped[int] = mapped_column(default=0)
+    items_succeeded: Mapped[int] = mapped_column(default=0)
+    items_failed: Mapped[int] = mapped_column(default=0)
+    cursor_before: Mapped[str | None] = mapped_column(String(255), default=None)
+    cursor_after: Mapped[str | None] = mapped_column(String(255), default=None)
+    error_message: Mapped[str | None] = mapped_column(Text, default=None)
+    log_text: Mapped[str | None] = mapped_column(Text, default=None)
+    memory_mb: Mapped[float | None] = mapped_column(default=None)
 
 
 class AppSettings(Base):
     __tablename__ = "settings"
-    __table_args__ = (CheckConstraint("id = 1"), CheckConstraint("page_size BETWEEN 1 AND 50"))
+    __table_args__ = (
+        CheckConstraint("id = 1"),
+        CheckConstraint("page_size BETWEEN 1 AND 50"),
+        CheckConstraint("http_worker_limit BETWEEN 1 AND 4"),
+        CheckConstraint("browser_worker_limit BETWEEN 0 AND 1"),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
+    auto_publish: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    freshness_days: Mapped[int] = mapped_column(default=30, server_default=text("30"))
     publishing_enabled: Mapped[bool]
     page_size: Mapped[int]
+    automation_enabled: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    emergency_stop: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    http_worker_limit: Mapped[int] = mapped_column(default=4, server_default=text("4"))
+    browser_worker_limit: Mapped[int] = mapped_column(default=1, server_default=text("1"))
 
 
 class Message(Record):
     __tablename__ = "messages"
     email: Mapped[str]
     message: Mapped[str] = mapped_column(Text)
+
+
+class ReviewEvent(Record):
+    """Append-only decision record. Store findings, never raw pages or credentials."""
+    __tablename__ = "review_events"
+    __table_args__ = (
+        CheckConstraint("subject IN ('job','company','backup')"),
+        Index("ix_events_history", "subject", "record_id", "id"),
+        Index("ix_events_action", "action", "created_at"),
+    )
+    subject: Mapped[str]
+    record_id: Mapped[int]
+    action: Mapped[str]
+    before: Mapped[str | None]
+    after: Mapped[str | None]
+    evidence: Mapped[str] = mapped_column(Text)

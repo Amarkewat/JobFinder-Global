@@ -1,15 +1,21 @@
 # JobFinder Global
 
-Run `./start.sh` and open [JobFinder](http://localhost:3000/). Stop both services with `./stop.sh`. See [local startup and VS Code tasks](docs/STARTUP.md) for setup, checks and troubleshooting.
+When switching editors, follow [AGENTS.md](AGENTS.md) and the [AI handover guide](docs/AI_HANDOVER_GUIDE.md) first. The local Phase 3 checkpoint includes all three phases and handover tools. Use this checkout for existing records. Git excludes local data and backups.
 
-## Phase 1 · Local foundation
+On the existing installation, verify the migration head with `./scripts/project-status.sh`. Run `./start.sh` and open [JobFinder](http://localhost:3000/). Stop both services with `./stop.sh`. See [local startup and VS Code tasks](docs/STARTUP.md) for setup, checks and troubleshooting.
 
-JobFinder Global is a local vacancy directory with an operator-reviewed publishing workflow. It uses Next.js App Router, TypeScript, Tailwind CSS, FastAPI, Pydantic, SQLAlchemy, Alembic and SQLite. It starts with **no companies or job listings**. Add only real, authorized records.
+See [the project guide](PROJECT_MASTER.md), [current snapshot](PROJECT_STATUS.md), [handover](HANDOVER.md) and [test report](docs/TEST_REPORT.md) for Phase 3. Startup applies reviewed migrations. Back up an existing database before starting after schema changes.
+
+## Current local application · Phase 3
+
+JobFinder Global is a local vacancy directory with an operator-reviewed publishing workflow. It uses Next.js App Router, TypeScript, Tailwind CSS, FastAPI, Pydantic, SQLAlchemy, Alembic and SQLite. A fresh database starts with **no companies or job listings**. The current workspace already contains data. Discovery, scanning, verification, FTS5, audit and local controls are implemented. Add only real, authorized records.
 
 | Service | Address |
 | --- | --- |
 | Job search | [localhost:3000](http://localhost:3000) |
 | Local admin | [localhost:3000/admin](http://localhost:3000/admin) |
+| Companies | [localhost:3000/companies](http://localhost:3000/companies) |
+| Website review | [localhost:3000/admin/website-review](http://localhost:3000/admin/website-review) |
 | Backend | [127.0.0.1:8000](http://127.0.0.1:8000) |
 | OpenAPI explorer | [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
 | Health | [127.0.0.1:8000/health](http://127.0.0.1:8000/health) |
@@ -29,11 +35,13 @@ Use Ctrl+C to stop foreground development. Choose one launcher at a time. The ba
 
 ### First publication
 
-Use [local admin](http://localhost:3000/admin) to create a company and enabled source. Document permissions for third-party collection and reuse. Add the actual job, inspect it in Verification queue, verify it and move it to Publishing queue. Publish and check the public result. See the [operator walkthrough](admin-dashboard/README.md) for details.
+Use [local admin](http://localhost:3000/admin) to register the employer and source. Confirm identity, application destination and permissions for collection, storage, reuse and republication before enabling any source. Review commercial rights separately. Add the actual job, inspect it in Verification queue, verify it and move it to Publishing queue. Publish and check the public result. See the [operator walkthrough](admin-dashboard/README.md) for details.
 
-Search supports keywords, company names, locations, country codes and five category views. International means outside India. Bookmarks stay in this browser, up to 50. Contact goes to the local inbox. Pricing describes future plans. No crawler, payment, cloud, external messaging or account service runs.
+Search supports keywords, company names, locations, country codes and five category views. International means outside India. Bookmarks stay in this browser, up to 50. Contact goes to the local inbox. Pricing describes future plans. Collection and publishing automation default off. No payment, cloud, external messaging or account service runs.
 
 ### Maintenance
+
+Use the migration check for routine inspection. Initialization can apply schema changes. Back up the existing database before an approved migration.
 
 ```bash
 ./scripts/init-db.sh
@@ -50,5 +58,7 @@ Data and backups live under the ignored `data/` directory. Read [Security](docs/
 - [API reference](docs/API.md)
 - [Development and verification](docs/DEVELOPMENT.md)
 - [Phase 1 progress and results](docs/PROGRESS.md)
-- [Future phases](PROJECT_ROADMAP.md)
+- [Roadmap](PROJECT_ROADMAP.md), [feature inventory](docs/FEATURE_INVENTORY.md) and [business model](docs/BUSINESS_MODEL.md)
+- [Source register](docs/SOURCE_REGISTRY.md), [automation](docs/AUTOMATION.md) and [deployment](docs/DEPLOYMENT.md)
+- [Tasks](TASKS.md), [known issues](KNOWN_ISSUES.md), [progress](PROGRESS.md) and [portable context](AI_CONTEXT.md)
 - [Contributor instructions](AGENTS.md)

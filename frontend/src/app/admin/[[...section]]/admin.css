@@ -159,6 +159,27 @@
   font-size: 14px;
   font-weight: 610;
 }
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.mini-table th,
+.mini-table td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--edge);
+  vertical-align: top;
+}
+.mini-table th {
+  color: var(--sub);
+  font-weight: 630;
+  white-space: nowrap;
+}
 @media (max-width: 960px) {
   .console {
     display: block;

@@ -1,38 +1,22 @@
 # JobFinder Global roadmap
 
-## Phase 1 · Local foundation
+The founder’s current sequence supersedes the previous grouping recorded in [history](docs/PROJECT_HISTORY.md). A future milestone does not authorize execution. The product is at Phase 3. See [current status](PROJECT_STATUS.md) for evidence and [the backlog](TASKS.md) for the approval gate.
 
-Implemented local discovery, company and vacancy management, source controls, manual verification and publishing, local history, settings, an inbox, backups and test automation. All later milestones below are proposals. No candidate sources, jobs, paid services or cloud projects have been activated.
+| Phase | State | Scope and exit evidence |
+|---|---|---|
+| 1 | Implemented locally | Foundation, public and admin UI, local services, theme, permissions, manual workflow and backups. |
+| 2 | Implemented locally | Company discovery, imports, 55-source catalog, scanner, ATS and feed adapters, deduplication and local scheduling controls. |
+| 3 | Implemented locally | 10,000 GLEIF companies, domain and career checks, verification, FTS5, expiration, audit, control center and disabled automatic release. Live acceptance limits remain. |
+| 3.1 | Next, awaiting approval | Real vacancy expansion and controlled automation. Audit pilot rights and official URLs first. Obtain documented collection and reuse scope, validate a small permitted sample, check duplicates, freshness, revocation, emergency stop and rollback. Get separate approval before enabling any schedule or automatic publication. |
+| 4 | Proposed | Advanced search, canonical public pages, SEO, active vacancy structured data, XML sitemaps and editorial CMS with review and scheduling. |
+| 5 | Proposed | Authentication, profiles, administrative roles, least privilege, production API isolation, privacy controls, auditing and account deletion. |
+| 6 | Proposed | GitHub collaboration and reviewed CI/CD, Firebase emulator-first incremental sync, public projection and Google Cloud hosting with rollback, monitoring and cost approval. |
+| 7 | Proposed | One-time 24-hour trial, ₹200 Premium and ₹499 Premium Pro, server-side entitlements, expiry and configurable quotas. |
+| 8 | Proposed | Razorpay test mode, signature validation, idempotent webhooks, renewals, invoices, refunds and payment reconciliation. Live payments require explicit approval. |
+| 9 | Proposed | Consent-based resume builder, templates, PDF/DOCX export, ATS analyzer, comparison and keyword guidance. |
+| 10 | Proposed | Matching, skill gaps, cover letters, interview preparation, mock interviews and career recommendations. Evaluate accuracy and cost. |
+| 11 | Proposed | Opt-in Telegram, email and push, reminders, preferences, delivery limits and unsubscribe. |
+| 12 | Proposed | AdSense and marketing, analytics consent, referrals, campaigns, attribution and clearly labeled sponsorships. |
+| 13 | Proposed | Commercial launch after quality, security, reliability, data rights, recovery, support and billing reviews. |
 
-## Phase 2 · Permissioned discovery pilot
-
-1. Design a source register for **55+ initial job source candidates**. Track owner, country, allowed hosts and paths, intended operations, attribution, grant evidence, expiry and withdrawal. Candidate status grants no access.
-2. Review an initial small set of official employer sites and one authorized RSS or API feed. Document commercial reuse separately from collection. Store written scope and retain the operator approval history.
-3. Build one local connector using bounded responses, a pinned network transport and per-host limits. Test with saved fixtures and a controlled local service before an approved live pilot. Keep third-party recruitment website scanning disabled until provenance, permission and SSRF tests pass.
-4. Add an official career website scanner, permissioned third-party recruitment scanner and ATS integrations behind the same controls. Support RSS and authorized APIs first. Respect access restrictions and rate limits.
-5. Implement automatic job extraction into drafts with raw-source provenance, official application verification, duplicate detection using canonical IDs and URLs, and expired job detection using deadlines and authorized rechecks.
-
-**Pilot acceptance** requires a repeat import with no duplicate drafts, a demonstrated permission revocation, no private-network access, bounded memory on the 8 GB Mac and a human-reviewable source trail. Keep publication manual.
-
-## Phase 3 · Coverage and editorial operations
-
-- Build incremental, resumable discovery toward **10,000+ Indian companies**. Validate employer identity, canonical domain and career host separately. Measure active, permissioned coverage and stale records.
-- Expand worldwide company discovery by country with localized locations, languages, dates, attribution rules and region-specific approvals.
-- Add automatic original job summary generation with factual comparisons, source links, rights checks and review. Pilot automatic publishing only for explicitly authorized sources after accuracy and withdrawal monitoring. Maintain manual override, a global pause and rollback.
-- Establish a central super admin control center with role-based access, audit logs, consent controls, moderation, source budgets and health monitoring.
-
-## Phase 4 · Hosted operations and identity
-
-- Develop local SQLite to Firebase synchronization in an emulator with stable IDs, idempotent events, revocation tombstones and reconciliation. Publish a minimal public projection.
-- Isolate public and admin APIs. Add Google authentication, least-privilege roles, secure sessions, retention controls and rate limiting.
-- Extend GitHub CI/CD from local checks to reviewed staging and deployment jobs. Consider Google Cloud deployment after separate approval of account access, resource costs, backups, incident response and rollback. Keep billing disabled until explicitly authorized.
-
-## Phase 5 · Candidate tools and subscriptions
-
-- Add a private application tracker and opt-in Telegram and email alerts with unsubscribe and delivery limits.
-- Pilot an AI resume builder, ATS analyzer and AI job matching with consent, deletion controls, explainable suggestions and evaluation of errors.
-- Plan a 24-hour premium trial, ₹200 monthly Premium and ₹499 monthly Premium Pro. Use Razorpay test mode first. Verify payment events, entitlement expiry, refunds and cancellation handling before any live transaction.
-
-## Phase 6 · Content and distribution
-
-Create a career articles CMS with review and attribution. Extend SEO with canonical URLs, sitemaps and structured data for active vacancies only. Evaluate Google AdSense with privacy and consent controls. Gate marketing automation on opt-in preferences, frequency caps, unsubscribe and audit history.
+Worldwide discovery, employer recruiting services, accessibility, localization and resource management span releases. The employer portal and exact quotas have no approved release date. No task beyond the current phase is active.

@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI, Request
@@ -8,13 +9,42 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 from . import admin, public
+from .automation.scheduler import automation_manager
 from .common import DB
-
-app = FastAPI(title="JobFinder Global", version="0.1.0")
-app.include_router(public.router)
-app.include_router(admin.router)
+from .routers import automation as automation_router
+from .routers import control
+from .routers import discovery as discovery_router
+from .routers import scanner as scanner_router
 
 LOCAL_ORIGINS = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 8000)}
+UPLOAD_PATHS = {"/api/v1/admin/companies/imports/upload", "/api/v1/admin/scanner/bulk-upload"}
+UPLOAD_CONTENT_TYPES = {
+    "application/octet-stream",
+    "multipart/form-data",
+    "text/csv",
+    "text/plain",
+    "application/json",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await automation_manager.start_background_loop()
+    try:
+        yield
+    finally:
+        await automation_manager.stop_background_loop()
+
+
+app = FastAPI(title="JobFinder Global", version="0.3.0", lifespan=lifespan)
+app.include_router(public.router)
+app.include_router(control.router)
+# Register specialized Phase 2 routers before generic /{key} routes in admin.router.
+app.include_router(discovery_router.router)
+app.include_router(scanner_router.router)
+app.include_router(automation_router.router)
+app.include_router(admin.router)
 
 
 def error(status, code, message, issues=None):
@@ -24,13 +54,20 @@ def error(status, code, message, issues=None):
 @app.middleware("http")
 async def local_only(request: Request, call_next):
     headers = request.headers
-    if (not request.client or request.client.host not in ("127.0.0.1", "::1") or
-            request.url.hostname not in ("localhost", "127.0.0.1") or
-            (headers.get("origin") is not None and headers["origin"] not in LOCAL_ORIGINS)
-            or headers.get("sec-fetch-site") == "cross-site"):
+    if (
+        not request.client
+        or request.client.host not in ("127.0.0.1", "::1")
+        or request.url.hostname not in ("localhost", "127.0.0.1")
+        or (headers.get("origin") is not None and headers["origin"] not in LOCAL_ORIGINS)
+        or headers.get("sec-fetch-site") == "cross-site"
+    ):
         return error(403, "forbidden", "Local access only")
     if request.method in {"POST", "PUT", "PATCH"}:
-        if headers.get("content-type", "").split(";")[0] != "application/json":
+        ctype = headers.get("content-type", "").split(";")[0].strip().lower()
+        if request.url.path in UPLOAD_PATHS:
+            if ctype not in UPLOAD_CONTENT_TYPES:
+                return error(415, "content_type", "Send a supported file upload body")
+        elif ctype != "application/json":
             return error(415, "content_type", "Send a JSON body")
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
@@ -57,7 +94,7 @@ def conflict(_, exc):
 
 @app.exception_handler(SQLAlchemyError)
 def unavailable(_, exc):
-    logging.error("Database failure (%s)", type(exc).__name__)
+    logging.error("Database failure (%s): %s", type(exc).__name__, exc)
     return error(503, "database", "Database unavailable. Check migrations and retry.")
 
 
@@ -69,12 +106,23 @@ def unexpected(_, exc):
 
 @app.get("/")
 def index():
-    return {"service": app.title, "version": app.version, "docs": "/docs",
-            "health": "/health", "jobs": "/api/v1/jobs", "companies": "/api/v1/companies"}
+    return {
+        "service": app.title,
+        "version": app.version,
+        "docs": "/docs",
+        "health": "/health",
+        "jobs": "/api/v1/jobs",
+        "companies": "/api/v1/companies",
+    }
 
 
 @app.get("/health")
 def health(db: DB):
     revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-    db.execute(text("SELECT id FROM settings WHERE id = 1")).scalar_one()
-    return {"status": "ok", "database": "connected", "revision": revision, "automation_enabled": False}
+    auto_enabled = db.scalar(text("SELECT automation_enabled FROM settings WHERE id = 1"))
+    return {
+        "status": "ok",
+        "database": "connected",
+        "revision": revision,
+        "automation_enabled": bool(auto_enabled),
+    }

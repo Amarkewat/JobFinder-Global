@@ -5,7 +5,18 @@ export type Company = {
   description: string;
   country: string;
   sector: string;
-  website: string;
+  website: string | null;
+  state?: string | null;
+  district?: string | null;
+  city?: string | null;
+  industry?: string;
+  is_mnc?: boolean;
+  company_status?: string;
+  official_domain?: string | null;
+  website_status?: string;
+  verification_confidence?: number;
+  verification_evidence?: string | null;
+  last_verified_at?: string | null;
 };
 export type Job = {
   id: number;
@@ -22,6 +33,36 @@ export type Job = {
   deadline: string | null;
   published_at: string;
   is_fresher: boolean;
+  requisition_id?: string | null;
+  location_state?: string | null;
+  location_city?: string | null;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  salary_currency?: string | null;
+  salary_text?: string | null;
+  qualification?: string | null;
+  experience_text?: string | null;
+  experience_min_years?: number | null;
+  experience_max_years?: number | null;
+  skills?: string | null;
+  graduation_batch?: string | null;
+  vacancy_count?: number | null;
+  posted_at?: string | null;
+  source_url?: string | null;
+  source_name?: string | null;
+  verified_at?: string | null;
+  generated_summary?: string | null;
+};
+export type ExternalSearchLink = {
+  name: string;
+  category_group: string;
+  url: string;
+  host: string;
+};
+export type Taxonomy = {
+  indian_states_and_uts: { code: string; name: string; kind: string }[];
+  industries: { key: string; label: string }[];
+  work_modes?: string[];
 };
 export const categories = ["remote", "fresher", "government", "private", "international"] as const;
 export type Category = (typeof categories)[number];
@@ -50,11 +91,13 @@ export class ApiError extends Error {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const origin =
     typeof window === "undefined" ? process.env.JOBFINDER_API || "http://127.0.0.1:8000" : "";
+  const headers =
+    init?.headers || (init?.method && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : undefined);
   const res = await fetch(origin + path, {
     cache: "no-store",
-    signal: AbortSignal.timeout(6000),
+    signal: init?.signal || AbortSignal.timeout(30000),
     ...init,
-    headers: init?.method ? { "Content-Type": "application/json" } : undefined,
+    headers,
   });
   if (!res.ok) {
     const problem = (await res.json().catch(() => null))?.error;
@@ -68,6 +111,17 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
+
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  const sep = path.includes("?") ? "&" : "?";
+  return request<T>(`${path}${sep}filename=${encodeURIComponent(file.name)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream" },
+    body: file,
+    signal: AbortSignal.timeout(120000),
+  });
+}
+
 export async function read<T>(path: string) {
   try {
     return await request<T>("/api/v1/" + path);

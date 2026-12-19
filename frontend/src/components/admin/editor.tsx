@@ -68,7 +68,7 @@ function Control({ field: f, value }: { field: Field; value: Value }) {
   const props = {
     name: f.key,
     required: !f.optional,
-    defaultValue: String(value ?? ""),
+    defaultValue: f.type === "date" ? String(value ?? "").slice(0, 10) : String(value ?? ""),
     placeholder: f.placeholder,
   };
   if (f.type === "checkbox")
@@ -103,8 +103,8 @@ function Control({ field: f, value }: { field: Field; value: Value }) {
         <input
           {...props}
           type={f.type || "text"}
-          min={f.key === "page_size" ? 1 : 0}
-          max={f.key === "page_size" ? 50 : undefined}
+          min={f.key === "page_size" || f.key === "priority" || f.key === "vacancy_count" || f.key === "rate_limit_rpm" ? 1 : f.key === "scan_frequency_minutes" ? 5 : 0}
+          max={f.key === "page_size" ? 50 : f.key === "priority" ? 100 : f.key === "rate_limit_rpm" ? 120 : undefined}
           maxLength={f.key === "country" ? 2 : undefined}
           placeholder={f.type === "url" ? "https://" : f.placeholder}
         />
@@ -137,14 +137,19 @@ export function Editor({
     const payload: Row = {};
     for (const f of mod.fields || []) {
       const value = String(values.get(f.key) || "").trim();
-      payload[f.key] =
-        f.type === "checkbox"
-          ? values.has(f.key)
-          : f.type === "number" || f.type === "company" || f.type === "source"
-            ? Number(value)
-            : f.type === "date" && !value
-              ? null
-              : value;
+      if (f.key === "posted_at" && value && value === String(row.posted_at ?? "").slice(0, 10)) {
+        payload[f.key] = row.posted_at;
+      } else if (f.type === "checkbox") {
+        payload[f.key] = values.has(f.key);
+      } else if (f.type === "number" || f.type === "company" || f.type === "source") {
+        payload[f.key] = value === "" && f.optional ? null : Number(value);
+      } else if (f.type === "date" && !value) {
+        payload[f.key] = null;
+      } else if (f.optional && value === "" && f.key !== "description") {
+        payload[f.key] = null;
+      } else {
+        payload[f.key] = value;
+      }
     }
     if (
       row.id &&
@@ -152,6 +157,8 @@ export function Editor({
       !confirm("Return this job to verification? It will leave public search and the publishing queue.")
     )
       return;
+    if (settings && payload.auto_publish && !row.auto_publish &&
+        !confirm("Allow scheduled publishing only for jobs that pass every evidence check? Automation must be enabled separately.")) return;
     setBusy(true);
     setError("");
     try {

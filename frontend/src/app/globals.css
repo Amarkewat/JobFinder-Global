@@ -531,6 +531,21 @@ nav .active:after {
   grid-template-columns: 1fr auto;
   max-width: 680px;
 }
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 18px;
+}
+.filter-bar .field {
+  width: auto;
+  flex: 1 1 145px;
+  max-width: 210px;
+  font-size: 14px;
+  padding: 8px 12px;
+  background: var(--paper);
+}
 .fields {
   display: grid;
   gap: 17px;

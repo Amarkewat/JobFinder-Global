@@ -1,7 +1,7 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .safety import domain, website
 
@@ -11,7 +11,34 @@ Country = Annotated[str, StringConstraints(to_upper=True, pattern=r"^[a-zA-Z]{2}
 Name = Annotated[str, Field(min_length=2, max_length=160)]
 Notes = Annotated[str, Field(min_length=3, max_length=2000)]
 Category = Literal["government", "private", "remote", "fresher", "international"]
-State = Literal["pending", "verified", "queued", "published", "rejected", "archived"]
+State = Literal["pending", "verified", "queued", "published", "rejected", "archived", "expired"]
+Industry = Literal[
+    "it_software",
+    "startups",
+    "banking_finance",
+    "bpo_support",
+    "manufacturing",
+    "healthcare",
+    "retail",
+    "engineering",
+    "government",
+    "mnc",
+    "other",
+]
+CompanyStatus = Literal["discovered", "verified", "actively_hiring"]
+WebsiteStatus = Literal["unknown", "candidate", "verified", "unreachable", "invalid"]
+SourceStatus = Literal["candidate", "validated", "approved", "restricted", "blocked"]
+PermittedMethod = Literal[
+    "manual_only",
+    "external_search_link",
+    "rss",
+    "api",
+    "ats_api",
+    "html_permitted",
+    "playwright_permitted",
+]
+RobotsStatus = Literal["unchecked", "allowed", "disallowed", "partial", "unreachable"]
+TaskType = Literal["company_discovery", "source_scan", "incremental_refresh", "website_verify", "source_validate", "career_discovery", "job_verify", "publish", "expiry_check", "backup"]
 
 
 class Input(BaseModel):
@@ -22,8 +49,18 @@ class CompanyIn(Input):
     name: Name
     sector: Literal["government", "private"]
     country: Country
-    website: Url
+    website: Url | None = None
     description: str = Field(default="", max_length=5000)
+    state: str | None = Field(default=None, max_length=120)
+    district: str | None = Field(default=None, max_length=120)
+    city: str | None = Field(default=None, max_length=120)
+    industry: Industry = "other"
+    is_mnc: bool = False
+    company_status: CompanyStatus = "discovered"
+    website_status: WebsiteStatus | None = None
+    verification_evidence: str | None = Field(default=None, max_length=2000)
+    verification_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    discovery_source: str | None = Field(default=None, max_length=120)
 
 
 class SourceIn(Input):
@@ -31,6 +68,16 @@ class SourceIn(Input):
     kind: Literal["official", "third_party", "ats", "rss", "api"]
     url: Url
     enabled: bool = False
+    category_group: Literal[
+        "private_fresher", "government", "international", "major_platform", "employer", "ats", "other"
+    ] | None = None
+    country: Country | None = None
+    status: SourceStatus | None = None
+    permitted_method: PermittedMethod | None = None
+    external_search_template: str | None = Field(default=None, max_length=512)
+    priority: int | None = Field(default=None, ge=1, le=100)
+    scan_frequency_minutes: int | None = Field(default=None, ge=5, le=10080)
+    validation_notes: str | None = Field(default=None, max_length=2000)
 
 
 class PermissionIn(Input):
@@ -40,6 +87,23 @@ class PermissionIn(Input):
     evidence_url: Url
     notes: Notes
     expires_on: Annotated[date, Field(strict=False)] | None = None
+    storage_allowed: bool | None = None
+    commercial_reuse_allowed: bool = False
+    republication_allowed: bool | None = None
+    api_available: bool = False
+    rss_available: bool = False
+    robots_status: RobotsStatus = "unchecked"
+    terms_summary: str | None = Field(default=None, max_length=4000)
+    rate_limit_rpm: int = Field(default=10, ge=1, le=120)
+    playwright_allowed: bool = False
+
+    @model_validator(mode="after")
+    def sync_defaults(self):
+        if self.storage_allowed is None:
+            self.storage_allowed = self.collection_allowed
+        if self.republication_allowed is None:
+            self.republication_allowed = self.reuse_allowed
+        return self
 
 
 class CareerIn(Input):
@@ -47,6 +111,9 @@ class CareerIn(Input):
     source_id: RecordId
     url: Url
     enabled: bool = False
+    page_type: Literal["career_page", "ats_board", "rss_feed", "sitemap", "api_endpoint"] = "career_page"
+    ats_provider: str | None = Field(default=None, max_length=32)
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class BlockIn(Input):
@@ -66,6 +133,22 @@ class JobIn(Input):
     description: str = Field(min_length=10, max_length=20000)
     apply_url: Url
     deadline: Annotated[date, Field(strict=False)] | None = None
+    requisition_id: str | None = Field(default=None, max_length=120)
+    location_state: str | None = Field(default=None, max_length=120)
+    location_city: str | None = Field(default=None, max_length=120)
+    salary_min: float | None = Field(default=None, ge=0)
+    salary_max: float | None = Field(default=None, ge=0)
+    salary_currency: str | None = Field(default=None, max_length=10)
+    salary_text: str | None = Field(default=None, max_length=160)
+    qualification: str | None = Field(default=None, max_length=255)
+    experience_text: str | None = Field(default=None, max_length=160)
+    experience_min_years: int | None = Field(default=None, ge=0, le=50)
+    experience_max_years: int | None = Field(default=None, ge=0, le=50)
+    skills: str | None = Field(default=None, max_length=2000)
+    graduation_batch: str | None = Field(default=None, max_length=80)
+    vacancy_count: int | None = Field(default=None, ge=1, le=100000)
+    posted_at: Annotated[datetime, Field(strict=False)] | None = None
+    source_url: Url | None = None
 
 
 class ScanIn(Input):
@@ -76,10 +159,84 @@ class ScanIn(Input):
 
 
 class SettingsIn(Input):
+    auto_publish: bool | None = None
+    freshness_days: int | None = Field(None, ge=1, le=90)
     publishing_enabled: bool
     page_size: int = Field(ge=1, le=50)
+    automation_enabled: bool | None = None
+    emergency_stop: bool | None = None
+    http_worker_limit: int | None = Field(default=None, ge=1, le=4)
+    browser_worker_limit: int | None = Field(default=None, ge=0, le=1)
 
 
 class MessageIn(Input):
     email: str = Field(max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
     message: Notes
+
+
+class ImportMappingIn(Input):
+    mapping: dict[str, str]
+
+
+class WebsiteVerifyIn(Input):
+    candidate_url: Url | None = None
+    use_wikidata: bool = False
+
+
+class BulkWebsiteVerifyIn(Input):
+    limit: int = Field(default=20, ge=1, le=200)
+    use_wikidata: bool = False
+
+
+class CareerDiscoverIn(Input):
+    base_url: Url | None = None
+    save: bool = False
+    max_candidates: int = Field(default=12, ge=1, le=30)
+
+
+class DatasetDiscoveryIn(Input):
+    dataset_path: str = Field(min_length=1, max_length=512)
+    adapter_name: str = Field(default="authorized_dataset", max_length=64)
+    country: Country = "IN"
+    state_filter: str | None = Field(default=None, max_length=120)
+    industry_filter: Industry | None = None
+    cursor: str | None = Field(default=None, max_length=64)
+    limit: int = Field(default=1000, ge=1, le=20000)
+    mapping: dict[str, str] | None = None
+
+
+class ScanCreateIn(Input):
+    urls: list[Url] = Field(min_length=1, max_length=200)
+    mode: Literal["single", "multi", "bulk", "source"] = "single"
+    source_id: RecordId | None = None
+    company_id: RecordId | None = None
+    operator_confirmed_permission: bool = False
+    use_playwright: bool = False
+    run_immediately: bool = True
+
+
+class ScanApproveIn(Input):
+    extracted_ids: list[RecordId] | None = None
+    source_id: RecordId | None = None
+    company_id: RecordId | None = None
+
+
+class BulkSourceScanIn(Input):
+    source_ids: list[RecordId] = Field(min_length=1, max_length=100)
+
+
+class ScheduledTaskIn(Input):
+    name: Name
+    task_type: TaskType
+    source_id: RecordId | None = None
+    interval_minutes: int = Field(default=1440, ge=5, le=43200)
+    enabled: bool = False
+    max_retries: int = Field(default=3, ge=0, le=10)
+    backoff_seconds: int = Field(default=60, ge=10, le=3600)
+    payload: dict | None = None
+
+
+class AutomationToggleIn(Input):
+    automation_enabled: bool
+    http_worker_limit: int = Field(default=4, ge=1, le=4)
+    browser_worker_limit: int = Field(default=1, ge=0, le=1)

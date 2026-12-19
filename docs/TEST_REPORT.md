@@ -1,0 +1,50 @@
+# Phase 3 verification · 19 December 2026
+
+Python 3.12.16, Node 22.23.5, Next.js 16.5.3, local SQLite, Chrome and Playwright on macOS. All generated test fixtures used private temporary databases.
+
+| Check | Outcome |
+|---|---|
+| Independent baseline | 25 Python tests, frontend lint, type checks, production build and isolated browser workflow passed. The live script made 38 HTTP requests on this checkout, including direct and proxied endpoints. |
+| Final automated suite | 56 passed, including the original 25 and 31 Phase 3 cases. ESLint with zero warnings, Next type generation, TypeScript and production webpack build passed. |
+| Database | Verified backups, private upgrade → downgrade → upgrade with original-row comparisons, foreign keys, integrity check and Alembic drift checks passed. After live upgrade all original job fields except intentional review timestamps matched, as did all 53 existing companies, 55 grants, 56 sources, scans, previews and references. FTS had one entry per 64 canonical jobs. |
+| Browser | Isolated production workflow passed desktop/mobile, including theme, operator workflow, contact, job review, website queue, controls and search filters. Additional read-only live Chrome checks at 1366 and 390 pixels visited 30 routes each with no console warnings/errors, page exceptions, alerts or horizontal overflow. |
+| HTTP | 39 requests returned 200, including readiness, docs, proxy comparisons, job and company details, public routes, admin and the new website review route. |
+| Safety and scheduler | DNS64 matching, mixed address rejection, private addressing, redirects, cached robots denial, blocked and missing grants, retry exhaustion, crash recovery, disabled dispatch, backup, emergency stop, expiry vs outage and manual rollback exercised. |
+| Discovery | [Health and live source evidence](SOURCE_HEALTH.md). No external collection runs as part of the test suite. |
+
+## FTS5 benchmark
+
+Run `.venv/bin/python -m scripts.benchmark_search`. A new local SQLite file was populated incrementally with synthetic pending-only records. The source was disabled. A prefix conjunction across title, skill and city, a salary lower bound, a company join and a descending ID boundary returned 25 results. Reported times are 30 warm SQLite queries after two warmups, excluding HTTP and rendering. These are query benchmarks, not end-to-end service latency.
+
+| Rows | Incremental insert and indexing | Median | p95 |
+|---:|---:|---:|---:|
+| 10,000 | 1.25 s | 1.51 ms | 1.84 ms |
+| 50,000 | 5.57 s | 9.95 ms | 15.30 ms |
+| 100,000 | 7.16 s | 20.41 ms | 30.46 ms |
+
+All synthetic rows remained pending. The temporary directory was cleaned up on exit. Automatic publication, scheduler and expiration behavior were tested in isolation only. The live workspace retained the operator's existing publication choices.
+
+## Memory system checks · 19 December 2026
+
+<!-- ai:tests -->
+All 62 Python tests, ESLint, TypeScript, the production build, migration and integrity checks, isolated browser workflow and 39 live HTTP requests passed. Chrome covered 30 live routes each on desktop and mobile with no console warnings or errors.
+
+Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
+
+Repeated the disposable search benchmark independently with the same script and workload. The incremental insert times were 1.19 s, 4.85 s and 5.91 s. Median and p95 in milliseconds were 1.44 and 1.55 at 10,000, 9.98 and 12.86 at 50,000, and 20.08 and 23.43 at 100,000. The original observations above remain historical measurements.
+
+| Verification for this handover | Observed result |
+|---|---|
+| `./scripts/check-project.sh --full` | Passed. No pending upgrade operations. 62 Python tests passed, comprising the prior 56 plus six handover tests. ESLint with zero warnings, Next type generation, TypeScript and production webpack build passed. |
+| Local memory tests | Six cases passed separately and in the full run. They cover unlisted paths, summary selection, stable refresh, manual sections, unsafe markers, concurrent edits, links, private filenames, missing databases and read-only SQLite. |
+| Database | Revision `c0326b7d3aa1` matched head. Integrity and quick checks returned ok. No foreign key violations. 64 FTS entries for 64 jobs. All 58 registry URLs, methods, states, availability values, source switches, rights flags and recorded evidence matched the documented rows. |
+| Browser and HTTP | Isolated production Chrome workflow passed desktop and mobile. All 39 live HTTP checks returned 200. A separate read-only Chrome pass visited 14 public routes and 16 admin routes per width at 1366 and 390 pixels. Zero page errors, console errors, console warnings, visible alerts or overflow. Browser requests were restricted to loopback reads. |
+| Git and documentation | 28 required documents, local links, 144 consecutive feature IDs, seven skill definitions and one rule checked. The temporary-index dry run passed for 111 paths. No staged changes. Tracked ignored files check returned none. The initial and final content digests matched for pre-existing modified and untracked application and test sources. |
+
+The additional live sweep used the existing public pages, one job and one company detail, each category and links from the administration navigation. It was run separately from `--full`. The live sweep and Git dry run are time-specific observations. They do not verify external services, permission validity or hosted operation.
+
+## Local checkpoint verification · 19 December 2026
+
+- Compared the manifest with Git's 35 modifications and 76 untracked paths. Inspected all 163 proposed tree files and 87 Phase 1 files, including 198 distinct path and content combinations. The local review covered file types, ignore rules, private paths, contact patterns, authentication strings, provider key formats, credential-bearing URLs, long opaque strings and high-entropy values. Checked findings against fixtures, public references, dependency metadata and timestamps. No live credentials were identified. Pattern scans cannot prove absence of all sensitive information. The earlier personal Git identity and workstation-specific path require review before any upload.
+- The new SQLite online backup matched the complete logical dump of the source, the schema head and all 25 table counts. Both copies passed integrity and foreign key checks. The backup is owner readable and writable only and excluded from the checkpoint.
+- Copied the proposed files to a temporary directory, reused installed dependencies, initialized a disposable database and ran migration checks, `./scripts/test.sh` and the isolated Chrome workflow. All 62 Python tests, lint, type checks, production build and desktop and mobile workflow passed. A separate read-only `scripts/check_site.py` run returned 39 HTTP 200 responses. The earlier 30-route live sweeps were not repeated for this checkpoint.

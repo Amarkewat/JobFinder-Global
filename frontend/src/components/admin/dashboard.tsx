@@ -1,14 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Globe2, Plus, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Bot, Building2, CopyCheck, Download, Globe2, Plus, RefreshCw, ScanLine } from "lucide-react";
 import { request, title, type Page } from "@/lib/data";
+import { ControlCenter, ReviewTools } from "./control-center";
+import { AutomationPanel } from "./automation-panel";
 import { actions, api, modules, states, type Module, type Row, type Value } from "./catalog";
+import { CompaniesToolsPanel } from "./companies-panel";
+import { DuplicatesPanel } from "./duplicates-panel";
 import { Editor } from "./editor";
+import { SmartScannerPanel } from "./scanner-panel";
+import { SourcesToolbar } from "./sources-controls";
 
 function display(value: Value) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:/.test(value))
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d\d:/.test(value))
     return value.slice(0, 16).replace("T", " ") + " UTC";
   return value ?? "—";
 }
@@ -22,7 +28,7 @@ function Properties({ row }: { row: Row }) {
           <dd>
             {typeof value === "string" &&
             /^https:\/\//.test(value) &&
-            ["url", "apply_url", "website", "evidence_url"].includes(key) ? (
+            ["url", "apply_url", "website", "evidence_url", "source_url"].includes(key) ? (
               <a className="action" href={value} rel="noreferrer" target="_blank">
                 {value} <ArrowUpRight size={15} />
               </a>
@@ -37,24 +43,30 @@ function Properties({ row }: { row: Row }) {
 }
 
 function Overview({ data }: { data: Row }) {
+  const extraMetrics = [
+    { slug: "jobs", name: "Live openings", icon: Globe2, stat: "published" },
+    { slug: "companies", name: "Discovered companies", icon: Building2, stat: "discovered_companies" },
+    { slug: "companies", name: "Verified companies", icon: Building2, stat: "verified_companies" },
+    { slug: "career-sites", name: "Scan jobs", icon: ScanLine, stat: "scan_jobs" },
+    { slug: "career-sites", name: "Extracted preview", icon: ScanLine, stat: "extracted_jobs" },
+    { slug: "duplicates", name: "Duplicate groups", icon: CopyCheck, stat: "duplicates_tracked" },
+    { slug: "automation", name: "Automation", icon: Bot, stat: "automation_enabled" },
+  ];
   return (
     <div className="metrics">
-      {[...modules, { slug: "jobs", name: "Live openings", icon: Globe2, stat: "published" }].map(
-        (m) =>
-          m.stat && (
-            <Link className="panel metric" key={m.stat} href={"/admin/" + m.slug}>
-              <m.icon size={22} />
-              <strong>{data[m.stat]}</strong>
-              <span>{m.stat === "career_sites" ? "Career sites" : m.name}</span>
-            </Link>
-          ),
-      )}
+      {[...modules.filter((m) => m.stat && m.stat !== "duplicates_tracked"), ...extraMetrics].map((m) => (
+        <Link className="panel metric" key={m.stat + m.name} href={"/admin" + (m.slug ? "/" + m.slug : "")}>
+          <m.icon size={22} />
+          <strong>{display(data[m.stat!])}</strong>
+          <span>{m.stat === "career_sites" ? "Career sites" : m.name}</span>
+        </Link>
+      ))}
     </div>
   );
 }
 
 type Entry = Row | { job: Row; queued_at: string };
-type Change = (url: string, method: "POST" | "DELETE", question?: string) => void;
+type Change = (url: string, method: "POST" | "DELETE", question?: string, body?: unknown) => void;
 
 function RecordView({
   mod,
@@ -62,16 +74,20 @@ function RecordView({
   edit,
   change,
   saving,
+  onActionResult,
 }: {
   mod: Module;
   entry: Entry;
   edit: (row: Row) => void;
   change: Change;
   saving: boolean;
+  onActionResult: (msg: string) => void;
 }) {
   const [policy, setPolicy] = useState<Row>();
+  const [actionInfo, setActionInfo] = useState<string>("");
   const row = ("job" in entry ? entry.job : entry) as Row;
   const slug = mod.slug;
+  const isJob = ["jobs", "verification", "publishing-queue"].includes(slug);
   const deletable = (mod.add && !mod.immutable && slug !== "jobs") || slug === "messages";
   const heading =
     row.name ||
@@ -81,8 +97,12 @@ function RecordView({
     row.url ||
     (row.source_id ? "Source #" + row.source_id : "Record");
   const label =
-    row.state || row.result || (row.enabled !== undefined ? (row.enabled ? "Enabled" : "Disabled") : "");
+    (isJob && row.state) ||
+    row.result ||
+    (row.status ? String(row.status) : "") ||
+    (row.enabled !== undefined ? (row.enabled ? "Enabled" : "Disabled") : "");
   const path = api + slug + "/" + row.id;
+
   async function check() {
     try {
       setPolicy(await request<Row>(path + "/policy"));
@@ -90,39 +110,121 @@ function RecordView({
       setPolicy({ status: "Could not load policy" });
     }
   }
+
+  async function verifyWebsite() {
+    setActionInfo("Verifying official website…");
+    try {
+      const res = await request<{ website_status: string; confidence: number; evidence: string }>(
+        api + `companies/${row.id}/verify-website`,
+        { method: "POST", body: JSON.stringify({ use_wikidata: !row.website }) },
+      );
+      setActionInfo(`Website: ${res.website_status} (${res.confidence}) — ${res.evidence}`);
+      onActionResult(`Checked company #${row.id}: ${res.website_status}`);
+    } catch (err) {
+      setActionInfo(err instanceof Error ? err.message : "Verification failed.");
+    }
+  }
+
+  async function discoverCareers() {
+    setActionInfo("Discovering and verifying career pages…");
+    try {
+      const res = await request<{ discovered: number }>(
+        api + `companies/${row.id}/discover-careers`,
+        { method: "POST", body: JSON.stringify({ save: true, max_candidates: 10 }) },
+      );
+      setActionInfo(`Discovered and saved ${res.discovered} career page(s).`);
+      onActionResult(`Discovered ${res.discovered} career page(s) for company #${row.id}.`);
+    } catch (err) {
+      setActionInfo(err instanceof Error ? err.message : "Career discovery failed.");
+    }
+  }
+
+  async function validateSource() {
+    setActionInfo("Validating source domain, robots.txt & availability…");
+    try {
+      const res = await request<{ availability_status: string; notes: string }>(
+        api + `sources/${row.id}/validate`,
+        { method: "POST", body: "{}" },
+      );
+      setActionInfo(`Validation: ${res.availability_status} — ${res.notes}`);
+      onActionResult(`Validated source #${row.id}: ${res.availability_status}`);
+    } catch (err) {
+      setActionInfo(err instanceof Error ? err.message : "Validation failed.");
+    }
+  }
+
+  async function blockSourceHost() {
+    const reason = prompt(`Block domain ${row.host} and all subdomains? Enter reason:`, "Operator blocked from sources");
+    if (!reason || reason.trim().length < 3) return;
+    change(api + "blocks", "POST", undefined, { host: row.host, reason: reason.trim() });
+  }
+
   return (
     <article className="panel record">
       <div className="flex flex-wrap justify-between gap-2 items-start">
         <h3>
           {heading} <small className="muted">#{row.id}</small>
         </h3>
-        {label && <span className="tag">{title(String(label))}</span>}
+        <div className="flex flex-wrap gap-1">
+          {row.company_status && <span className="tag">{title(String(row.company_status))}</span>}
+          {row.website_status && row.website_status !== "unknown" && (
+            <span className="tag">Web: {title(String(row.website_status))}</span>
+          )}
+          {row.category_group && <span className="tag">{title(String(row.category_group))}</span>}
+          {label && <span className="tag">{title(String(label))}</span>}
+        </div>
       </div>
+
       {entry.queued_at && <p>Queued {display(entry.queued_at)}</p>}
-      {row.state && (
+      {slug === "companies" && (
+        <p>
+          {title(String(row.sector))} · {row.country}
+          {row.state ? ` · ${row.state}` : ""}
+          {row.city ? ` · ${row.city}` : ""} · {title(String(row.industry || "other"))}
+          {row.official_domain ? ` · ${row.official_domain}` : ""}
+        </p>
+      )}
+      {slug === "sources" && (
+        <p>
+          {title(String(row.kind))} · {row.host} · Method: {title(String(row.permitted_method || "manual_only"))} ·
+          Availability: {title(String(row.availability_status || "unchecked"))} · Priority {row.priority ?? 50}
+        </p>
+      )}
+      {isJob && row.state && (
         <p>
           Company #{row.company_id} · Source #{row.source_id} · {row.location} · {row.country}
+          {row.requisition_id ? ` · Req ${row.requisition_id}` : ""}
         </p>
       )}
       {slug === "permissions" && (
         <p>
-          Collection {display(row.collection_allowed)} · Reuse {display(row.reuse_allowed)} · Expires{" "}
+          Collection {display(row.collection_allowed)} · Storage {display(row.storage_allowed)} · Reuse{" "}
+          {display(row.reuse_allowed)} · Republication {display(row.republication_allowed)} · Commercial{" "}
+          {display(row.commercial_reuse_allowed)} · Robots {String(row.robots_status || "unchecked")} · Expires{" "}
           {display(row.expires_on)}
         </p>
       )}
       {slug === "blocks" && <p>{row.reason}</p>}
       {slug === "scans" && (
         <p>
-          {row.found} found · {display(row.created_at)}
+          {row.found} found · Extracted {row.extracted_count ?? 0} · Dupes {row.duplicates_count ?? 0} · Saved{" "}
+          {row.saved_count ?? 0} · {display(row.created_at)}
         </p>
       )}
+      {actionInfo && <p className="notice">{actionInfo}</p>}
+
       <details>
         <summary>View details</summary>
         <Properties row={row} />
       </details>
       {policy && <Properties row={policy} />}
+      {(isJob || slug === "companies" || slug === "website-review") && (
+        <ReviewTools row={row} company={slug === "companies" || slug === "website-review"}
+          queue={slug === "website-review"} onChange={onActionResult} />
+      )}
+
       <div className="flex items-center gap-2 flex-wrap">
-        {row.state &&
+        {isJob && row.state &&
           actions[String(row.state)]?.map((action, i) => (
             <button
               key={action}
@@ -143,18 +245,60 @@ function RecordView({
               {action === "enqueue" ? "Add to queue" : title(action)}
             </button>
           ))}
+        {slug === "companies" && (
+          <>
+            <button type="button" className="btn" disabled={saving} onClick={verifyWebsite}>
+              Verify website
+            </button>
+            <button type="button" className="btn" disabled={saving} onClick={discoverCareers}>
+              Discover careers
+            </button>
+          </>
+        )}
         {slug === "sources" && (
-          <button className="btn" onClick={check}>
-            Check policy
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={saving}
+              onClick={() => change(path + "/toggle", "POST", undefined, { enabled: !row.enabled })}
+            >
+              {row.enabled ? "Disable" : "Enable"}
+            </button>
+            <button type="button" className="btn" disabled={saving} onClick={validateSource}>
+              Validate
+            </button>
+            {row.enabled && (
+              <button
+                type="button"
+                className="btn primary"
+                disabled={saving}
+                onClick={() => change(path + "/scan-now", "POST")}
+              >
+                Scan now
+              </button>
+            )}
+            <button type="button" className="btn" disabled={saving} onClick={blockSourceHost}>
+              Block domain
+            </button>
+            <button type="button" className="btn" onClick={check}>
+              Check policy
+            </button>
+          </>
+        )}
+        {slug === "scans" && (row.result === "failed" || row.result === "skipped") && (
+          <button type="button" className="btn" disabled={saving} onClick={() => change(path + "/retry", "POST")}>
+            Retry scan
           </button>
         )}
         {mod.add && !mod.immutable && (
-          <button className="btn" onClick={() => edit(row)}>
+          <button type="button" className="btn" onClick={() => edit(row)}>
             Edit
           </button>
         )}
         {deletable && (
           <button
+            type="button"
             disabled={saving}
             className="btn"
             onClick={() =>
@@ -180,31 +324,35 @@ export function Dashboard({ slug }: { slug: string }) {
   const [version, setVersion] = useState(0);
   const [page, setPage] = useState(1);
   const [state, setState] = useState(slug === "verification" ? "pending" : "");
+  const [categoryGroup, setCategoryGroup] = useState("");
+  const [scanResult, setScanResult] = useState("");
+  const [companyStatus, setCompanyStatus] = useState("");
   const [search, setSearch] = useState("");
   const [edit, setEdit] = useState<Row | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [loaded, setLoaded] = useState<{ key: string; data?: Row | Page<Entry>; error?: string }>();
   const single = ["", "health", "settings"].includes(slug);
+
+  const params = new URLSearchParams({
+    page: String(page),
+    size: "10",
+    ...(search ? { q: search } : {}),
+    ...(state ? { state } : {}),
+    ...(slug === "sources" && categoryGroup ? { category_group: categoryGroup } : {}),
+    ...(slug === "scans" && scanResult ? { result: scanResult } : {}),
+    ...(slug === "companies" && companyStatus ? { company_status: companyStatus } : {}),
+  });
+
   const url =
-    slug === "health"
-      ? "/api/health"
-      : api +
-        (mod.path || slug || "stats") +
-        (single
-          ? ""
-          : "?" +
-            new URLSearchParams({
-              page: String(page),
-              size: "10",
-              ...(search ? { q: search } : {}),
-              ...(state ? { state } : {}),
-            }));
+    slug === "health" ? "/api/health" : api + (mod.path || slug || "stats") + (single ? "" : "?" + params);
   const key = url + "@" + version;
   const current = loaded?.key === key ? loaded : undefined;
-  const collection = single ? undefined : (current?.data as Page<Entry> | undefined);
+  const collection = single || mod.customOnly ? undefined : (current?.data as Page<Entry> | undefined);
   const row = single ? (current?.data as Row | undefined) : undefined;
+
   useEffect(() => {
+    if (mod.customOnly) return;
     let active = true;
     request<Row | Page<Entry>>(url)
       .then((data) => {
@@ -216,17 +364,22 @@ export function Dashboard({ slug }: { slug: string }) {
     return () => {
       active = false;
     };
-  }, [key, url]);
+  }, [key, url, mod.customOnly]);
+
   function refresh(message = "") {
     setEdit(null);
     setNotice(message);
     setVersion((x) => x + 1);
   }
-  async function change(url: string, method: "POST" | "DELETE", question?: string) {
+
+  async function change(targetUrl: string, method: "POST" | "DELETE", question?: string, body?: unknown) {
     if (question && !confirm(question)) return;
     setSaving(true);
     try {
-      await request(url, { method, body: method === "POST" ? "{}" : undefined });
+      await request(targetUrl, {
+        method,
+        body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
+      });
       refresh("Changes saved.");
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Action failed.");
@@ -234,6 +387,7 @@ export function Dashboard({ slug }: { slug: string }) {
       setSaving(false);
     }
   }
+
   return (
     <div className="wrap console">
       <aside className="panel">
@@ -272,6 +426,22 @@ export function Dashboard({ slug }: { slug: string }) {
           </div>
         </div>
         <p>{mod.description}</p>
+
+        {slug === "companies" && <CompaniesToolsPanel onChanged={(m) => refresh(m)} />}
+        {slug === "sources" && (
+          <SourcesToolbar
+            categoryGroup={categoryGroup}
+            setCategoryGroup={(val) => {
+              setCategoryGroup(val);
+              setPage(1);
+            }}
+            onChanged={(m) => refresh(m)}
+          />
+        )}
+        {slug === "career-sites" && <SmartScannerPanel onSaved={(m) => refresh(m)} />}
+        {slug === "duplicates" && <DuplicatesPanel />}
+        {slug === "automation" && <AutomationPanel />}
+
         {mod.search && (
           <form
             className="control-bar"
@@ -291,6 +461,22 @@ export function Dashboard({ slug }: { slug: string }) {
               maxLength={160}
             />
             <button className="btn">Search</button>
+            {slug === "companies" && (
+              <select
+                className="field"
+                aria-label="Filter by company status"
+                value={companyStatus}
+                onChange={(e) => {
+                  setCompanyStatus(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">All statuses</option>
+                <option value="discovered">Discovered</option>
+                <option value="verified">Verified</option>
+                <option value="actively_hiring">Actively hiring</option>
+              </select>
+            )}
             {slug === "jobs" && (
               <select
                 className="field"
@@ -311,9 +497,39 @@ export function Dashboard({ slug }: { slug: string }) {
             )}
           </form>
         )}
+
+        {slug === "scans" && (
+          <div className="control-bar">
+            {[
+              ["", "All scans"],
+              ["failed", "Failed"],
+              ["skipped", "Skipped"],
+              ["success", "Succeeded"],
+            ].map(([val, lbl]) => (
+              <button
+                key={val}
+                type="button"
+                className={"btn " + (scanResult === val ? "primary" : "")}
+                onClick={() => {
+                  setScanResult(val);
+                  setPage(1);
+                }}
+              >
+                {lbl}
+              </button>
+            ))}
+            <a className="btn" href={api + "reports/export?kind=scans&fmt=csv"} download>
+              <Download size={15} /> Export Scans CSV
+            </a>
+            <a className="btn" href={api + "reports/export?kind=scans&fmt=json"} download>
+              Export JSON
+            </a>
+          </div>
+        )}
+
         {slug === "verification" && (
           <div className="control-bar">
-            {["pending", "verified"].map((s) => (
+            {["pending", "verified", "expired"].map((s) => (
               <button
                 key={s}
                 className={"btn " + (state === s ? "primary" : "")}
@@ -328,26 +544,30 @@ export function Dashboard({ slug }: { slug: string }) {
             ))}
           </div>
         )}
+
         {notice && (
           <p className="notice" role="status">
             {notice}
           </p>
         )}
-        {!current ? (
+
+        {!mod.customOnly && !current ? (
           <p className="mt-6">Loading…</p>
-        ) : current.error ? (
+        ) : current?.error ? (
           <p className="notice" role="alert">
             {current.error} Check the API and refresh.
           </p>
         ) : null}
+
         {row &&
           (!slug ? (
-            <Overview data={row} />
+            <><ControlCenter /><Overview data={row} /></>
           ) : (
             <div className="panel record mt-6">
               <Properties row={row} />
             </div>
           ))}
+
         {collection && (
           <>
             <p className="mt-6 text-sm">
@@ -377,6 +597,7 @@ export function Dashboard({ slug }: { slug: string }) {
                 edit={setEdit}
                 change={change}
                 saving={saving}
+                onActionResult={(m) => refresh(m)}
               />
             ))}
             <div className="pager">

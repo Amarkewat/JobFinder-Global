@@ -1,14 +1,14 @@
 # Local API
 
-Use [Swagger UI](http://127.0.0.1:8000/docs) for request schemas or [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) for tooling. The backend exposes 48 method/path combinations across 28 paths, including the service index and health endpoint. The generated documentation routes are additional.
+Use [Swagger UI](http://127.0.0.1:8000/docs) for request schemas or [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) for tooling. All write endpoints enforce local loopback access and `application/json` (except streaming file upload endpoints).
 
 ## Conventions
 
 - Send JSON for POST and PUT, including `{}` for job actions. PUT replaces all editable fields. Send real JSON booleans and numbers. Unknown fields fail validation.
 - Positive IDs fit the JavaScript safe integer range. Job and company country codes use two letters. Calendar dates use YYYY-MM-DD. Omit optional dates or send null. Timestamps use UTC.
 - Collections use `page` starting at 1 and `size` from 1 to 100. Omitting size uses the configured default, initially 12. Results have `items`, `page`, `size` and `total`. Empty lists are successful. Invalid limits return 422.
-- Creates return 201, deletes return 204 and successful reads and edits return 200. Failures use an error object with code, message and a fields array. A 403 indicates local access restrictions, 404 an absent or unavailable record, 409 a conflict, 415 a non-JSON write, 422 invalid input and 503 a database failure.
-- Clients use the same origin via Next.js rewrites for `/api/v1/*` and `/api/health`. Both [the frontend health check](http://localhost:3000/api/health) and [its shorter alias](http://localhost:3000/health) forward to [FastAPI readiness](http://127.0.0.1:8000/health). The [admin health page](http://localhost:3000/admin/health) displays the result.
+- Creates return 201, deletes return 204 and successful reads and edits return 200. Failures use an error object with code, message and a fields array. A 403 indicates local access restrictions or SSRF/block refusals, 404 an absent or unavailable record, 409 a conflict or permission failure, 413 oversized uploads, 415 a non-JSON write, 422 invalid input and 503 a database failure.
+- Clients use the same origin via Next.js rewrites for `/api/v1/*` and `/api/health`. Both [the frontend health check](http://localhost:3000/api/health) and [its shorter alias](http://localhost:3000/health) forward to [FastAPI readiness](http://127.0.0.1:8000/health).
 
 ## Public routes
 
@@ -17,44 +17,119 @@ Use [Swagger UI](http://127.0.0.1:8000/docs) for request schemas or [OpenAPI JSO
 | GET | / | Service, version and navigation paths |
 | GET | /health | Readiness, database status, Alembic revision and automation state |
 | GET | /api/v1/jobs | Currently visible jobs in descending publication order |
-| GET | /api/v1/jobs/{job_id} | Visible listing, employer and official application URL |
-| GET | /api/v1/companies | Company directory sorted by name, optional q |
-| GET | /api/v1/companies/{company_id} | Profile, website, sector and description |
+| GET | /api/v1/jobs/{job_id} | Visible listing, employer, standardized factual summary and recorded application URL. Existing pilot destinations need independent review |
+| GET | /api/v1/companies | Company directory sorted by name, optional `q`, `country`, `state`, `industry`, `sector`, `company_status` |
+| GET | /api/v1/companies/{company_id} | Profile, website verification status, location, industry and description |
+| GET | /api/v1/external-search-links | Safe external search URLs for restricted third-party platforms (excluding blocked hosts) |
+| GET | /api/v1/taxonomy | Canonical list of 36 Indian states/UTs, 11 industries and work modes |
 | POST | /api/v1/contact | Store email and message in the local inbox |
 
-Job search accepts `q` for title, employer or description, `location` for location text or exact country code, plus `company_id`, up to 50 repeated `ids` and one `category` from government, private, remote, fresher or international. Filters combine. SQL wildcard characters in text are treated literally.
-
-```bash
-curl -fsS http://127.0.0.1:8000/health
-curl -fsS 'http://127.0.0.1:8000/api/v1/jobs?category=remote&location=IN&page=1&size=10'
-curl -fsS http://127.0.0.1:8000/api/v1/admin/stats
-```
+Job search accepts `q`, `location`, `state`, `city`, `company_id`, `exp_min`, `exp_max`, `fresher_only`, `recent_days`, `sector`, `work_mode`, up to 50 repeated `ids` and one `category` from `government`, `private`, `remote`, `fresher` or `international`. Filters combine. Only eligible published listings are returned.
 
 ## Administration
 
-All paths below are relative to `/api/v1/admin`. On each row, collection methods operate on the resource path. Item methods append `/{key}`. Use the key from the record's id.
+All paths below are relative to `/api/v1/admin`.
+
+### Core Phase 1 resources
 
 | Resource | Collection | Item | Editable data |
 | --- | --- | --- | --- |
-| /companies | GET, POST | GET, PUT, DELETE | name, sector, country, website, description |
-| /sources | GET, POST | GET, PUT, DELETE | name, kind, url, enabled |
-| /permissions | GET, POST | GET, PUT, DELETE | source_id, collection_allowed, reuse_allowed, evidence_url, notes, expires_on |
-| /career-sites | GET, POST | GET, PUT, DELETE | company_id, source_id, url, enabled |
+| /companies | GET, POST | GET, PUT, DELETE | name, sector, country, state, district, city, industry, is_mnc, website, description |
+| /sources | GET, POST | GET, PUT, DELETE | name, kind, url, enabled, category_group, country, status, permitted_method, priority, scan_frequency_minutes |
+| /permissions | GET, POST | GET, PUT, DELETE | source_id, collection_allowed, storage_allowed, reuse_allowed, republication_allowed, commercial_reuse_allowed, api_available, rss_available, playwright_allowed, robots_status, rate_limit_rpm, terms_summary, evidence_url, notes, expires_on |
+| /career-sites | GET, POST | GET, PUT, DELETE | company_id, source_id, url, enabled, page_type, ats_provider, notes |
 | /blocks | GET, POST | GET, PUT, DELETE | host, reason. DELETE unblocks the domain |
-| /scans | GET, POST | GET | source_id, result, found, notes. Append-only operator log |
+| /scans | GET, POST | GET | source_id, result, found, notes. Append-only operator/scanner log |
 | /messages | GET | GET, DELETE | Submitted by the public contact form |
-| /jobs | GET, POST | GET, PUT | company_id, source_id, title, location, country, work_mode, employment_type, is_fresher, description, apply_url, deadline |
-
-Search admin lists with q by company or source name, permission notes, career URL, blocked host, contact email or job title. Scans do not have text filtering. The jobs list takes an optional state. Create and edit always enter pending review. Remove a vacancy from service with archive.
+| /jobs | GET, POST | GET, PUT | company_id, source_id, title, location, country, location_state, location_city, work_mode, employment_type, is_fresher, description, apply_url, source_url, requisition_id, salary_text, qualification, experience_text, skills, graduation_batch, vacancy_count, deadline |
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | /sources/{key}/policy | Enabled, blocked, documented and automation flags |
+| GET | /sources/{key}/policy | Enabled, blocked, documented, granular rights and automation flags |
 | POST | /jobs/{key}/{action} | verify, reject, enqueue, publish, archive or reopen |
+| GET | /jobs/{key}/references | All `JobSourceReference` entries attached to a canonical job |
 | GET | /publishing-queue | Paginated oldest-first entries containing job and queued_at |
-| GET | /stats | Counts of companies, vacancies, sources, career sites, blocks, scans, pending jobs, queued jobs, visible jobs and messages |
-| GET, PUT | /settings | Read or replace publishing_enabled and page_size |
+| GET | /stats | Local counts including discovery, scanning and automation state. See /control for founder metrics |
+| GET, PUT | /settings | Read or replace `publishing_enabled`, `page_size` and optional worker/automation flags |
 
-Source kinds are official, third_party, ats, rss and api. Linked sources cannot switch URL or kind. Career URLs must match the exact source host. A permission cannot move between sources. Collection and reuse must both be documented and current for any non-official source to pass verification. Approval of a manual official listing does not authorize automated access.
+### Phase 2 discovery, bulk import/export & website/career finder
 
-A job proceeds from pending through verify, enqueue and publish. Reject returns pending, verified or queued roles to a rejected state. Archive accepts any nonarchived role. Reopen returns a nonpending role to pending. A state conflict or failed eligibility check returns 409 without changing the queue.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /discovery/taxonomy | Indian states/UTs, industries and statuses |
+| POST | /companies/imports/upload | Streaming upload (CSV, XLSX, JSON/JSONL) creating an import job and preview |
+| GET | /companies/imports | Paginated import history |
+| GET | /companies/imports/{key} | Import job status and chunk progress |
+| GET | /companies/imports/{key}/preview | Preview mapped rows before execution |
+| PUT | /companies/imports/{key}/mapping | Update column mapping |
+| POST | /companies/imports/{key}/{start\|pause\|cancel\|resume} | Control chunked import execution |
+| GET | /companies/imports/{key}/errors | Per-row validation error report |
+| GET | /companies/export | Streaming CSV, JSON or XLSX company database export |
+| POST | /companies/{key}/verify-website | Official Website Finder for one company |
+| POST | /companies/verify-websites | Batch Official Website Finder |
+| POST | /companies/{key}/discover-careers | Discover and verify career pages, sitemaps and ATS boards |
+| GET | /discovery/runs | Incremental discovery run history |
+| POST | /discovery/dataset | Run incremental authorized dataset discovery inside `data/` |
+| POST | /discovery/employers | Sync companies from extracted jobs and active vacancies |
+| POST | /discovery/directory/{source_id} | Run permitted JSON directory discovery |
+
+### Phase 2 candidate sources, Smart Website Scanner, duplicates & reports
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | /sources/import-candidates | Idempotently import all 55 candidate job website URLs (disabled by default) |
+| POST | /sources/{key}/validate | Validate DNS, robots.txt, availability and RSS/API hints |
+| POST | /sources/validate-candidates | Batch validate candidate sources |
+| POST | /sources/{key}/toggle | Enable or disable a source (blocks restricted/blocked hosts) |
+| POST | /sources/{key}/scan-now | Trigger bounded scan for an approved, enabled source |
+| POST | /sources/bulk-scan | Bulk scan selected approved, enabled sources |
+| GET | /ats/adapters | Supported ATS and feed adapters |
+| POST | /scanner/bulk-upload | Stream-parse TXT/CSV/JSON URL list for scanning |
+| POST | /scanner/scan | Start single, multi or bulk URL scan |
+| GET | /scanner/jobs | Paginated scan job history |
+| GET | /scanner/jobs/{key} | Scan progress and counters |
+| POST | /scanner/jobs/{key}/{pause\|resume\|cancel\|rescan} | Cooperative scan job control |
+| GET | /scanner/jobs/{key}/extracted | Paginated extracted job preview records |
+| POST | /scanner/jobs/{key}/save | Manually approve and save selected preview jobs as pending drafts |
+| POST | /scanner/extracted/{item_id}/reject | Reject an extracted preview record |
+| GET | /duplicates | Canonical jobs with attached multi-source references |
+| GET | /scans/failed | Failed and skipped scans |
+| POST | /scans/{key}/retry | Retry a failed scan |
+| GET | /reports/export | Export CSV/JSON reports (`kind=scans\|sources\|jobs`) |
+
+### Phase 2 local automation scheduler
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /automation/status | Automation flags, worker limits (4 HTTP / 1 browser max), active tasks and RAM usage |
+| POST | /automation/toggle | Enable or disable local scheduler and worker limits |
+| POST | /automation/emergency-stop | Immediately stop automation and cancel running tasks/scans |
+| POST | /automation/recover | Recover interrupted tasks/scans from unclean shutdown |
+| GET, POST | /automation/tasks | List or create persistent scheduled tasks |
+| PUT, DELETE | /automation/tasks/{key} | Update or delete a scheduled task |
+| POST | /automation/tasks/{key}/{pause\|resume\|cancel\|run-now} | Task execution controls |
+| GET | /automation/executions | Task execution logs and retry queue |
+
+## Phase 3 · Evidence, release and operations
+
+All admin paths below are relative to `/api/v1/admin`. Requests use the same local checks as the rest of the API.
+
+| Method and path | Result |
+|---|---|
+| GET /control | Live founder metrics, enabled state, peak process memory, worker activity, database size and last backup time, due time, source health and recent failures |
+| GET /website-review | Paginated unresolved company domains |
+| POST /website-review/{id} | An operator decision with boolean `approve` and text `evidence` of at least 12 characters. Unresolved identity conflicts cannot be accepted. |
+| POST /review/{id} | Send an empty object. Assess a pending job or recheck an active one. A link request needs an approved scope, matching employer and sufficient evidence. Returns state, findings, probe and reason. |
+| GET /history/job/{id} or /history/company/{id} | Newest first decision history, including prior and next state and JSON evidence |
+| POST /jobs/{id}/unpublish | Withdraw a published job to verified, with no new automatic release |
+| POST /jobs/{id}/rollback | Reverse a publication into its manual queue. Does not undo content edits or bypass permission checks. |
+| GET /jobs?state=expired | Expired jobs retained for audit. Use the existing reopen action to return to pending. |
+| PUT /settings | Keep existing fields and optionally set `auto_publish` and `freshness_days` (1–90, default 30). Automatic release requires the scheduler, publishing and automatic release switches. Manual release has a separate workflow. |
+
+For public `GET /api/v1/jobs`, `q` searches FTS5 title, skills, location, state, country, qualification, experience, work mode, description, employer and industry. Combine the original filters with `industry`, `salary_min`, `salary_max`, `currency` and `posted_since=YYYY-MM-DD`. Salary bounds overlap disclosed ranges. Posting date differs from publication recency. Existing numbered pages retain total counts. Request `?cursor=start&size=25` for keyset results and pass the returned `next_cursor` URL-encoded with unchanged filters until it is null. Cursor responses contain items, size and next_cursor only.
+
+The career discovery endpoint requires a verified website. Returned `application_candidates` are same-host or recognized ATS links for subsequent evidence checks. They are not approvals. `GET /ats/adapters` lists available code. See [source health](SOURCE_HEALTH.md) for live evidence.
+
+### Task types
+
+Only with explicit authorization, create paused tasks with `POST /automation/tasks`. Supply name, task_type, optional source_id, interval_minutes, max_retries, backoff_seconds and optional payload.limit. Existing company_discovery, website_verify, source_scan, incremental_refresh and source_validate are joined by career_discovery, job_verify, publish, expiry_check and backup. Collection tasks require a permitted source ID. The task interval and next_run_at control scheduled release. Use a source ID to restrict verification, expiry and publishing batches. The global scheduler, individual task and separate automatic publishing switch default off. Emergency stop disables automation and automatic publishing. No task needs to be enabled for normal startup.

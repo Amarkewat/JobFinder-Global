@@ -4,56 +4,52 @@
 
 ```text
 Browser on localhost:3000
-    ├─ Public pages → Next.js server components ─────────────┐
-    └─ Admin, contact and bookmarks → same-origin API proxy ├─ FastAPI on 127.0.0.1:8000
-                                                           └─ SQLAlchemy → local SQLite
+    ├─ Public pages → Next.js server components ───────────────────────────┐
+    └─ Admin, uploads, scanner & bookmarks → same-origin rewrite/proxy ──┤ FastAPI on 127.0.0.1:8000
+                                                                          ├─ Pinned HTTPX + optional Playwright (4 HTTP / 1 browser max)
+                                                                          └─ SQLAlchemy (WAL mode) → local SQLite
 ```
 
-Next.js renders public data without a persistent response cache. Client components handle form submissions, bookmarks, theme and local administration. The browser holds at most 50 saved job IDs and a theme preference. The public API filters those IDs against the same visibility policy as normal search. Next serves its own fonts, icons and SVG. UI and administration share a process to reduce memory use. No background worker or external database is necessary.
+Next.js renders public data without a persistent response cache. Client components handle form submissions, bulk uploads, scanner controls, bookmarks, theme and local administration. Streaming bulk upload routes are excluded from Next.js `proxy.ts` body buffering so large files stream straight to FastAPI disk storage without inflating Node.js RAM on the 8 GB MacBook Air M2.
 
-| Directory | Responsibility |
+| Directory / Module | Responsibility |
 | --- | --- |
-| frontend/src/app | Public routes, navigation shell, admin route and themes |
-| frontend/src/components | Search, cards, bookmark actions, editor, module registry and admin views |
-| frontend/src/lib | Typed request client, parameter normalization and category paths |
-| backend/app | FastAPI routers, database session, SQLAlchemy tables, Pydantic inputs and policy functions |
-| backend/migrations | Reviewed Alembic schema and deployment environment |
-| admin-dashboard | Local operator procedure for the shared Next.js dashboard |
-| local-engine | Future discovery, extraction and review interfaces without transport |
-| automation, firebase | Reserved boundaries for later scheduling and public synchronization |
-| config, data | Configuration notes and ignored runtime data |
-| scripts, tests, .github/workflows | Operations, verification and CI |
+| `frontend/src/app` | Public routes, navigation shell, admin route and themes |
+| `frontend/src/components` | Search filters, cards, bookmark actions, editor, admin workspace and discovery, review and control panels |
+| `frontend/src/lib` | Typed request client, streaming file upload helper and parameter normalization |
+| `backend/app/safety.py` | Domain/HTTPS URL rules, public DNS checks, blocklist & granular permission predicates |
+| `backend/app/net.py` | `PinnedNetworkBackend` DNS-pinned HTTPX client, redirect SSRF checks, byte caps, `robots.txt` & anti-bot detector |
+| `backend/app/discovery` | 36 Indian states/UTs & industry taxonomy, streaming CSV/XLSX/JSON import/export, dataset/employer discovery, Official Website Finder and Career Page Discovery |
+| `backend/app/data` | 55 candidate job website registry, validator and restricted-platform external search links |
+| `backend/app/ats` | Modular adapters for Greenhouse, Lever, Ashby, SmartRecruiters, Workday, JSON-LD `JobPosting`, RSS/Atom, public APIs and permitted HTML |
+| `backend/app/extraction` | Factual 20-field normalizer, multi-signal deduplication (`JobSourceReference`), rule-based standardized summary generator |
+| `backend/app/scanner` | Smart Website Scanner (`ScanJob`, `ScanExtractedJob`, pause/resume/cancel/rescan, preview approval) |
+| `backend/app/automation` | Persistent local scheduler (`ScheduledTask`, `TaskExecution`), exponential backoff retries, crash recovery, resource monitor and emergency stop |
+| `backend/app/routers` | FastAPI routers for `discovery`, `scanner`, `automation` and `control` |
+| `backend/migrations` | Reviewed Alembic revisions (`0d6f3485b22e` Phase 1 + `0b236a32d828` Phase 2 + `c0326b7d3aa1` Phase 3) |
 
-## SQLite schema
+## SQLite schema evolution
 
-Revision `0d6f3485b22e` creates ten application tables and Alembic manages its version table. Each application table uses an integer primary key. All records except settings include a UTC creation timestamp. Stored datetimes use UTC without a suffix. Dates are inclusive through the end of the UTC day.
+Revision `0b236a32d828` extends Phase 1 (`0d6f3485b22e`) while preserving all existing tables, constraints and indexes:
 
-| Table | Fields and constraints |
-| --- | --- |
-| companies | Unique case-insensitive name, unique website, description, indexed two-letter country and checked sector |
-| sources | Unique name and URL, indexed kind and normalized host, enabled flag |
-| permissions | Unique source foreign key, collection and reuse flags, evidence URL, notes and optional expiry |
-| career_sites | Company and source foreign keys, unique URL, indexed host, enabled preference |
-| blocked_websites | Unique normalized host and reason, including subdomain matching |
-| jobs | Indexed company and source foreign keys, title, location, country, work mode, employment type, fresher flag, description, unique application URL, application host, deadline, state and verification/publication timestamps |
-| publishing_queue | Unique job foreign key and enqueue time, one row per queued job |
-| scans | Source foreign key, checked outcome, nonnegative count, notes and composite source/time index |
-| settings | Singleton ID 1, publishing flag and page size checked between 1 and 50. Defaults enabled and 12 |
-| messages | Local contact email, message body and submission timestamp |
+- Extended `companies` (Indian state/district/city, industry, MNC flag, `discovered`/`verified`/`actively_hiring` status, official domain, website verification evidence & confidence, nullable `website`).
+- Extended `sources` (category group, country, candidate/validated/approved/restricted/blocked status, permitted method, external search template, priority, scan frequency, availability & validation timestamps).
+- Extended `permissions` (separate `collection_allowed`, `storage_allowed`, `reuse_allowed`, `republication_allowed`, `commercial_reuse_allowed`, `api_available`, `rss_available`, `playwright_allowed`, `robots_status`, `terms_summary`, `rate_limit_rpm`).
+- Extended `career_sites`, `jobs` (requisition ID, normalized location, salary, experience, qualification, skills, graduation batch, vacancy count, canonical URL, dedup fingerprint, content hash, generated summary), `scans` and `settings` (`automation_enabled` default 0, `emergency_stop`, worker limits 4 HTTP / 1 browser).
+- Added `company_import_jobs`, `company_discovery_runs`, `scan_jobs`, `scan_extracted_jobs`, `job_source_references`, `scheduled_tasks` and `task_executions`.
 
-Jobs have composite state/publication and country/work-mode indexes plus title, deadline, application host and fresher indexes. Exact URLs prevent repeat imports of identical application links. Different URLs for the same vacancy require later duplicate detection. SQLite foreign keys are enabled on connection. The API rejects removal of referenced records. Database cascades cover queue membership and source permissions. Jobs use archival so old bookmarks cannot point at reused vacancy IDs.
+## Publication and safety invariants
 
-## Publication workflow
+- Scheduled collection defaults off. A manual scan can still make external requests. Check [automation scope](AUTOMATION.md) and explicit authorization first.
+- The guarded scanner transport uses `PinnedNetworkBackend` (TCP pinned strictly to public DNS answers while keeping original host for TLS SNI), `trust_env=False`, manual per-hop redirect SSRF validation, streaming byte caps, `robots.txt` evaluation and fail-closed anti-bot/CAPTCHA detection.
+- Automated extraction stages jobs into preview (`ScanExtractedJob`) or `pending` drafts (`jobs`). The manual workflow remains the default. Phase 3 adds a separately gated automation path. Both use backend eligibility checks.
 
-```text
-pending → verified → queued → published → archived
-   └──────── review failure ─→ rejected → pending
-```
+## Phase 3 local operations
 
-A pending job requires manual confirmation. Verification, enqueue and publication recheck the deadline, source activation, permission rules and blocked hosts. Publication also checks the settings switch. One transaction updates the state and queue membership. Reject, reopen, archive or an edit removes any applicable queue entry. Editing a job resets review timestamps.
+- `scripts/india_directory.py` projects business-only GLEIF data into local resumable pages and imports milestones by name and LEI. The company row holds provenance, evidence and status. `website_finder.py` checks registration/name signals, candidate redirects and conflicts. Career discovery requires stronger evidence than a navigation keyword.
+- `review.py` checks employer identity, source and application scope, duplicate signals, dates, factual fields and warning signs. A pending job needs matching evidence to be automatically verified. A successful HTTP status alone has no effect. Temporary or ambiguous failures remain reviewable. Expired roles lose queue membership and leave public search. Manual edits invalidate approval.
+- `review_events` records assessment, monitor, edit, publish, rollback, expiry and company decisions. `routers/control.py` exposes these records and operational counts. The admin dashboard reuses the Next.js layout, local API and theme.
+- `public.py` intersects FTS5 matches with the shared eligibility query. A composite publication timestamp and ID gives deterministic keyset ordering. Both raw search and category views apply the same visibility rules.
+- The scheduler resumes overdue work once, advances intervals from completion, persists cursors and retries with exponential backoff. Exhausted retries require operator action. The HTTP transport caps simultaneous requests at four, browser rendering at one. Scheduled publishing is opt-in, separate from verification and from manual publishing.
 
-Visibility is evaluated on reads. Disabling a source, revoking required rights, blocking a host or passing the deadline suppresses a published record. Restoring eligibility may make it visible again. Archive it to keep it offline. Admin totals distinguish stored vacancies from visible openings. Government and private filters use the employer sector. International uses the job country outside IN.
-
-## Scaling path
-
-Phase 1 uses one Uvicorn process, a small connection pool, bounded pages and two Next.js build workers. Leading-wildcard search remains suitable for a pilot. Profile representative volumes before adding full-text search, cursor pagination, a job worker or a hosted database. Keep authorization and review decisions independent of connector implementations.
+See [database operations](DATABASE.md), [HTTP contract](API.md) and [operational limitations](../KNOWN_ISSUES.md).

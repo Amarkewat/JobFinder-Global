@@ -29,7 +29,9 @@ def make_engine(path: Path):
     @event.listens_for(db, "connect")
     def configure(conn, _):
         conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA busy_timeout=10000")
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
         # Take control of transactions, including DDL, on Python 3.12.
         conn.isolation_level = None
 
@@ -42,6 +44,11 @@ def make_engine(path: Path):
 
 db_path = (ROOT / Settings().jobfinder_db).resolve()
 engine = make_engine(db_path)
+
+
+def open_session() -> Session:
+    """Create a standalone session bound to the current module engine (test-friendly)."""
+    return Session(engine, expire_on_commit=False)
 
 
 def session():

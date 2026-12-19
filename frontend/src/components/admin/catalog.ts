@@ -1,9 +1,11 @@
 import {
   Activity,
   Ban,
+  Bot,
   BriefcaseBusiness,
   Building2,
   ClipboardCheck,
+  CopyCheck,
   Database,
   FileCheck2,
   History,
@@ -37,6 +39,7 @@ export type Module = {
   path?: string;
   stat?: string;
   immutable?: boolean;
+  customOnly?: boolean;
 };
 
 const source: Field = { key: "source_id", name: "Job source", type: "source" };
@@ -44,6 +47,7 @@ const company: Field = { key: "company_id", name: "Company", type: "company" };
 const country: Field = { key: "country", name: "Country code (two letters)", initial: "IN" };
 const enabled: Field = { key: "enabled", name: "Enabled", type: "checkbox" };
 const notes: Field = { key: "notes", name: "Notes", type: "long" };
+
 export const modules: Module[] = [
   {
     slug: "",
@@ -56,14 +60,37 @@ export const modules: Module[] = [
     name: "Companies",
     icon: Building2,
     stat: "companies",
-    description: "Profiles are visible in the public directory as soon as you save them.",
+    description:
+      "Discover, bulk import (CSV/XLSX/JSON), verify official websites, and discover career pages.",
     add: "Add company",
     search: "Company name",
     fields: [
       { key: "name", name: "Company name" },
-      { key: "sector", name: "Sector", options: ["private", "government"] },
+      { key: "sector", name: "Sector", options: ["private", "government"], initial: "private" },
       country,
-      { key: "website", name: "Official website", type: "url" },
+      { key: "state", name: "State / UT", optional: true, placeholder: "Karnataka" },
+      { key: "district", name: "District", optional: true },
+      { key: "city", name: "City", optional: true, placeholder: "Bengaluru" },
+      {
+        key: "industry",
+        name: "Industry",
+        options: [
+          "other",
+          "it_software",
+          "startups",
+          "banking_finance",
+          "bpo_support",
+          "manufacturing",
+          "healthcare",
+          "retail",
+          "engineering",
+          "government",
+          "mnc",
+        ],
+        initial: "other",
+      },
+      { key: "is_mnc", name: "Multinational company (MNC)", type: "checkbox" },
+      { key: "website", name: "Official website", type: "url", optional: true },
       { key: "description", name: "Description", type: "long", optional: true },
     ],
   },
@@ -82,6 +109,8 @@ export const modules: Module[] = [
       source,
       { key: "location", name: "Location" },
       country,
+      { key: "location_state", name: "State / UT", optional: true },
+      { key: "location_city", name: "City", optional: true },
       { key: "work_mode", name: "Work mode", options: ["onsite", "hybrid", "remote"] },
       {
         key: "employment_type",
@@ -89,23 +118,58 @@ export const modules: Module[] = [
         options: ["Full-time", "Part-time", "Contract", "Internship", "Temporary"],
       },
       { key: "apply_url", name: "Official application link", type: "url" },
+      { key: "source_url", name: "Original source URL", type: "url", optional: true },
+      { key: "requisition_id", name: "Requisition ID", optional: true },
+      { key: "posted_at", name: "Posting date (UTC)", type: "date", optional: true },
+      { key: "salary_min", name: "Minimum salary", type: "number", optional: true },
+      { key: "salary_max", name: "Maximum salary", type: "number", optional: true },
+      { key: "salary_currency", name: "Currency code", optional: true },
+      { key: "experience_min_years", name: "Minimum experience (years)", type: "number", optional: true },
+      { key: "experience_max_years", name: "Maximum experience (years)", type: "number", optional: true },
+      { key: "salary_text", name: "Disclosed salary", optional: true, placeholder: "e.g. ₹8–12 LPA" },
+      { key: "qualification", name: "Qualification", optional: true, placeholder: "B.E. / B.Tech / Any Graduate" },
+      { key: "experience_text", name: "Experience", optional: true, placeholder: "0–2 years" },
+      { key: "skills", name: "Required skills (comma-separated)", optional: true },
+      { key: "graduation_batch", name: "Graduation batch", optional: true, placeholder: "2025 / 2026" },
+      { key: "vacancy_count", name: "Vacancy count", type: "number", optional: true },
       { key: "deadline", name: "Closing date (UTC)", type: "date", optional: true },
       { key: "is_fresher", name: "Open to freshers", type: "checkbox" },
       { key: "description", name: "Description", type: "long" },
     ],
   },
   {
+    slug: "website-review",
+    name: "Website review",
+    icon: FileCheck2,
+    description: "Review uncertain company identities and domain conflicts before scanning.",
+  },
+  {
     slug: "sources",
     name: "Job sources",
     icon: Database,
     stat: "sources",
-    description: "Use official only for an employer’s own career site. Enable a source after review.",
+    description:
+      "Manage the 55+ candidate registry, validation, priority, scan frequency, permissions, and scanning.",
     add: "Add source",
     search: "Source name",
     fields: [
       { key: "name", name: "Source name" },
       { key: "kind", name: "Type", options: ["official", "third_party", "ats", "rss", "api"] },
       { key: "url", name: "Source URL", type: "url" },
+      {
+        key: "category_group",
+        name: "Category group",
+        options: ["other", "employer", "ats", "private_fresher", "government", "international", "major_platform"],
+        initial: "other",
+      },
+      {
+        key: "permitted_method",
+        name: "Collection method",
+        options: ["manual_only", "external_search_link", "rss", "api", "ats_api", "html_permitted", "playwright_permitted"],
+        initial: "manual_only",
+      },
+      { key: "priority", name: "Priority (1–100)", type: "number", initial: 50 },
+      { key: "scan_frequency_minutes", name: "Scan frequency (minutes)", type: "number", initial: 1440 },
       enabled,
     ],
   },
@@ -114,15 +178,29 @@ export const modules: Module[] = [
     name: "Permissions",
     icon: FileCheck2,
     description:
-      "Record the grant, scope and reuse terms for each source. One permission record per source.",
+      "Track collection, storage, commercial reuse, republication, robots.txt status, terms, and rate limits.",
     add: "Add permission",
     search: "Permission notes",
     fields: [
       source,
       { key: "evidence_url", name: "Evidence URL", type: "url" },
       { key: "collection_allowed", name: "Collection allowed", type: "checkbox" },
+      { key: "storage_allowed", name: "Storage allowed", type: "checkbox", initial: true },
       { key: "reuse_allowed", name: "Reuse allowed", type: "checkbox" },
+      { key: "republication_allowed", name: "Republication allowed", type: "checkbox", initial: true },
+      { key: "commercial_reuse_allowed", name: "Commercial reuse allowed", type: "checkbox" },
+      { key: "api_available", name: "API available", type: "checkbox" },
+      { key: "rss_available", name: "RSS available", type: "checkbox" },
+      { key: "playwright_allowed", name: "Playwright allowed (when needed)", type: "checkbox" },
+      {
+        key: "robots_status",
+        name: "Robots.txt status",
+        options: ["unchecked", "allowed", "partial", "disallowed", "unreachable"],
+        initial: "unchecked",
+      },
+      { key: "rate_limit_rpm", name: "Rate limit (requests/min)", type: "number", initial: 10 },
       { key: "expires_on", name: "Expires on (UTC)", type: "date", optional: true },
+      { key: "terms_summary", name: "Applicable terms", type: "long", optional: true },
       notes,
     ],
   },
@@ -132,7 +210,7 @@ export const modules: Module[] = [
     icon: ScanLine,
     stat: "career_sites",
     description:
-      "Configure career URLs on the exact source host. Automation is off. Enabling a site saves a preference only.",
+      "Smart Website Scanner: paste single, multiple, or bulk URLs to detect careers, ATS, RSS, sitemaps, and JSON-LD.",
     add: "Add career site",
     search: "Career URL",
     fields: [company, source, { key: "url", name: "Career URL", type: "url" }, enabled],
@@ -174,7 +252,7 @@ export const modules: Module[] = [
     icon: History,
     stat: "scans",
     description:
-      "Record prior authorized checks for reference. Logging a result never requests a website.",
+      "Review scan runs, failed scans, retry candidates, and export scan reports.",
     add: "Log result",
     immutable: true,
     fields: [
@@ -183,6 +261,24 @@ export const modules: Module[] = [
       { key: "found", name: "Jobs found", type: "number", initial: 0 },
       notes,
     ],
+  },
+  {
+    slug: "duplicates",
+    name: "Duplicate records",
+    icon: CopyCheck,
+    stat: "duplicates_tracked",
+    description:
+      "Inspect canonical job records linked to multiple source references via requisition ID, canonical URL, or similarity.",
+    customOnly: true,
+  },
+  {
+    slug: "automation",
+    name: "Automation",
+    icon: Bot,
+    stat: "scheduled_tasks",
+    description:
+      "Local scheduler (off by default), 4 HTTP / 1 browser worker pools, retries, logs, resource monitor, and emergency stop.",
+    customOnly: true,
   },
   {
     slug: "messages",
@@ -205,16 +301,20 @@ export const modules: Module[] = [
     description: "Pausing new publications leaves existing listings visible.",
     fields: [
       { key: "publishing_enabled", name: "Allow manual publishing", type: "checkbox" },
+      { key: "auto_publish", name: "Allow scheduled publishing of jobs that pass all checks", type: "checkbox" },
+      { key: "freshness_days", name: "Maximum age of a posting in days (1–90)", type: "number" },
       { key: "page_size", name: "Default results per page (1–50)", type: "number" },
     ],
   },
 ];
-export const states = ["pending", "verified", "queued", "published", "rejected", "archived"];
+
+export const states = ["pending", "verified", "queued", "published", "rejected", "archived", "expired"];
 export const actions: Record<string, string[]> = {
   pending: ["verify", "reject", "archive"],
   verified: ["enqueue", "reopen", "reject"],
   queued: ["publish", "reopen", "reject"],
-  published: ["archive", "reopen"],
+  published: ["unpublish", "rollback", "archive", "reopen"],
+  expired: ["reopen"],
   rejected: ["reopen", "archive"],
   archived: ["reopen"],
 };
