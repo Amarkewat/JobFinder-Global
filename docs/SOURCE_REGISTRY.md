@@ -1,11 +1,13 @@
 # Source registry · 20 December 2026
 
-Phase 3.1E reconciliation against the local registry. All 55 original candidate URLs remain present. The 44 other rows include four unvisited ATS leads. All 99 sources are disabled. Of 87 permission records, 16 document policy pages, 18 point to robots files and 53 are unverified. All five rights flags are false in every row. See the [pilot report](PHASE_3_1E.md) for scope and outcomes.
+Phase 3.1F update against the local registry (`e7b2c9a4d510`). All 55 original candidate URLs remain present (`#1`–`#55`), alongside the Phase 3.1C–E employer/ATS registry rows (`#56`–`#99`) and five Phase 3.1F API endpoint records (`#100`–`#104`). Ninety-nine legacy/candidate rows plus `#104` USAJOBS Search API (awaiting free local credentials) remain disabled (`enabled=0`). Four documented public developer GET APIs (`#100`–`#103`) are approved strictly for **private localhost search and direct attribution (`private_local`)** with `republication_allowed=0` and `commercial_reuse_allowed=0`. See the [Phase 3.1E pilot report](PHASE_3_1E.md) and [Phase 3.1F local search report](PHASE_3_1F.md).
 
 | Scope | Reachable | Restricted | Error or unreachable | Unchecked | Total |
 |---|---:|---:|---:|---:|---:|
 | Original candidate catalog | 36 | 15 | 4 | 0 | 55 |
-| Entire local registry | 75 | 15 | 4 | 5 | 99 |
+| Phase 3.1E employer/ATS registry | 39 | 0 | 0 | 5 | 44 |
+| Phase 3.1F API endpoints (`#100`–`#104`) | 4 | 0 | 0 | 1 | 5 |
+| Entire local registry | 79 | 15 | 4 | 6 | 104 |
 
 The method is a stored integration preference. Status and on/off are the registry fields. Last check is availability and UTC time, independent of the permission record. A restricted result can reflect a failed robots check even on a manual candidate. External search means link only. Manual-only sources must never be scheduled for scraping. No domain blocks were present at inspection.
 
@@ -149,4 +151,16 @@ These are public registration URLs. Reachability of an employer website or caree
 | 98 | Groww · `https://job-boards.eu.greenhouse.io/groww` | ats · manual_only | candidate · off | No grant | None | — | unchecked · never |
 | 99 | TVS Motor Company · `https://tvsmsampark.darwinbox.in/ms/candidatev2/5ffc190a05f27/careers/allJobs` | ats · manual_only | candidate · off | No grant | None | — | unchecked · never |
 
-For updates, read current public URLs and structured flags in local read-only mode. Verify catalog membership by normalized URL. Review any new host, path, evidence or restriction for privacy before documenting it. Do not export raw permission notes, internal records, personal contacts or query strings. Keep historical probe evidence separate from later health checks. See [the Phase 3.1 read-only audit](PHASE_3_1_AUDIT.md) for the per-source rights and verification gap assessment of `#32`, `#37`, `#56`, `#57`, and `#58`.
+## Phase 3.1F documented public API endpoints (`private_local` only)
+
+Rights below extend the display tuple to **collect / store / local_display / reuse / republish / commercial**. `#100`–`#103` carry explicit GET developer API terms permitting attributed local developer search while forbidding third-party commercial syndication (`republish=0 / commercial=0`). `#104` uses US OPM Public Domain terms (`17 U.S.C. 105`) and stays disabled pending free `USAJOBS_API_KEY` + `USAJOBS_USER_AGENT` env credentials.
+
+| ID | Source and registered URL | Kind and method | Registry | Rights (`c/s/l/r/p/m`) | Evidence | Robots and hints | Last check (UTC) |
+|---:|---|---|---|---|---|---|---|
+| 100 | Remotive Public API · `https://remotive.com/api/remote-jobs` | api · api | approved · on | 1 / 1 / 1 / 1 / 0 / 0 | `https://remotive.com/api/remote-jobs#legal-notice` (`terms_documented`) | allowed · API | reachable · 2026-12-20 17:08:27 |
+| 101 | Remote OK Public API · `https://remoteok.com/api` | api · api | approved · on | 1 / 1 / 1 / 1 / 0 / 0 | `https://remoteok.com/api#legal` (`terms_documented`) | allowed · API | reachable · 2026-12-20 17:08:32 |
+| 102 | Himalayas Public API · `https://himalayas.app/jobs/api` | api · api | approved · on | 1 / 1 / 1 / 1 / 0 / 0 | `https://himalayas.app/terms` (`terms_documented`) | allowed · API | reachable · 2026-12-20 17:08:33 |
+| 103 | Arbeitnow Public API · `https://www.arbeitnow.com/api/job-board-api` | api · api | approved · on | 1 / 1 / 1 / 1 / 0 / 0 | `https://www.arbeitnow.com/api/job-board-api` (`terms_documented`) | allowed · API | reachable · 2026-12-20 17:08:38 |
+| 104 | USAJOBS Search API · `https://data.usajobs.gov/api/search` | api · api | validated · off | 0 / 1 / 1 / 1 / 0 / 0 | `https://developer.usajobs.gov/API-Reference/GET-api-Search` (`terms_documented`) | partial · API | unchecked · never |
+
+For updates, read current public URLs and structured flags in local read-only mode. Verify catalog membership by normalized URL. Review any new host, path, evidence or restriction for privacy before documenting it. Do not export raw permission notes, internal records, personal contacts or query strings. Keep historical probe evidence separate from later health checks. See [the Phase 3.1 read-only audit](PHASE_3_1_AUDIT.md) for the per-source rights and verification gap assessment of `#32`, `#37`, `#56`, `#57`, and `#58`, and [the Phase 3.1F report](PHASE_3_1F.md) for `#100`–`#104`.

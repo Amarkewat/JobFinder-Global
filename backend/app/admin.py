@@ -46,6 +46,11 @@ from .safety import (
     classify_evidence_quality,
     documented,
     is_robots_evidence_url,
+    local_collection_ready,
+    local_display_permitted,
+    local_eligible,
+    local_visible,
+    source_operational,
     unblocked,
     visible,
 )
@@ -228,12 +233,12 @@ def save(db, model, data, key=None):
         for field, value in values.items():
             setattr(row, field, value)
     if model is Permission and source.enabled and not db.scalar(
-        select(Source.id).where(Source.id == source.id, authorized_source())
+        select(Source.id).where(Source.id == source.id, source_operational())
     ):
         source.enabled = False
         log(db, "source", source.id, "disable", "enabled", "disabled", reason="Permission no longer valid")
-    if model is Source and row.enabled and not db.scalar(select(Source.id).where(Source.id == key, authorized_source())):
-        raise HTTPException(409, "Source needs a current grant and verified employer endpoint")
+    if model is Source and row.enabled and not db.scalar(select(Source.id).where(Source.id == key, source_operational())):
+        raise HTTPException(409, "Source needs a current grant and verified endpoint or local API license")
     db.commit()
     if model is Permission and source is not None:
         log(
@@ -421,9 +426,13 @@ def _job_quality_summary(db, job: Job) -> dict:
         perm_warning = "robots.txt alone does not grant republication or commercial reuse rights"
     elif not perm.commercial_reuse_allowed:
         perm_warning = "Commercial reuse is not authorized"
+    local_ok = bool(db.scalar(select(Job.id).where(Job.id == job.id, local_eligible())))
     return {
         "publication_eligible": bool(not findings and job.verified_at and job.state in ("verified", "queued")
                                      and settings.publishing_enabled and not settings.emergency_stop),
+        "local_eligible": local_ok,
+        "visibility_scope": job.visibility_scope,
+        "local_searchable": bool(db.scalar(select(Job.id).where(Job.id == job.id, local_visible()))),
         "manual_gates_clear": not findings and not settings.emergency_stop
                               and job.state in ("pending", "verified", "queued"),
         "blockers": findings,
@@ -432,6 +441,7 @@ def _job_quality_summary(db, job: Job) -> dict:
         "unknown_location": unknown_loc,
         "invalid_qualification": invalid_qual,
         "source_permission_warning": perm_warning,
+        "local_display_allowed": bool(perm.local_display_allowed) if perm else False,
         "commercial_reuse_allowed": bool(perm.commercial_reuse_allowed) if perm else False,
         "source_evidence_quality": perm.evidence_quality if perm else "none",
         "source_name": job.source.name if job.source else None,
@@ -564,10 +574,10 @@ def transition(
     if action in ("verify", "enqueue", "publish"):
         enforce_manual_gates(db, job, action)
     if action == "quarantine":
-        job.published_at = job.verified_at = None
+        job.published_at = job.verified_at = job.local_published_at = None
         job.quarantine_reason = payload.reason or "Manual quarantine by operator"
     if action == "reject":
-        job.published_at = job.verified_at = None
+        job.published_at = job.verified_at = job.local_published_at = None
         job.rejection_code = job.rejection_code or "OPERATOR_REJECTED"
         job.rejection_reason = payload.reason or "Rejected by operator review"
     if action == "verify":
@@ -578,12 +588,13 @@ def transition(
         db.add(QueueItem(job_id=key))
     if action == "publish":
         job.published_at = now()
+        job.visibility_scope = "public_export"
         if job.company.company_status != "actively_hiring":
             job.company.company_status = "actively_hiring"
     if job.state == "queued":
         db.execute(delete(QueueItem).where(QueueItem.job_id == key))
     if action == "reopen":
-        job.verified_at = job.published_at = None
+        job.verified_at = job.published_at = job.local_published_at = None
         job.quarantine_reason = None
         job.rejection_code = None
         job.rejection_reason = None
@@ -650,6 +661,36 @@ def restore_permission(key: RecordId, data: TransitionIn, db: DB):
     return perm
 
 
+@router.post("/jobs/{key}/activate-local")
+def activate_local_job(key: RecordId, db: DB, payload: TransitionIn | None = None):
+    """Activate an eligible vacancy exclusively for localhost search under private local display rights."""
+    from .discovery.job_importer import try_activate_local_job
+
+    app_settings = require(db, AppSettings, 1)
+    if app_settings.emergency_stop:
+        raise HTTPException(409, "Emergency stop is active")
+    job = require(db, Job, key)
+    if job.state in ("quarantined", "rejected", "archived"):
+        raise HTTPException(409, f"Cannot locally activate a {job.state} job")
+    if not try_activate_local_job(db, job, actor="activate_local"):
+        raise HTTPException(409, "Job does not satisfy source local display rights, freshness, or safety requirements")
+    db.commit()
+    return _serialize_admin_job(db, job)
+
+
+@router.post("/jobs/{key}/deactivate-local")
+def deactivate_local_job(key: RecordId, db: DB, payload: TransitionIn | None = None):
+    """Remove a vacancy from local private search and return it to pending."""
+    job = require(db, Job, key)
+    before = job.state
+    job.local_published_at = None
+    job.verified_at = None
+    job.state = "pending"
+    log(db, "job", job.id, "deactivate_local", before, "pending", reason=payload.reason if payload else None)
+    db.commit()
+    return _serialize_admin_job(db, job)
+
+
 @router.get("/publishing-queue")
 def queue(db: DB, pages: Pages):
     query = select(QueueItem).options(joinedload(QueueItem.job)).order_by(QueueItem.created_at)
@@ -674,9 +715,12 @@ def policy(key: RecordId, db: DB):
         ),
         "collection_allowed": bool(perm.collection_allowed) if perm else False,
         "storage_allowed": bool(perm.storage_allowed) if perm else False,
+        "local_display_allowed": bool(perm.local_display_allowed) if perm else False,
         "reuse_allowed": bool(perm.reuse_allowed) if perm else False,
         "republication_allowed": bool(perm.republication_allowed) if perm else False,
         "commercial_reuse_allowed": bool(perm.commercial_reuse_allowed) if perm else False,
+        "local_collection_ready": bool(db.scalar(select(Source.id).where(Source.id == key, local_collection_ready()))),
+        "local_display_ready": bool(db.scalar(select(Source.id).where(Source.id == key, local_display_permitted()))),
         "expires_on": perm.expires_on if perm else None,
         "evidence_quality": perm.evidence_quality if perm else "unverified",
         "revoked_at": perm.revoked_at if perm else None,
@@ -702,6 +746,7 @@ def stats(db: DB):
         "quarantined": select(Job).where(Job.state == "quarantined"),
         "rejected": select(Job).where(Job.state == "rejected"),
         "queued": select(QueueItem),
+        "local_searchable": select(Job).where(local_visible()),
         "published": select(Job).where(visible()),
         "messages": select(Message),
         "discovered_companies": select(Company).where(Company.company_status == "discovered"),

@@ -139,10 +139,30 @@ def upsert_job_source_reference(
     return ref
 
 
+def infer_company_sector(
+    source: Source | None = None,
+    *,
+    apply_url: str | None = None,
+    source_url: str | None = None,
+    sector_hint: str | None = None,
+) -> str:
+    """Infer whether an employer belongs to government or private sector from explicit evidence."""
+    if sector_hint in ("government", "private"):
+        return sector_hint
+    if source is not None and source.kind == "government":
+        return "government"
+    for raw_url in (apply_url, source_url, source.url if source else None):
+        host = (urlsplit(raw_url or "").hostname or "").lower()
+        if host and host.endswith((".gov", ".gov.in", ".nic.in", ".gov.uk", ".gc.ca", ".europa.eu")):
+            return "government"
+    return "private"
+
+
 def resolve_or_create_company(
     db,
     company_name: str,
     *,
+    sector: str = "private",
     headquarters_country: str | None = None,
     headquarters_state: str | None = None,
     headquarters_city: str | None = None,
@@ -153,7 +173,7 @@ def resolve_or_create_company(
         return existing
     comp = Company(
         name=clean,
-        sector="private",
+        sector=sector if sector in ("government", "private") else "private",
         country=(headquarters_country or UNKNOWN_COUNTRY)[:2].upper(),
         state=headquarters_state,
         city=headquarters_city,
@@ -177,6 +197,8 @@ def save_candidate_to_drafts(
     source_id: int,
     company_id: int | None = None,
     extraction_method: str = "scanner",
+    visibility_scope: str = "private_local",
+    source_evidence: str | None = None,
 ) -> tuple[Job, bool]:
     """Save extracted job as a pending draft or attach source reference to existing canonical job.
 
@@ -200,7 +222,11 @@ def save_candidate_to_drafts(
         raise ValueError(f"Rejected non-vacancy candidate ({bad[0]}): {bad[1]}")
 
     if company_id is None:
-        company = resolve_or_create_company(db, data.company_name)
+        company = resolve_or_create_company(
+            db,
+            data.company_name,
+            sector=infer_company_sector(source, apply_url=data.apply_url, source_url=data.source_url),
+        )
     else:
         company = db.get(Company, company_id)
         if company is None:
@@ -313,6 +339,10 @@ def save_candidate_to_drafts(
         content_hash=data.content_hash,
         generated_summary=summary,
         last_checked_at=now(),
+        visibility_scope=visibility_scope,
+        job_category=data.job_category,
+        ingestion_method=extraction_method[:32] or "scanner",
+        source_evidence=source_evidence[:2000] if source_evidence else None,
     )
     db.add(job)
     db.flush()

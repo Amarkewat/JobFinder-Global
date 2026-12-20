@@ -1,6 +1,14 @@
 # Limits and open evidence
 
-## Phase 3.1E · 20 December 2026
+## Phase 3.1F · 20 December 2026
+
+- Public/commercial exports intentionally remain `0` (`published=0`): all `354` live collected jobs come from non-commercial/attribution-only developer APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) strictly partitioned under `visibility_scope='private_local'` for localhost display only. `/api/v1/public-export/jobs` and `/api/v1/jobs?scope=public` return `0`.
+- Domestic Indian government/employer portals (`#1..#30`, `#57..#99`) remain disabled for automated collection (`0` written employer consent grants; `32` outreach drafts unsent). National Indian jobs remain `0` in local automated search unless entered manually via `/admin/job-imports` or searched externally via `/external-search`.
+- `USAJOBS Search API` (`#104`) requires free operator-supplied `USAJOBS_API_KEY` + `USAJOBS_USER_AGENT` env configuration before activation.
+- All `64` legacy Phase 3.1B audit records preserve their exact reviewed states (`56 pending`, `3 quarantined`, `5 rejected` after restoring two UI-reopened `#63/#64` rejections with logged audit events); one fetched API item (`#78`, >30 days old) remains `pending` under the active freshness gate.
+- `KEWAT AI VIDEO ANALYZER PRO` (`PID 27969`, Python 3.13, ~9.9 MB RSS on `127.0.0.1:8765`) remains running undisturbed alongside localhost-only JobFinder (`127.0.0.1:8000` / `localhost:3000`). See [Phase 3.1F details](docs/PHASE_3_1F.md).
+
+## Phase 3.1E · 20 December 2026 (prior baseline)
 
 No commercial vacancy grant exists for any of the 99 disabled sources. The public feed is empty by design. Pine Labs and Blue Dart remain in identity review. Eleven verified employers still lack a verified recruitment page. ATS markers and links have no confirmed board ownership. The public-link registry and factual seeds carry no vacancy license. The 27 new records have no inferred state or city. Restricted sites, failed DNS, TLS and robots checks were left untouched. There is no multi-user authentication. Keep both servers local. See [remaining evidence](docs/PHASE_3_1E.md).
 
@@ -24,7 +32,7 @@ No commercial vacancy grant exists for any of the 99 disabled sources. The publi
 ## Handover limits
 
 <!-- ai:issues -->
-No permitted collection endpoints. All 64 jobs are private with 56 pending, three quarantined and five rejected. Two identity conflicts and 11 employers without verified careers remain. Keep localhost only.
+Public export remains zero published by policy. Direct Indian employer portals lack written consent, and USAJOBS awaits free credentials. Keep services restricted to localhost.
 
 - Git history alone does not preserve later local changes, ignored runtime data or operating approvals. Review exported diffs locally before any commit or push.
 - Installed Antigravity conventions and skill files were verified locally and Antigravity read-only handover succeeded; interactive IDE command menu execution remains manual.

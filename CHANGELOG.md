@@ -1,5 +1,9 @@
 # Change log
 
+## Phase 3.1F · Real Job Data Activation and Local Search · 20 December 2026
+
+Decoupled `Permission.local_display_allowed` and `Job.visibility_scope` (`'private_local' | 'public_export'`) via reversible migration `e7b2c9a4d510`; activated 4 documented developer GET APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) strictly for localhost search while leaving `#104` USAJOBS (`USAJOBSAdapter` added) and legacy/employer sources disabled; added manual factual entry, offline URL-reference import, and streaming CSV/XLSX/JSON job imports (`/admin/job-imports`) with automatic `.gov` sector classification; added Scan Now progress UI (`/admin/sources`), 16-board external search links (`/external-search`), `/internships`, and `/experienced-jobs`; fixed detached SQLAlchemy session loading in `scanner/service.py`; and ran a bounded 4-API pilot (`59 / 200` HTTP requests total -> **354 verified locally searchable vacancies**, **`0` public exports**, `92` passing pytest cases, desktop/mobile Playwright smoke passed). See [Phase 3.1F report](docs/PHASE_3_1F.md).
+
 ## Phase 3.1E · 20 December 2026
 
 Preserved original website seed evidence and blank legal names. Linked discovery distinguishes employer career pages, vendor markers and unverified board links. Rechecked permission, ownership, recency, provenance and application evidence at manual review and public read boundaries. The existing Acquisition Center now shows measured pilot results and all 32 draft requests. Removed the assumed upload license and corrected seed-tab overflow. See [pilot evidence](docs/PHASE_3_1E.md). No new migration.

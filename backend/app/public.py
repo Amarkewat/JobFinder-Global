@@ -1,8 +1,9 @@
 from datetime import date, datetime, timedelta
+import ipaddress
 import re
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy import func, or_, select, text, tuple_
 from sqlalchemy.orm import joinedload
 
@@ -10,11 +11,75 @@ from .common import DB, Pages, Search, paginate, require
 from .data.candidate_sources import build_external_search_links
 from .database import now
 from .discovery.india_geo import INDIAN_STATES_AND_UTS, INDUSTRIES
+from .extraction.normalizer import JOB_CATEGORIES
 from .models import AppSettings, CareerSite, Company, Job, Message
-from .safety import visible
+from .safety import local_visible, visible
 from .schemas import Category, Country, Industry, MessageIn, RecordId
 
 router = APIRouter(prefix="/api/v1", tags=["Discovery"])
+
+
+def _is_loopback_host_header(raw: str) -> bool:
+    for item in raw.split(","):
+        host = item.strip().lower()
+        if not host:
+            continue
+        if host.startswith("[") and "]" in host:
+            host = host[1 : host.index("]")]
+        elif ":" in host and host.count(":") == 1:
+            host = host.split(":", 1)[0]
+        if host not in ("localhost", "127.0.0.1", "::1"):
+            return False
+    return True
+
+
+def _is_loopback_ip_header(raw: str) -> bool:
+    for item in raw.split(","):
+        token = item.strip().strip('"').strip("[]")
+        if not token:
+            continue
+        if token.lower() == "localhost":
+            continue
+        if ":" in token and token.count(":") == 1 and "." in token:
+            token = token.split(":", 1)[0]
+        try:
+            if not ipaddress.ip_address(token).is_loopback:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def _is_localhost_request(request: Request) -> bool:
+    """Permit private_local listings strictly on direct loopback or local Next.js loopback proxy requests."""
+    if not request.client or request.client.host not in ("127.0.0.1", "::1", "localhost"):
+        return False
+    if (request.url.hostname or "").lower() not in ("localhost", "127.0.0.1", "::1"):
+        return False
+    xf_host = request.headers.get("x-forwarded-host", "")
+    if xf_host and not _is_loopback_host_header(xf_host):
+        return False
+    xf_for = request.headers.get("x-forwarded-for", "")
+    if xf_for and not _is_loopback_ip_header(xf_for):
+        return False
+    fwd = request.headers.get("forwarded", "")
+    if fwd:
+        for seg in fwd.split(","):
+            for part in seg.split(";"):
+                k, _, v = part.strip().partition("=")
+                k = k.lower()
+                v = v.strip().strip('"')
+                if k == "host" and not _is_loopback_host_header(v):
+                    return False
+                if k == "for" and not _is_loopback_ip_header(v):
+                    return False
+    return True
+
+
+def _visibility_filter(request: Request, scope: str = "auto"):
+    if scope != "public" and _is_localhost_request(request):
+        return or_(visible(), local_visible())
+    return visible()
 
 
 def listing(job: Job) -> dict:
@@ -51,49 +116,60 @@ def listing(job: Job) -> dict:
                 "posted_at",
                 "source_url",
                 "verified_at",
+                "local_published_at",
+                "visibility_scope",
+                "job_category",
+                "ingestion_method",
                 "generated_summary",
             )
         },
-        # Automated releases display generated facts, never raw source prose.
-        "description": job.generated_summary if job.source_references and job.generated_summary else job.description,
+        # Private or automated releases display generated factual summaries + source attribution.
+        "description": job.generated_summary if (job.source_references or job.visibility_scope == "private_local") and job.generated_summary else job.description,
+        "is_local_only": job.visibility_scope == "private_local",
         "company_name": job.company.name,
         "sector": job.company.sector,
         "source_name": job.source.name if job.source else None,
     }
 
 
-@router.get("/jobs")
-def jobs(
+def _query_jobs(
     db: DB,
     pages: Pages,
-    q: Search = "",
-    location: Search = "",
+    vis_filter,
+    *,
+    q: str = "",
+    location: str = "",
     category: Category | None = None,
-    company_id: RecordId | None = None,
-    ids: Annotated[list[RecordId] | None, Query(max_length=50)] = None,
-    state: Search = "",
-    city: Search = "",
-    exp_min: int | None = Query(None, ge=0, le=50),
-    exp_max: int | None = Query(None, ge=0, le=50),
+    company_id: int | None = None,
+    ids: list[int] | None = None,
+    state: str = "",
+    city: str = "",
+    country: str | None = None,
+    exp_min: int | None = None,
+    exp_max: int | None = None,
     fresher_only: bool | None = None,
-    cursor: str | None = Query(None, max_length=64),
-    salary_min: float | None = Query(None, ge=0, allow_inf_nan=False),
-    salary_max: float | None = Query(None, ge=0, allow_inf_nan=False),
-    currency: str | None = Query(None, pattern="^[A-Za-z]{3}$"),
+    experienced_only: bool | None = None,
+    employment_type: str = "",
+    job_category: str = "",
+    qualification: str = "",
+    cursor: str | None = None,
+    salary_min: float | None = None,
+    salary_max: float | None = None,
+    currency: str | None = None,
     posted_since: date | None = None,
     industry: Industry | None = None,
-    recent_days: int | None = Query(None, ge=1, le=365),
+    recent_days: int | None = None,
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
 ):
+    sort_ts = func.coalesce(Job.published_at, Job.local_published_at, Job.posted_at, Job.created_at)
     query = (
         select(Job)
         .join(Company)
         .options(joinedload(Job.company), joinedload(Job.source))
-        .where(visible())
+        .where(vis_filter)
     )
     if q.strip():
-        # Bind a literal prefix conjunction. Never accept user FTS operators.
         tokens = re.findall(r"[^\W_]+", q, re.UNICODE)
         if tokens:
             match = " AND ".join(f'"{t}"*' for t in tokens)
@@ -111,7 +187,9 @@ def jobs(
     if salary_max is not None:
         query = query.where(func.coalesce(Job.salary_min, Job.salary_max) <= salary_max)
     if posted_since:
-        query = query.where(Job.posted_at >= datetime.combine(posted_since, datetime.min.time()))
+        query = query.where(sort_ts >= datetime.combine(posted_since, datetime.min.time()))
+    if country:
+        query = query.where(Job.country == country.upper())
     if location.strip():
         loc = location.strip()
         query = query.where(
@@ -152,30 +230,38 @@ def jobs(
         query = query.where(Company.sector == sector)
     if work_mode:
         query = query.where(Job.work_mode == work_mode)
-    if fresher_only is True:
-        query = query.where(Job.is_fresher)
-    if exp_min is not None:
-        query = query.where(
-            or_(Job.experience_min_years.is_(None), Job.experience_min_years >= exp_min)
-        )
-    if exp_max is not None:
+    if employment_type.strip():
+        query = query.where(Job.employment_type.icontains(employment_type.strip(), autoescape=True))
+    if job_category.strip():
+        query = query.where(Job.job_category == job_category.strip().lower())
+    if qualification.strip():
+        ql = qualification.strip()
         query = query.where(
             or_(
-                Job.is_fresher & (exp_max >= 0),
-                Job.experience_min_years <= exp_max,
+                Job.qualification.icontains(ql, autoescape=True),
+                Job.required_qualification.icontains(ql, autoescape=True),
+                Job.preferred_qualification.icontains(ql, autoescape=True),
+                Job.description.icontains(ql, autoescape=True),
             )
         )
+    if fresher_only is True:
+        query = query.where(Job.is_fresher)
+    if experienced_only is True:
+        query = query.where(or_(Job.is_fresher.is_(False), Job.experience_min_years >= 1))
+    if exp_min is not None:
+        query = query.where(or_(Job.experience_min_years.is_(None), Job.experience_min_years >= exp_min))
+    if exp_max is not None:
+        query = query.where(or_(Job.is_fresher & (exp_max >= 0), Job.experience_min_years <= exp_max))
     if recent_days is not None:
         cutoff = now() - timedelta(days=recent_days)
-        query = query.where(Job.published_at >= cutoff)
+        query = query.where(sort_ts >= cutoff)
     if company_id:
         query = query.where(Job.company_id == company_id)
     if ids:
         query = query.where(Job.id.in_(ids))
-    query = query.order_by(Job.published_at.desc(), Job.id.desc())
+    query = query.order_by(sort_ts.desc(), Job.id.desc())
     if cursor is None:
         return paginate(db, query, pages, listing)
-    # Cursor mode avoids both COUNT and OFFSET, including the first page.
     if cursor != "start":
         try:
             stamp, key = cursor.split("|")
@@ -184,18 +270,87 @@ def jobs(
                 raise ValueError
         except (ValueError, OverflowError):
             raise HTTPException(422, "Invalid cursor")
-        query = query.where(tuple_(Job.published_at, Job.id) < (issued, int(key)))
+        query = query.where(tuple_(sort_ts, Job.id) < (issued, int(key)))
     size = pages[1] or db.get(AppSettings, 1).page_size
     rows = db.scalars(query.limit(size + 1)).all()
     next_cursor = None
     if len(rows) > size:
         last = rows[size - 1]
-        next_cursor = f"{last.published_at.isoformat()}|{last.id}"
+        ts_val = last.published_at or last.local_published_at or last.posted_at or last.created_at
+        next_cursor = f"{ts_val.isoformat()}|{last.id}"
     return {"items": [listing(j) for j in rows[:size]], "size": size, "next_cursor": next_cursor}
 
 
+@router.get("/jobs")
+def jobs(
+    request: Request,
+    db: DB,
+    pages: Pages,
+    q: Search = "",
+    location: Search = "",
+    category: Category | None = None,
+    company_id: RecordId | None = None,
+    ids: Annotated[list[RecordId] | None, Query(max_length=50)] = None,
+    state: Search = "",
+    city: Search = "",
+    country: Country | None = None,
+    exp_min: int | None = Query(None, ge=0, le=50),
+    exp_max: int | None = Query(None, ge=0, le=50),
+    fresher_only: bool | None = None,
+    experienced_only: bool | None = None,
+    employment_type: Search = "",
+    job_category: Search = "",
+    qualification: Search = "",
+    cursor: str | None = Query(None, max_length=64),
+    salary_min: float | None = Query(None, ge=0, allow_inf_nan=False),
+    salary_max: float | None = Query(None, ge=0, allow_inf_nan=False),
+    currency: str | None = Query(None, pattern="^[A-Za-z]{3}$"),
+    posted_since: date | None = None,
+    industry: Industry | None = None,
+    recent_days: int | None = Query(None, ge=1, le=365),
+    sector: Literal["government", "private"] | None = None,
+    work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
+    scope: Literal["auto", "local", "public"] = "auto",
+):
+    return _query_jobs(
+        db, pages, _visibility_filter(request, scope),
+        q=q, location=location, category=category, company_id=company_id, ids=ids,
+        state=state, city=city, country=country, exp_min=exp_min, exp_max=exp_max,
+        fresher_only=fresher_only, experienced_only=experienced_only,
+        employment_type=employment_type, job_category=job_category, qualification=qualification,
+        cursor=cursor, salary_min=salary_min, salary_max=salary_max, currency=currency,
+        posted_since=posted_since, industry=industry, recent_days=recent_days,
+        sector=sector, work_mode=work_mode,
+    )
+
+
 @router.get("/jobs/{job_id}")
-def job_detail(job_id: RecordId, db: DB):
+def job_detail(job_id: RecordId, request: Request, db: DB, scope: Literal["auto", "local", "public"] = "auto"):
+    job = db.scalar(
+        select(Job)
+        .options(joinedload(Job.company), joinedload(Job.source))
+        .where(Job.id == job_id, _visibility_filter(request, scope))
+    )
+    if job is None:
+        raise HTTPException(404, "This opening is unavailable")
+    return listing(job)
+
+
+@router.get("/public-export/jobs")
+def public_export_jobs(
+    db: DB,
+    pages: Pages,
+    q: Search = "",
+    location: Search = "",
+    category: Category | None = None,
+    cursor: str | None = Query(None, max_length=64),
+):
+    """Strict public/cloud-sync projection endpoint: ALWAYS excludes private_local jobs regardless of host."""
+    return _query_jobs(db, pages, visible(), q=q, location=location, category=category, cursor=cursor)
+
+
+@router.get("/public-export/jobs/{job_id}")
+def public_export_job_detail(job_id: RecordId, db: DB):
     job = db.scalar(
         select(Job)
         .options(joinedload(Job.company), joinedload(Job.source))
@@ -234,11 +389,12 @@ def companies(
 
 
 @router.get("/companies/{company_id}")
-def company_detail(company_id: RecordId, db: DB):
+def company_detail(company_id: RecordId, request: Request, db: DB):
     company = require(db, Company, company_id)
     if company.company_status == "quarantined":
         raise HTTPException(404, "Company record is unavailable")
-    active_count = int(db.scalar(select(func.count(Job.id)).where(Job.company_id == company.id, visible())) or 0)
+    vis = _visibility_filter(request, "auto")
+    active_count = int(db.scalar(select(func.count(Job.id)).where(Job.company_id == company.id, vis)) or 0)
     career_pages = []
     if company.website_status == "verified":
         sites = db.scalars(
@@ -285,8 +441,26 @@ def company_detail(company_id: RecordId, db: DB):
 
 
 @router.get("/external-search-links")
-def external_search_links(db: DB, q: Search = "", location: Search = ""):
-    return {"items": build_external_search_links(db, q=q, location=location)}
+def external_search_links(
+    db: DB,
+    q: Search = "",
+    location: Search = "",
+    work_mode: Search = "",
+    experience: Search = "",
+    employment_type: Search = "",
+    fresher_only: bool = False,
+):
+    return {
+        "items": build_external_search_links(
+            db,
+            q=q,
+            location=location,
+            work_mode=work_mode,
+            experience=experience,
+            employment_type=employment_type,
+            fresher_only=fresher_only,
+        )
+    }
 
 
 @router.get("/taxonomy")
@@ -294,7 +468,13 @@ def public_taxonomy():
     return {
         "indian_states_and_uts": list(INDIAN_STATES_AND_UTS),
         "industries": list(INDUSTRIES),
+        "job_categories": list(JOB_CATEGORIES),
+        "qualifications": [
+            "B.Tech", "B.E.", "M.Tech", "M.E.", "BCA", "MCA", "BSc", "MSc",
+            "MBA", "BCom", "MCom", "ITI", "Diploma", "PhD", "Graduate", "Postgraduate", "12th Pass", "10th Pass",
+        ],
         "work_modes": ["onsite", "hybrid", "remote"],
+        "employment_types": ["Full-time", "Part-time", "Contract", "Internship", "Temporary"],
     }
 
 

@@ -1,6 +1,14 @@
 # Task register
 
-## Phase 3.1E · 20 December 2026
+## Phase 3.1F · 20 December 2026
+
+- [x] Audit `safety.py`, decouple `local_display_allowed` + `Job.visibility_scope='private_local'` from `public_export` / `commercial_reuse_allowed`, and upgrade SQLite to `e7b2c9a4d510`.
+- [x] Verify terms/robots on candidate APIs (`51` requests), approve Remotive `#100`, Remote OK `#101`, Himalayas `#102`, and Arbeitnow `#103` strictly for `private_local`, keep restricted/unconsented `#1..#99` & key-gated `#104` USAJOBS disabled, and execute bounded 4-API pilot (`8` requests -> **354 verified locally searchable vacancies**, `0` published/public).
+- [x] Implement `/admin/job-imports` (manual entry, URL references without scraping, CSV/XLSX/JSON upload/preview/execute), Scan Now progress UI (`/admin/sources`), `/internships`, `/experienced-jobs`, `/external-search` (`16` job boards), and extended FTS5/API filters.
+- [ ] Optional free registration & configuration of `USAJOBS_API_KEY` + `USAJOBS_USER_AGENT` env vars to unlock `#104` USAJOBS public-domain federal feed locally.
+- [ ] Founder review of `32` unsent Indian employer outreach drafts (`#57..#99`), Pine Labs & Blue Dart identity conflicts, and separate approval before public publication or Phase 4.
+
+## Phase 3.1E · 20 December 2026 (prior baseline)
 
 - [x] Complete the [bounded employer pilot](docs/PHASE_3_1E.md), safety fixes, local drafts, registry and full verification. Stop at 50 screened employers.
 - [ ] Founder review of 32 unsent drafts and the Pine Labs and Blue Dart identity conflicts. No outreach approval yet.
@@ -37,10 +45,10 @@ Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketi
 ## Approval queue
 
 <!-- ai:pending -->
-Written employer consent, board ownership evidence and two identity conflicts remain open. No expansion, messages, collection, publication or automation are approved.
+Direct Indian employer written consents, optional free USAJOBS developer registration, commercial republication permissions, and all Phase 4 to 13 features remain unapproved.
 
 <!-- ai:next -->
-Founder review of draft requests for employers with verified openings pages. Obtain separate approval before any outreach or further acquisition.
+Founder review of Phase 3.1F local search at localhost port 3000, optional free USAJOBS credential setup, or next approved employer outreach and Phase 4 planning.
 
 - [x] **3.1B data remediation, schema & extraction engine upgrades (completed cleanly on live DB after isolated verification)** — Verified online backup (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migrated live SQLite to `f3b19c4d2e10`, quarantined `#1, #3, #4` (removing `#3, #4` from public listings and FTS), rejected `#60–64` HTML nav-page false positives, quarantined `#53`, demoted unsupported `actively_hiring` on `#2, #3`, revoked/paused `#32, #37` (`robots_only`) and disabled/restricted `#56`, fixed bounded required/preferred qualification extraction and country/remote classification without implicit `IN` defaults (`#5->BR`, `#8->FR`, `#16->US`, 46 remote -> `ZZ`), hardened HTML false-job rejection + diagnostics, fixed `review.py` RSS & manual gate enforcement, and added admin quality filters + reversible quarantine/revoke/restore UI controls with audit history (`review_events`).
 - [x] **3.1C intelligent company discovery, priority & verification engine + controlled pilot (completed cleanly locally)** — Migrated live SQLite to `a4c8d1e2b709` (`CompanyWebsiteCandidate`, `DiscoveryBatch`, `DiscoveryBatchItem`, company priority/identity/cooldown/duplicate fields, `CareerSite` relationship/evidence/board-ID fields, `Permission` terms/attribution fields); offline-enriched all `10,053` records (`2,195` missing Indian states filled across `33` states/UTs leaving `445` ambiguous/unmapped; `3,147` industry classifications); scored all `10,053` companies (`P0–P4`); upgraded multi-signal website verifier, 19-platform ATS identifier, segment-bounded career filter, fail-closed terms/privacy discovery, and admin/public UI; executed controlled Batch #1 (`25` companies, `37/100` external HTTP requests -> `2` verified `#131` & `#1640`, `1` `inactive` `#6087` Perceptyne, `22` skipped unknown because Wikidata disallows `/w/api.php` in `robots.txt`).

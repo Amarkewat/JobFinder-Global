@@ -150,6 +150,7 @@ class Permission(Record):
     )
     attribution_requirements: Mapped[str | None] = mapped_column(String(500), default=None)
     discovered_policy_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    local_display_allowed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     source: Mapped[Source] = relationship(back_populates="permission")
 
 
@@ -197,11 +198,13 @@ class Job(Record):
             "state IN ('pending','verified','queued','published','quarantined','rejected','archived','expired')"
         ),
         CheckConstraint("work_mode IN ('onsite','hybrid','remote')"),
+        CheckConstraint("visibility_scope IN ('private_local','public_export')"),
         Index("ix_jobs_review", "state", "last_checked_at", "id"),
         Index("ix_jobs_pay", "salary_currency", "salary_min", "salary_max"),
         Index("ix_jobs_req", "company_id", "requisition_id"),
         Index("ix_jobs_feed", "state", "published_at"),
         Index("ix_jobs_country_mode", "country", "work_mode"),
+        Index("ix_jobs_visibility_local", "visibility_scope", "local_published_at"),
     )
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), index=True)
@@ -246,6 +249,15 @@ class Job(Record):
     generated_summary: Mapped[str | None] = mapped_column(Text, default=None)
     last_checked_at: Mapped[datetime | None] = mapped_column(default=None)
     quarantine_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    visibility_scope: Mapped[str] = mapped_column(
+        String(24), default="public_export", server_default=text("'public_export'")
+    )
+    local_published_at: Mapped[datetime | None] = mapped_column(default=None)
+    job_category: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
+    ingestion_method: Mapped[str] = mapped_column(
+        String(32), default="scanner", server_default=text("'scanner'")
+    )
+    source_evidence: Mapped[str | None] = mapped_column(Text, default=None)
     company: Mapped[Company] = relationship(back_populates="jobs")
     source: Mapped[Source] = relationship()
     source_references: Mapped[list["JobSourceReference"]] = relationship(
@@ -715,3 +727,25 @@ class EmployerPermissionRequest(Record):
     response_notes: Mapped[str | None] = mapped_column(Text, default=None)
     evidence_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
+
+
+class JobImportBatch(Record):
+    """Audit trail and rollback/error metadata for manual CSV/XLSX/JSON and URL job imports."""
+    __tablename__ = "job_import_batches"
+    __table_args__ = (
+        CheckConstraint("import_kind IN ('manual_entry','url_list','csv','xlsx','json')"),
+        CheckConstraint("status IN ('uploaded','previewed','completed','failed')"),
+    )
+    import_kind: Mapped[str] = mapped_column(String(24), default="csv")
+    filename: Mapped[str] = mapped_column(String(255), default="manual-entry")
+    file_path: Mapped[str | None] = mapped_column(String(500), default=None)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True, default=None)
+    column_mapping_json: Mapped[str | None] = mapped_column(Text, default=None)
+    total_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    valid_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    inserted_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    duplicate_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    expired_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    rejected_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    errors_json: Mapped[str | None] = mapped_column(Text, default=None)
+    status: Mapped[str] = mapped_column(String(24), default="uploaded", server_default=text("'uploaded'"))

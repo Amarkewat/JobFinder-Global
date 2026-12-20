@@ -2,7 +2,7 @@
 
 The founder’s 144 requirements are indexed below in their original order. Counts refer to capabilities, not activation or live source coverage. See [specification](../PROJECT_MASTER.md), [phase plan](../PROJECT_ROADMAP.md) and [verification](TEST_REPORT.md).
 
-**23 partial** · **50 implemented** · **67 planned** · **4 blocked**
+**22 partial** · **51 implemented** · **67 planned** · **4 blocked**
 
 Implemented means a local code path exists. Partial means part of the requested scope or live acceptance is missing. Planned means no working end-to-end path exists. Blocked marks an external dependency or explicit activation gate. A pricing card or an installed dependency provides no entitlement.
 
@@ -21,10 +21,10 @@ Evidence map
 | 3 | Government jobs | Implemented | Government category and sector filter. |
 | 4 | Private jobs | Implemented | Private category and sector filter. |
 | 5 | Fresher jobs | Implemented | Fresher category, flags and experience controls. |
-| 6 | Experienced jobs | Implemented | Experience ranges in the API and jobs filters. |
-| 7 | IT and non-IT jobs | Partial | Industry taxonomy includes it_software. No explicit non-IT grouping. |
-| 8 | Remote and hybrid jobs | Implemented | Work mode field, remote category and hybrid filter. |
-| 9 | Internships and apprenticeships | Partial | Internship type exists. No dedicated apprenticeship workflow. |
+| 6 | Experienced jobs | Implemented | Dedicated `/experienced-jobs` route, `experienced_only=true`, and min/max experience range filters (`341` live local roles). |
+| 7 | IT and non-IT jobs | Implemented | Structured `job_category` classifier (`engineering_it`, `data_ai`, `product_design`, `sales_marketing`, `finance_hr`, `operations_support`, `healthcare_science`, `general`), public filter, and FTS5 coverage. |
+| 8 | Remote and hybrid jobs | Implemented | Work mode field, remote category (`158` live remote roles) and hybrid filter (`8` live hybrid roles). |
+| 9 | Internships and apprenticeships | Partial | Dedicated `/internships` route (`9` live internships) plus API `employment_type=Internship`; separate apprenticeship workflow remains open. |
 | 10 | International and visa sponsorship jobs | Partial | Outside-India view exists. No sponsorship field or verification. |
 | 11 | Walk-in interviews | Planned | Requires event dates, attendance details and expiry rules. |
 | 12 | Official application links | Partial | Links render. The historical pilot destinations still need employer evidence. |
@@ -54,13 +54,13 @@ Evidence map
 | 26 | Official career page scanner | Implemented | Career scanner and manual candidate approval. Employer sources remain disabled. |
 | 27 | ATS detection | Implemented | 19 ATS and format capabilities, 12 fixture-tested adapters. Five live signals including Keka and Darwinbox link hints, zero verified vendor boards. |
 | 28 | RSS and Atom integration | Implemented | RSS and Atom parser. Only RSS has a recorded live pilot. |
-| 29 | Authorized API integration | Implemented | JSON parser and Himalayas sample. |
+| 29 | Authorized API integration | Implemented | Documented local-only GET APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) live under `private_local` scope plus key-gated `USAJOBSAdapter` (`#104`) and ATS JSON/RSS parsers. |
 | 30 | Sitemap discovery | Implemented | Robots sitemap hints and bounded traversal. |
 | 31 | JSON-LD JobPosting extraction | Implemented | Schema.org parser with test coverage. |
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | 99 disabled sources, 32 unsent requests and no effective collection grants. Endpoint, commercial reuse and expiry checked at activation and use. |
+| 35 | Source permission management | Implemented | `104` registered sources: `4` local-only public APIs (`1/1/1/1/0/0`), `#104` USAJOBS (`0/1/1/1/0/0` pending env keys), `99` disabled legacy/employer sources (`32` unsent drafts); `local_display_allowed` enforced cleanly separately from commercial reuse and republication. |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
 | 37 | Scan scheduling | Implemented | Persistent task intervals. Disabled by default. |
 | 38 | Scan history and error logs | Implemented | Scan history, failures, retry queue and task logs. |
@@ -91,7 +91,7 @@ Evidence map
 | 53 | Email authentication | Planned | Proposed identity provider flow. |
 | 54 | User profile | Planned | Needs authenticated identity and privacy controls. |
 | 55 | Saved jobs | Implemented | Browser-local bookmarks, no account synchronization. |
-| 56 | Advanced job filters | Implemented | FTS5, work mode, recency, salary, industry, location and experience. |
+| 56 | Advanced job filters | Implemented | FTS5, work mode, recency (`1d/7d/30d`), fresher/experienced, internship/employment type, 8 `job_category` role buckets, qualification, salary, industry, country/state/city, and cursor pagination across `354` live local jobs. |
 | 57 | Personalized recommendations | Planned | Needs consent and evaluated ranking. |
 | 58 | Application tracker | Planned | Private per-user records. |
 | 59 | Interview calendar | Planned | Candidate-controlled event calendar. |
@@ -169,7 +169,7 @@ Evidence map
 | 111 | Solo Founder Control Center | Implemented | Control Center and Acquisition Center with measured import, verification, permission, vacancy and request counts. |
 | 112 | Company management | Implemented | Directory CRUD, import and website review. |
 | 113 | Job management | Implemented | Draft editing and lifecycle transitions. |
-| 114 | Source management | Implemented | Registry and tools in /admin/sources. |
+| 114 | Source management | Implemented | Registry, Scan Now authorized progress UI (`ScanNowPanel`) and export isolation in `/admin/sources`, plus `/admin/job-imports` for manual/URL/CSV/XLSX/JSON batch intake. |
 | 115 | Verification dashboard | Implemented | Pending, verified and expired views plus evidence checks. |
 | 116 | Publishing dashboard | Implemented | Manual queue, publish and rollback. |
 | 117 | Automation dashboard | Implemented | Scheduler controls, executions and limits. |

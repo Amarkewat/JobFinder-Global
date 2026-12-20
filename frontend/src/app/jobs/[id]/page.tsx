@@ -29,6 +29,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   if (j.graduation_batch) facts.push(["Graduation batch", j.graduation_batch]);
   if (j.skills) facts.push(["Required skills", j.skills]);
   if (j.vacancy_count) facts.push(["Vacancies", String(j.vacancy_count)]);
+  if (j.job_category) facts.push(["Category", title(j.job_category)]);
+  if (j.is_local_only) facts.push(["Visibility", "Local private search only"]);
   if (j.requisition_id) facts.push(["Requisition ID", j.requisition_id]);
   if (j.source_name) facts.push(["Source", j.source_name]);
   if (j.verified_at) facts.push(["Last verified", j.verified_at.slice(0, 16).replace("T", " ") + " UTC"]);
@@ -74,9 +76,16 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           <p className="whitespace-pre-wrap">{j.description}</p>
         </>}
         {j.deadline && <p className="mt-5">Apply by {j.deadline} (UTC)</p>}
-        <a className="btn primary mt-7" target="_blank" rel="noopener noreferrer" href={j.apply_url}>
-          Apply on {new URL(j.apply_url).hostname} <ArrowUpRight size={18} />
-        </a>
+        <div className="flex flex-wrap items-center gap-3 mt-7">
+          <a className="btn primary" target="_blank" rel="noopener noreferrer" href={j.apply_url}>
+            Apply on {new URL(j.apply_url).hostname} <ArrowUpRight size={18} />
+          </a>
+          {j.source_url && j.source_name && (
+            <a className="action" target="_blank" rel="noopener noreferrer" href={j.source_url}>
+              Source attribution: {j.source_name} <ArrowUpRight size={15} />
+            </a>
+          )}
+        </div>
       </article>
     </div>
   );

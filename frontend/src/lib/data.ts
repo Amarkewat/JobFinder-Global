@@ -64,6 +64,11 @@ export type Job = {
   source_url?: string | null;
   source_name?: string | null;
   verified_at?: string | null;
+  local_published_at?: string | null;
+  visibility_scope?: "private_local" | "public_export" | string;
+  is_local_only?: boolean;
+  job_category?: string | null;
+  ingestion_method?: string | null;
   generated_summary?: string | null;
   required_qualification?: string | null;
   preferred_qualification?: string | null;
@@ -75,11 +80,15 @@ export type ExternalSearchLink = {
   category_group: string;
   url: string;
   host: string;
+  external_only?: boolean;
 };
 export type Taxonomy = {
   indian_states_and_uts: { code: string; name: string; kind: string }[];
   industries: { key: string; label: string }[];
+  job_categories?: string[];
+  qualifications?: string[];
   work_modes?: string[];
+  employment_types?: string[];
 };
 export const categories = ["remote", "fresher", "government", "private", "international"] as const;
 export type Category = (typeof categories)[number];

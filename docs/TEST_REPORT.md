@@ -27,7 +27,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Full check passed with 88 Python tests, lint, TypeScript, production build, desktop and mobile Chrome, 39 HTTP checks, clean migration checks and two verified SQLite restores. All 64 public job detail reads returned 404.
+Passed 92 Python tests, lint, TypeScript, Next webpack build, migration drift check, desktop and mobile Playwright smoke suite, FTS5 sync across 419 jobs, and verified backup restore.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 
@@ -85,6 +85,17 @@ Verified across empty/disposable migration round-trips (`f3b19c4d2e10 -> a4c8d1e
 | Live offline enrichment & priority scoring | `run_offline_enrichment(db)` on `10,053` records | `states_filled=2,195` (missing Indian states reduced `2,640 -> 445` across `33` states/UTs without guessing `20` ambiguous cities), `industries_enriched=3,147`, `registration_ids=10,000`, `display_names=10,053`, tiers `{'P0': 0, 'P1': 2, 'P2': 7061, 'P3': 2937, 'P4': 53}`. |
 | Controlled Pilot Batch #1 & permission refresh | Bounded 25-company batch (`max_requests=100`, `max_duration=1200s`) + policy link refinement | Finished `completed`: `37/100` external HTTP requests (`0` budget exhaustion, `0` crashes), `2` verified sites (`#131` `www.torusdigital.com` + `/careers` + `/terms-and-conditions` `"No reproduction"`, `#1640` `vunetsystems.com` + `/company/careers` + `/terms-of-service` `"All Rights Reserved"`), `1` `inactive` placeholder (`#6087` Perceptyne), `22` skipped unknown because `wikidata.org/robots.txt` disallows `/w/api.php`. Both `#131` & `#1640` sources remain disabled (`enabled=0`). |
 | Live endpoint & resource checks | Loopback API/SSR probes + `ps` / `lsof` on 8 GB M2 | Public `/api/v1/jobs` `total=0`; `/api/v1/companies/53` `404`; `/companies/131, 1640, 6087` & `/admin/companies` HTTP `200`; backend RSS `~65.0 MB` + frontend RSS `~33.0 MB`; PID `27969` on `127.0.0.1:8765` undisturbed (`~9.9 MB` RSS). |
+
+## Phase 3.1F real job activation & local search checks · 20 December 2026
+
+Verified across pre-3.1F (`jobfinder-20261220T164715771867Z.sqlite3`, SHA-256 `5675a33f52d12eada61dfa67db27e3502a78538f7e9736253da6696acedbf9ec`) and post-pilot (`jobfinder-20261220T170956193179Z.sqlite3`, SHA-256 `2c9494ef1ba16bdfd8ec83932e3e2f9cb623d6c6deca3d94cc9bd3f0f79bb559`) restore-tested SQLite backups, disposable & live Alembic migration (`c2e4f8a1d309 -> e7b2c9a4d510`), full isolated test & Playwright suites, and live local pilot execution (`59 / 200` HTTP requests total).
+
+| Check | Scope / Command | Observed result |
+|---|---|---|
+| Full automated test & build suite | `./scripts/test.sh` | Passed: `92 passed in 17.79s` (`88` prior + `4` Phase 3.1F suites covering `private_local` vs `public_export` isolation, permission revocation hiding localhost results, government `.gov.in` sector inference, offline URL reference & manual CSV/XLSX/JSON batch import with expired deadline `422`/skip checks, all 16 external search platforms, Arbeitnow/Himalayas/Remotive/RemoteOK/USAJOBS parsers, and `c2e4 -> e7b2` migration & backup restore), `eslint . --max-warnings 0`, `next typegen && tsc --noEmit`, `next build --webpack`. |
+| Isolated browser workflow | `.venv/bin/python tests/browser_smoke.py` | Passed on desktop and mobile (`Browser workflow passed on desktop and mobile.`), including `/internships`, `/experienced-jobs`, `/external-search?q=python&location=Pune`, `/admin/sources` (`Scan Now`), and `/admin/job-imports` with zero console/page errors. |
+| Bounded live 4-API pilot & filter checks | Live `run_scan_job` pilot (`8` requests) + FastAPI API checks | Extracted `383` items across `#100` Remotive (`14`), `#101` Remote OK (`99` / `91` unique), `#102` Himalayas (`20` / `19` new), `#103` Arbeitnow (`250` / `231` new, `4` dups); **354 verified locally searchable** (`1` stale >30d item `#78` held `pending`), **`0` publicly published**, `public-export/jobs` `total=0`, `scope=public` `total=0`, forwarded external host `total=0`; `fts_python=49`, `fresher_only=14`, `experienced_only=341`, `remote=158`, `internships=9`, `engineering_it=171`, `data_ai=33`, `ext_search_links=16`. |
+| Database integrity & backup restore | `./scripts/migrate.sh check` + `PRAGMA integrity_check` + restore test | Revision `e7b2c9a4d510 (head)` zero drift; `integrity_check == ok`, `foreign_key_check == []`, `job_fts == 419 == jobs`, `companies == 10301`, `sources == 104`, `automation_enabled == 0`, `auto_publish == 0`; `127.0.0.1:8765` undisturbed. |
 
 ## Phase 3.1D acquisition, dataset intelligence & ATS checks · 20 December 2026
 

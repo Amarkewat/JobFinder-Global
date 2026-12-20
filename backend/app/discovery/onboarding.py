@@ -8,7 +8,7 @@ from sqlalchemy import select
 from ..database import now
 from ..models import CareerSite, Company, EmployerPermissionRequest, Permission, ReviewEvent, Source
 from ..review import log
-from ..safety import authorized_source, documented, is_host_blocked, is_robots_evidence_url, verified_endpoint
+from ..safety import authorized_feed_or_api_source, authorized_source, documented, is_host_blocked, is_robots_evidence_url, local_collection_ready, local_display_permitted, verified_endpoint
 
 EMPLOYER_REQUEST_TEMPLATES: dict[str, dict] = {
     "direct_employer_careers": {
@@ -90,12 +90,13 @@ def evaluate_source_onboarding(db, source_id: int) -> dict:
             select(CareerSite.id).join(Company).join(Source, Source.id == CareerSite.source_id)
             .where(Source.id == source_id, verified_endpoint())
         )
+        or db.scalar(select(Source.id).where(Source.id == source_id, authorized_feed_or_api_source()))
     )
 
     checks = [
-        {"key": "verified_employer_identity", "label": "Verified employer identity", "passed": bool(comp and comp.company_status in ("verified", "actively_hiring") and comp.company_status != "quarantined")},
-        {"key": "verified_employer_website", "label": "Verified employer website", "passed": bool(comp and comp.website_status == "verified" and comp.official_domain)},
-        {"key": "verified_career_page", "label": "Verified career page", "passed": bool(career and career.verification_status == "verified")},
+        {"key": "verified_employer_identity", "label": "Verified employer identity", "passed": bool((comp and comp.company_status in ("verified", "actively_hiring") and comp.company_status != "quarantined") or source.kind in ("api", "rss") and ownership_confirmed)},
+        {"key": "verified_employer_website", "label": "Verified employer website", "passed": bool((comp and comp.website_status == "verified" and comp.official_domain) or source.kind in ("api", "rss") and ownership_confirmed)},
+        {"key": "verified_career_page", "label": "Verified career page", "passed": bool((career and career.verification_status == "verified") or source.kind in ("api", "rss") and ownership_confirmed)},
         {"key": "confirmed_ownership", "label": "Confirmed ATS / domain ownership", "passed": ownership_confirmed},
         {"key": "supported_method", "label": "Supported collection method", "passed": supported_method},
         {"key": "collection_permission", "label": "Collection permission", "passed": bool(perm and perm.collection_allowed)},
@@ -109,6 +110,8 @@ def evaluate_source_onboarding(db, source_id: int) -> dict:
         {"key": "expiry_and_revocation_clear", "label": "Unexpired, unrevoked & host unblocked", "passed": bool(perm and not_revoked and unexpired and not host_blocked)},
     ]
     missing = [c["label"] for c in checks if not c["passed"]]
+    local_collection_ok = bool(source.enabled and db.scalar(select(Source.id).where(Source.id == source_id, Source.status == "approved", local_collection_ready())))
+    local_display_ok = bool(local_collection_ok and db.scalar(select(Source.id).where(Source.id == source_id, local_display_permitted())))
     collection_ready = bool(db.scalar(select(Source.id).where(Source.id == source_id, authorized_source())))
     publication_ready = collection_ready and not missing and bool(
         db.scalar(select(Source.id).where(Source.id == source_id, documented()))
@@ -122,6 +125,9 @@ def evaluate_source_onboarding(db, source_id: int) -> dict:
         "company_name": comp.name if comp else None,
         "career_site_id": career.id if career else None,
         "ats_provider": career.ats_provider if career else None,
+        "local_display_allowed": bool(perm and perm.local_display_allowed),
+        "eligible_for_local_collection": local_collection_ok,
+        "eligible_for_local_display": local_display_ok,
         "eligible_for_collection": collection_ready,
         "eligible_for_publication": publication_ready,
         "passed_count": sum(1 for c in checks if c["passed"]),

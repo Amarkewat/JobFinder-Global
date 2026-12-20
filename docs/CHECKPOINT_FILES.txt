@@ -40,6 +40,7 @@ backend/app/discovery/engine.py
 backend/app/discovery/enrichment.py
 backend/app/discovery/importer.py
 backend/app/discovery/india_geo.py
+backend/app/discovery/job_importer.py
 backend/app/discovery/onboarding.py
 backend/app/discovery/permissions_finder.py
 backend/app/discovery/priority.py
@@ -60,6 +61,7 @@ backend/app/routers/acquisition.py
 backend/app/routers/automation.py
 backend/app/routers/control.py
 backend/app/routers/discovery.py
+backend/app/routers/job_imports.py
 backend/app/routers/scanner.py
 backend/app/safety.py
 backend/app/scanner/__init__.py
@@ -71,6 +73,7 @@ backend/migrations/versions/0b236a32d828_phase_two_discovery_scanner_and_.py
 backend/migrations/versions/a4c8d1e2b709_phase31c_discovery_verification.py
 backend/migrations/versions/c0326b7d3aa1_phase3_review_search.py
 backend/migrations/versions/c2e4f8a1d309_phase31d_acquisition_ats_onboarding.py
+backend/migrations/versions/e7b2c9a4d510_phase31f_local_visibility_and_manual_imports.py
 backend/migrations/versions/f3b19c4d2e10_phase31b_remediation_quality.py
 config/README.md
 docs/AI_HANDOVER_GUIDE.md
@@ -85,6 +88,7 @@ docs/DEPLOYMENT.md
 docs/DEVELOPMENT.md
 docs/FEATURE_INVENTORY.md
 docs/PHASE_3_1E.md
+docs/PHASE_3_1F.md
 docs/PHASE_3_1_AUDIT.md
 docs/PHASE_3_1_PLAN.md
 docs/PROGRESS.md
@@ -96,7 +100,10 @@ docs/TEST_REPORT.md
 frontend/src/app/admin/[[...section]]/admin.css
 frontend/src/app/companies/[id]/page.tsx
 frontend/src/app/companies/page.tsx
+frontend/src/app/experienced-jobs/page.tsx
+frontend/src/app/external-search/page.tsx
 frontend/src/app/globals.css
+frontend/src/app/internships/page.tsx
 frontend/src/app/jobs/[id]/page.tsx
 frontend/src/components/admin/acquisition-panel.tsx
 frontend/src/components/admin/automation-panel.tsx
@@ -106,9 +113,12 @@ frontend/src/components/admin/control-center.tsx
 frontend/src/components/admin/dashboard.tsx
 frontend/src/components/admin/duplicates-panel.tsx
 frontend/src/components/admin/editor.tsx
+frontend/src/components/admin/job-imports-panel.tsx
+frontend/src/components/admin/scan-now-panel.tsx
 frontend/src/components/admin/scanner-panel.tsx
 frontend/src/components/admin/sources-controls.tsx
 frontend/src/components/discovery.tsx
+frontend/src/components/header.tsx
 frontend/src/components/results.tsx
 frontend/src/lib/data.ts
 frontend/src/proxy.ts
@@ -130,4 +140,5 @@ tests/test_phase31b.py
 tests/test_phase31c.py
 tests/test_phase31d.py
 tests/test_phase31e.py
+tests/test_phase31f.py
 tests/test_project_memory.py

@@ -34,7 +34,14 @@ CANDIDATE_SOURCES: tuple[CandidateSourceDef, ...] = (
     CandidateSourceDef("FresherJobAlerts", "https://fresherjobalerts.com/", "private_fresher", "IN"),
     CandidateSourceDef("ClassicJobs", "https://classicjobs.in/", "private_fresher", "IN"),
     CandidateSourceDef("CareerForFreshers", "https://careerforfreshers.com/", "private_fresher", "IN"),
-    CandidateSourceDef("Freshersworld", "https://www.freshersworld.com/", "private_fresher", "IN"),
+    CandidateSourceDef(
+        "Freshersworld",
+        "https://www.freshersworld.com/",
+        "private_fresher",
+        "IN",
+        external_search_template="https://www.freshersworld.com/jobs/jobsearch/{q}-jobs",
+        notes="Fresher & entry-level portal; link-only external search template configured",
+    ),
     CandidateSourceDef("HireClap", "https://www.hireclap.com/", "private_fresher", "IN"),
     CandidateSourceDef("PlacementDrive", "https://placementdrive.in/", "private_fresher", "IN"),
     CandidateSourceDef("Job4Freshers", "https://job4freshers.co.in/", "private_fresher", "IN"),
@@ -345,8 +352,32 @@ async def validate_candidate_source(db, source: Source, client: SafeHttpClient) 
     }
 
 
-def build_external_search_links(db, q: str = "", location: str = "") -> list[dict[str, str]]:
-    """Return safe external search URLs for unblocked platforms that use external search links."""
+def build_external_search_links(
+    db,
+    q: str = "",
+    location: str = "",
+    *,
+    work_mode: str = "",
+    experience: str = "",
+    employment_type: str = "",
+    fresher_only: bool = False,
+) -> list[dict[str, str | bool]]:
+    """Return safe external search URLs for the 11+ unblocked restricted/external platforms without scraping."""
+    from ..safety import website
+
+    static_fallback = (
+        ("LinkedIn Jobs", "www.linkedin.com", "major_platform", "https://www.linkedin.com/jobs/search/?keywords={q}&location={location}"),
+        ("Naukri", "www.naukri.com", "major_platform", "https://www.naukri.com/jobs-in-india?k={q}&l={location}"),
+        ("Indeed", "www.indeed.com", "major_platform", "https://www.indeed.com/jobs?q={q}&l={location}"),
+        ("foundit", "www.foundit.in", "major_platform", "https://www.foundit.in/srp/results?query={q}&locations={location}"),
+        ("Glassdoor", "www.glassdoor.com", "major_platform", "https://www.glassdoor.com/Job/jobs.htm?sc.keyword={q}"),
+        ("Wellfound", "wellfound.com", "international", "https://wellfound.com/jobs?q={q}"),
+        ("Internshala", "internshala.com", "major_platform", "https://internshala.com/jobs/{q}-jobs/"),
+        ("Cutshort", "cutshort.io", "major_platform", "https://cutshort.io/jobs?q={q}"),
+        ("Hirist", "www.hirist.tech", "major_platform", "https://www.hirist.tech/search/{q}.html"),
+        ("Instahyre", "www.instahyre.com", "major_platform", "https://www.instahyre.com/search-jobs/?search={q}"),
+        ("Freshersworld", "www.freshersworld.com", "private_fresher", "https://www.freshersworld.com/jobs/jobsearch/{q}-jobs"),
+    )
     rows = db.scalars(
         select(Source)
         .where(
@@ -356,20 +387,76 @@ def build_external_search_links(db, q: str = "", location: str = "") -> list[dic
         )
         .order_by(Source.priority.desc(), Source.name)
     ).all()
-    clean_q = quote_plus(q.strip() or "software engineer")
+    kw_parts = [q.strip() or "software engineer"]
+    if employment_type.strip().lower() == "internship":
+        kw_parts.append("internship")
+    elif fresher_only or experience.strip().lower() == "fresher":
+        kw_parts.append("fresher")
+    elif experience.strip():
+        kw_parts.append(experience.strip())
+    if work_mode.strip():
+        kw_parts.append(work_mode.strip())
+
+    clean_q = quote_plus(" ".join(kw_parts))
+    slug_q = quote_plus((q.strip() or "software").lower().replace(" ", "-")).replace("%2D", "-")
     clean_loc = quote_plus(location.strip() or "India")
-    results: list[dict[str, str]] = []
+
+    def _render_url(host: str, tpl: str) -> str:
+        if "internshala.com" in host:
+            if employment_type.strip().lower() == "internship":
+                url = f"https://internshala.com/internships/{slug_q}-internship/"
+            else:
+                url = tpl.replace("{q}", slug_q).replace("{location}", clean_loc)
+        elif "freshersworld.com" in host:
+            url = tpl.replace("{q}", slug_q).replace("{location}", clean_loc)
+        else:
+            url = tpl.replace("{q}", clean_q).replace("{location}", clean_loc)
+        if "linkedin.com" in host:
+            if work_mode == "remote":
+                url += "&f_WT=2"
+            elif work_mode == "hybrid":
+                url += "&f_WT=3"
+            elif work_mode == "onsite":
+                url += "&f_WT=1"
+            if fresher_only or experience == "fresher":
+                url += "&f_E=1"
+        elif "naukri.com" in host and (fresher_only or experience == "fresher"):
+            url += "&experience=0"
+        elif "indeed.com" in host and work_mode == "remote":
+            url += "&remotejob=1"
+        return url
+
+    results: list[dict[str, str | bool]] = []
+    seen_hosts: set[str] = set()
     for src in rows:
         tpl = src.external_search_template or ""
         if not tpl:
             continue
-        url = tpl.replace("{q}", clean_q).replace("{location}", clean_loc)
+        url = _render_url(src.host, tpl)
+        seen_hosts.add(src.host)
         results.append(
             {
                 "name": src.name,
                 "category_group": src.category_group or "major_platform",
                 "url": url,
                 "host": src.host,
+                "external_only": True,
+            }
+        )
+    # Include unblocked default fallback platforms (e.g., Freshersworld when legacy template is null)
+    from ..safety import is_host_blocked
+    for name, host, cat, tpl in static_fallback:
+        if host in seen_hosts:
+            continue
+        if is_host_blocked(db, host):
+            continue
+        results.append(
+            {
+                "name": name,
+                "category_group": cat,
+                "url": _render_url(host, tpl),
+                "host": host,
+                "external_only": True,
             }
         )
     return results

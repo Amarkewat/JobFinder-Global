@@ -1,6 +1,14 @@
 # JobFinder Global handover
 
-## Phase 3.1E · 20 December 2026
+## Phase 3.1F · 20 December 2026
+
+Phase 3.1F ([report](docs/PHASE_3_1F.md)) decoupled private localhost search (`Permission.local_display_allowed`, `Job.visibility_scope='private_local'`) from commercial/public republication (`public_export`), added `/admin/job-imports`, Scan Now UI in `/admin/sources`, `/internships`, `/experienced-jobs`, and `/external-search`, migrated SQLite cleanly to `e7b2c9a4d510`, and collected **354 genuine, verified locally searchable vacancies** across `59 / 200` HTTP requests while keeping **0 public/commercial exports**, `automation_enabled=0`, and `auto_publish=0`.
+
+- Browse locally at [the site](http://localhost:3000/), [jobs](http://localhost:3000/jobs), [internships](http://localhost:3000/internships), [experienced jobs](http://localhost:3000/experienced-jobs), [external search](http://localhost:3000/external-search), [Scan Now](http://localhost:3000/admin/sources), and [Job Imports](http://localhost:3000/admin/job-imports).
+- Pre-3.1F (`data/backups/jobfinder-20261220T164715771867Z.sqlite3`) and post-pilot (`data/backups/jobfinder-20261220T170956193179Z.sqlite3`) restore-tested SQLite backups stay strictly local (`0` DB/logs/secrets committed).
+- Wait for separate founder authorization before public deployment, paid APIs, outbound employer emails (`32` unsent drafts), USAJOBS credential setup (`#104`), or Phase 4 work.
+
+## Phase 3.1E · 20 December 2026 (prior baseline)
 
 The [pilot](docs/PHASE_3_1E.md) on base `b11bf09` is finished. Read the current [snapshot](PROJECT_STATUS.md) before the historical notes. Use `./start.sh` and open the [Acquisition Center](http://localhost:3000/admin/acquisition). All 32 requests remain drafts. The next decision is founder review of potential recipients, beginning with employers that have confirmed openings pages. Only contact an employer after separate approval.
 
@@ -44,7 +52,7 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Phase 3.1E complete locally. The single pilot used 166 of 200 counted requests. No vacancies were collected, published or released. No outreach was sent. Read the pilot report and confirm the private Git checkpoint before continuing.
+Phase 3.1F complete locally with 59 of 200 HTTP budget requests used and zero public exports. Awaiting founder review of direct Indian employer consents, optional free USAJOBS API setup, and Phase 4 scope.
 
 ### Phase 3.1D completion and handover · 20 December 2026
 
@@ -55,7 +63,7 @@ Checkpoint `908f4badc0c5cc1253c5195d7e713a5529bdddfd` (`Phase 3.1C`) is preserve
 **Next actions awaiting explicit founder approval (Phase 3.1E)** — Obtain approved employer website seed inputs (registered `Data.gov.in` API key / manual OGD download, pre-filtered Wikidata CC0 extract, or written IITM/employer consent using `/admin/acquisition` permission templates), run bounded `<=50`-company candidate verification batch, verify live ATS boards where licensed, and seek separate permission before vacancy collection, scheduling, or publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `b11bf093e7cc` · 0 staged · 43 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `3ceace39c0ab` · 0 staged · 42 modified · 10 untracked · 0 changed paths withheld. Recheck Git before editing.
 
-Local migration head `c2e4f8a1d309`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
+Local migration head `e7b2c9a4d510`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

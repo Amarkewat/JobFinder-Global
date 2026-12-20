@@ -1,6 +1,20 @@
 # Local snapshot · 20 December 2026
 
-## Phase 3.1E · 20 December 2026
+## Phase 3.1F · 20 December 2026
+
+[Real Job Data Activation and Local Search report](docs/PHASE_3_1F.md) · Local schema upgraded cleanly from `c2e4f8a1d309` to `e7b2c9a4d510`. Four documented GET APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) feed **354 genuine, verified vacancies exclusively in localhost search** (`visibility_scope='private_local'`), while **0 private jobs leak into public exports** (`/api/v1/public-export/jobs` returns `0`).
+
+| Measure | Result |
+|---|---|
+| Companies | 10,301 total (`+221` real employers extracted cleanly from permitted API responses) |
+| Verified company sites & careers | 32 verified employer websites, 24 verified career pages, 32 unsent outreach drafts (`#57..#99` disabled) |
+| Sources (`104` total) | 99 legacy/candidate disabled, `#104` USAJOBS disabled awaiting free env keys, `#100–#103` enabled strictly for `private_local` search (`commercial=0`, `republish=0`) |
+| Vacancies (`419` total) | **354 verified locally searchable** (`14` fresher, `341` experienced, `158` remote, `9` internships; `1` pending stale `>30d`), plus `56 pending / 3 quarantined / 5 rejected` legacy audit records and **0 published / 0 public exports** |
+| External budget & runtime | `59 / 200` HTTP requests (`51` source probes + `8` live collection requests), `4` HTTP workers max, `0` browsers, `automation_enabled=0`, `auto_publish=0` |
+| Backups & FTS5 | Pre-3.1F (`5675a33f...`) and Post-pilot (`2c9494ef...`) online backups restore-tested; `job_fts == 419 == jobs`; `PRAGMA integrity_check == ok` |
+| Verification | `92` Python tests, ESLint (`0` warnings), TypeScript, Next.js build, migration round-trip, and desktop/mobile Playwright smoke passed |
+
+## Phase 3.1E · 20 December 2026 (baseline before Phase 3.1F)
 
 [Controlled pilot report](docs/PHASE_3_1E.md) · Local schema `c2e4f8a1d309` unchanged. The pilot has stopped. The following counts supersede all earlier snapshots.
 
@@ -46,10 +60,10 @@ Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backu
 - **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Phase 3.1E stopped after the approved India pilot. Schema c2e4f8a1d309 remains current. All 99 sources are disabled and none has sufficient collection rights.
+Phase 3.1F complete locally with schema e7b2c9a4d510. Four attributed public APIs feed 354 genuine jobs exclusively in localhost search while zero private jobs leak into public exports.
 
 <!-- ai:implemented -->
-The Acquisition Center reports 32 applied seeds, five existing company matches, 30 newly verified websites and 22 new career pages. There are 32 verified employer websites, 24 verified career pages and 32 unsent drafts. Collection, verification and publication check source rights and employer identity.
+Added Permission local display rights, separate localhost visibility scope, Remotive Remote OK Himalayas and Arbeitnow public API activation, manual CSV XLSX JSON URL job importer, Scan Now panel, 16 external job board links, and dedicated internships and experienced views.
 
 ### Evidence and exceptions
 

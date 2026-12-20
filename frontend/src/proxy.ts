@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
-    "/api/((?!v1/admin/companies/imports/upload|v1/admin/acquisition/seeds/upload|v1/admin/scanner/bulk-upload).*)",
+    "/api/((?!v1/admin/companies/imports/upload|v1/admin/acquisition/seeds/upload|v1/admin/job-imports/upload|v1/admin/scanner/bulk-upload).*)",
     "/health",
   ],
 };

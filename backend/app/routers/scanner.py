@@ -21,7 +21,7 @@ from ..discovery.importer import MAX_UPLOAD_BYTES
 from ..models import Company, Job, JobSourceReference, Permission, Scan, ScanExtractedJob, ScanJob, Source
 from ..net import SafeHttpClient
 from ..review import log
-from ..safety import can_automate_source, collection_ready, unblocked, website
+from ..safety import can_collect_locally, local_toggle_ready, unblocked, website
 from ..scanner.service import _ensure_url_allowed, approve_and_save_extracted_jobs, collection_target, run_scan_job
 from ..schemas import (
     BulkSourceScanIn,
@@ -88,8 +88,11 @@ def toggle_source(key: RecordId, data: _ToggleBody, db: DB):
         raise HTTPException(409, "Restricted platforms cannot be enabled for automated scraping")
     if data.enabled and not db.scalar(select(unblocked(literal(source.host)))):
         raise HTTPException(409, "Unblock this source's domain before enabling")
-    if data.enabled and not db.scalar(select(Source.id).where(Source.id == key, collection_ready())):
-        raise HTTPException(409, "Verify the employer endpoint and document collection, storage and commercial reuse first")
+    if data.enabled and not db.scalar(select(Source.id).where(Source.id == key, local_toggle_ready())):
+        raise HTTPException(
+            409,
+            "Verify the source endpoint or documented API license and grant collection/storage/local display permissions first",
+        )
     prev_enabled = source.enabled
     prev_status = source.status
     source.enabled = data.enabled
@@ -124,10 +127,57 @@ def quarantine_source(key: RecordId, data: _QuarantineBody, db: DB):
     return source
 
 
+@router.get("/sources/scan-summary")
+def source_scan_summary(db: DB):
+    """Return live permission & scan diagnostics for the Admin Scan Now workflow."""
+    sources = db.scalars(select(Source).order_by(Source.enabled.desc(), Source.priority.desc(), Source.id)).all()
+    items: list[dict] = []
+    failed_sources: list[dict] = []
+    for src in sources:
+        perm = src.permission
+        last_scan = db.scalar(select(Scan).where(Scan.source_id == src.id).order_by(Scan.id.desc()).limit(1))
+        can_local = bool(db.scalar(select(Source.id).where(Source.id == src.id, local_toggle_ready()))) and src.enabled
+        entry = {
+            "id": src.id,
+            "name": src.name,
+            "kind": src.kind,
+            "url": src.url,
+            "host": src.host,
+            "enabled": src.enabled,
+            "status": src.status,
+            "permitted_method": src.permitted_method,
+            "availability_status": src.availability_status,
+            "last_scanned_at": src.last_scanned_at,
+            "collection_allowed": bool(perm.collection_allowed) if perm else False,
+            "storage_allowed": bool(perm.storage_allowed) if perm else False,
+            "local_display_allowed": bool(perm.local_display_allowed) if perm else False,
+            "republication_allowed": bool(perm.republication_allowed) if perm else False,
+            "commercial_reuse_allowed": bool(perm.commercial_reuse_allowed) if perm else False,
+            "evidence_quality": perm.evidence_quality if perm else "unverified",
+            "can_scan_locally": can_local and src.permitted_method not in ("manual_only", "external_search_link"),
+            "last_scan_result": last_scan.result if last_scan else None,
+            "last_scan_found": last_scan.found if last_scan else 0,
+            "last_scan_error": last_scan.error_message if last_scan else None,
+        }
+        if last_scan and last_scan.result in ("failed", "skipped") or src.availability_status in ("error", "unreachable"):
+            failed_sources.append(entry)
+        items.append(entry)
+    return {
+        "sources": items,
+        "failed_sources": failed_sources[:30],
+        "active_scans": [sj for sj in db.scalars(select(ScanJob).order_by(ScanJob.id.desc()).limit(8)).all()],
+    }
+
+
 @router.post("/sources/{key}/scan-now", status_code=201)
-async def scan_source_now(key: RecordId, db: DB, background: bool = Query(False)):
+async def scan_source_now(
+    key: RecordId,
+    db: DB,
+    background: bool = Query(False),
+    auto_activate_local: bool = Query(False),
+):
     try:
-        source = can_automate_source(db, key)
+        source = can_collect_locally(db, key)
     except PermissionError as exc:
         raise HTTPException(409, str(exc)) from exc
 
@@ -147,20 +197,25 @@ async def scan_source_now(key: RecordId, db: DB, background: bool = Query(False)
     db.add(sj)
     db.commit()
     if background:
-        task = asyncio.create_task(run_scan_job(sj.id, auto_stage_drafts=True))
+        task = asyncio.create_task(run_scan_job(sj.id, auto_stage_drafts=True, auto_activate_local=auto_activate_local))
         _ACTIVE_SCANS[sj.id] = task
         task.add_done_callback(lambda _t, jid=sj.id: _ACTIVE_SCANS.pop(jid, None))
         return sj
-    return await run_scan_job(sj.id, auto_stage_drafts=True)
+    return await run_scan_job(sj.id, auto_stage_drafts=True, auto_activate_local=auto_activate_local)
 
 
 @router.post("/sources/bulk-scan", status_code=201)
-async def bulk_scan_sources(data: BulkSourceScanIn, db: DB, background: bool = Query(True)):
+async def bulk_scan_sources(
+    data: BulkSourceScanIn,
+    db: DB,
+    background: bool = Query(True),
+    auto_activate_local: bool = Query(False),
+):
     created: list[dict] = []
     skipped: list[dict] = []
     for sid in data.source_ids:
         try:
-            source = can_automate_source(db, sid)
+            source = can_collect_locally(db, sid)
             if source.permitted_method == "external_search_link":
                 raise PermissionError("External search link only")
         except PermissionError as exc:
@@ -180,11 +235,11 @@ async def bulk_scan_sources(data: BulkSourceScanIn, db: DB, background: bool = Q
         db.add(sj)
         db.commit()
         if background:
-            task = asyncio.create_task(run_scan_job(sj.id, auto_stage_drafts=True))
+            task = asyncio.create_task(run_scan_job(sj.id, auto_stage_drafts=True, auto_activate_local=auto_activate_local))
             _ACTIVE_SCANS[sj.id] = task
             task.add_done_callback(lambda _t, jid=sj.id: _ACTIVE_SCANS.pop(jid, None))
         else:
-            await run_scan_job(sj.id, auto_stage_drafts=True)
+            await run_scan_job(sj.id, auto_stage_drafts=True, auto_activate_local=auto_activate_local)
         created.append({"source_id": source.id, "scan_job_id": sj.id})
     return {"started": len(created), "skipped": len(skipped), "jobs": created, "skipped_details": skipped}
 
@@ -443,7 +498,7 @@ def list_failed_scans(db: DB, pages: Pages):
 async def retry_failed_scan(key: RecordId, db: DB):
     scan = require(db, Scan, key)
     try:
-        source = can_automate_source(db, scan.source_id)
+        source = can_collect_locally(db, scan.source_id)
     except PermissionError as exc:
         raise HTTPException(409, str(exc)) from exc
     sj = ScanJob(
@@ -465,6 +520,7 @@ def export_report(
     db: DB,
     kind: str = Query("scans", pattern="^(scans|sources|jobs)$"),
     fmt: str = Query("csv", pattern="^(csv|json)$"),
+    scope: str = Query("public", pattern="^(public|all)$"),
 ):
     if kind == "scans":
         rows = [
@@ -502,6 +558,10 @@ def export_report(
             for s in db.scalars(select(Source).order_by(Source.id)).all()
         ]
     else:
+        from ..safety import visible
+
+        stmt = select(Job).where(visible()) if scope == "public" else select(Job)
+        stmt = stmt.order_by(Job.id.desc())
         rows = [
             {
                 "id": j.id,
@@ -509,15 +569,17 @@ def export_report(
                 "company_id": j.company_id,
                 "source_id": j.source_id,
                 "state": j.state,
+                "visibility_scope": j.visibility_scope,
                 "location": j.location,
                 "country": j.country,
                 "work_mode": j.work_mode,
                 "apply_url": j.apply_url,
                 "requisition_id": j.requisition_id or "",
                 "verified_at": j.verified_at.isoformat() if j.verified_at else "",
+                "local_published_at": j.local_published_at.isoformat() if j.local_published_at else "",
                 "published_at": j.published_at.isoformat() if j.published_at else "",
             }
-            for j in db.scalars(select(Job).order_by(Job.id.desc())).all()
+            for j in db.scalars(stmt).all()
         ]
 
     stamp = now().strftime("%Y%m%d-%H%M%S")

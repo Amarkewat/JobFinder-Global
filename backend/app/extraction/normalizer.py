@@ -265,6 +265,7 @@ class ExtractedJobData:
     deadline: date | None = None
     page_type: str = "html"
     ats_provider: str | None = None
+    job_category: str = "general"
     raw_data: dict = field(default_factory=dict)
 
     @property
@@ -843,6 +844,44 @@ def classify_non_vacancy_candidate(
     return None
 
 
+JOB_CATEGORIES = (
+    "engineering_it",
+    "data_ai",
+    "product_design",
+    "sales_marketing",
+    "operations_support",
+    "finance_hr",
+    "healthcare_science",
+    "general",
+)
+
+_CATEGORY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("data_ai", ("data scientist", "data analyst", "data engineer", "machine learning", "ai engineer", "llm", "mlops", "analytics", "bi engineer")),
+    ("engineering_it", ("software", "developer", "engineer", "backend", "frontend", "full stack", "fullstack", "devops", "sre", "cloud", "qa", "test", "security", "android", "ios", "embedded", "firmware", "sysadmin", "it support")),
+    ("product_design", ("product manager", "product owner", "designer", "ui/ux", "ux ", "ui ", "graphic design", "figma")),
+    ("sales_marketing", ("sales", "marketing", "seo", "growth", "business development", "account executive", "sdr", "bdr", "content writer", "copywriter")),
+    ("finance_hr", ("accountant", "finance", "financial", "audit", "payroll", "hr ", "human resources", "recruiter", "talent acquisition", "people ops", "legal")),
+    ("healthcare_science", ("nurse", "doctor", "medical", "pharma", "clinical", "biotech", "chemist", "biology", "healthcare")),
+    ("operations_support", ("customer support", "customer success", "support specialist", "operations", "supply chain", "logistics", "coordinator", "executive assistant", "admin")),
+)
+
+
+def classify_job_category(
+    title: str,
+    skills: list[str] | None = None,
+    description: str = "",
+    api_category: str | None = None,
+) -> str:
+    """Deterministically group a vacancy by role category from factual title/tags/description."""
+    if api_category and api_category.strip().lower() in JOB_CATEGORIES:
+        return api_category.strip().lower()
+    hay = " ".join([title or "", api_category or "", " ".join(skills or []), (description or "")[:600]]).lower()
+    for cat, terms in _CATEGORY_RULES:
+        if any(term in hay for term in terms):
+            return cat
+    return "general"
+
+
 def normalize_extracted_job(
     *,
     company_name: str,
@@ -877,6 +916,8 @@ def normalize_extracted_job(
     deadline: object = None,
     page_type: str = "html",
     ats_provider: str | None = None,
+    job_category: str | None = None,
+    api_category: str | None = None,
     raw_data: dict | None = None,
 ) -> ExtractedJobData:
     clean_apply = website(apply_url)
@@ -974,5 +1015,6 @@ def normalize_extracted_job(
         deadline=parse_date_safe(deadline),
         page_type=page_type,
         ats_provider=ats_provider,
+        job_category=classify_job_category(clean_title, norm_skills, clean_desc, api_category or job_category),
         raw_data=raw_data or {},
     )

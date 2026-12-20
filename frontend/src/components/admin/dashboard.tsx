@@ -10,6 +10,8 @@ import { actions, api, modules, states, type Module, type QualitySummary, type R
 import { CompaniesToolsPanel } from "./companies-panel";
 import { DuplicatesPanel } from "./duplicates-panel";
 import { Editor } from "./editor";
+import { JobImportsPanel } from "./job-imports-panel";
+import { ScanNowPanel } from "./scan-now-panel";
 import { SmartScannerPanel } from "./scanner-panel";
 import { SourcesToolbar } from "./sources-controls";
 
@@ -48,7 +50,8 @@ function Properties({ row }: { row: Row }) {
 
 function Overview({ data }: { data: Row }) {
   const extraMetrics = [
-    { slug: "jobs", name: "Live openings", icon: Globe2, stat: "published" },
+    { slug: "jobs", name: "Local searchable", icon: Globe2, stat: "local_searchable" },
+    { slug: "jobs", name: "Public published", icon: Globe2, stat: "published" },
     { slug: "verification", name: "Quarantined jobs", icon: Building2, stat: "quarantined" },
     { slug: "verification", name: "Rejected jobs", icon: Building2, stat: "rejected" },
     { slug: "companies", name: "Discovered companies", icon: Building2, stat: "discovered_companies" },
@@ -295,9 +298,12 @@ function RecordView({
             <div className="flex flex-wrap gap-1">
               <span className="tag">
                 {quality.publication_eligible
-                  ? "Automated checks clear"
-                  : `Automated blockers: ${quality.blockers?.length ?? 0}`}
+                  ? "Public export clear"
+                  : quality.local_searchable
+                    ? "Local search active (private)"
+                    : `Blockers: ${quality.blockers?.length ?? 0}`}
               </span>
+              {quality.visibility_scope && <span className="tag">Scope: {title(quality.visibility_scope)}</span>}
               {quality.missing_employer_evidence && <span className="tag">Missing employer evidence</span>}
               {quality.missing_permission && <span className="tag">Missing permission</span>}
               {quality.unknown_location && <span className="tag">Unknown location</span>}
@@ -322,7 +328,8 @@ function RecordView({
         <>
           <p>
             Quality: {title(String(row.evidence_quality || "unverified"))} · Collection{" "}
-            {display(row.collection_allowed)} · Storage {display(row.storage_allowed)} · Reuse{" "}
+            {display(row.collection_allowed)} · Storage {display(row.storage_allowed)} · Local Display{" "}
+            {display(row.local_display_allowed)} · Reuse{" "}
             {display(row.reuse_allowed)} · Republication {display(row.republication_allowed)} · Commercial{" "}
             {display(row.commercial_reuse_allowed)} · Robots {String(row.robots_status || "unchecked")} · Expires{" "}
             {display(row.expires_on)}
@@ -411,7 +418,7 @@ function RecordView({
                   change(api + "jobs/" + row.id + "/" + action, "POST", undefined, reason.trim() ? { reason: reason.trim() } : {});
                   return;
                 }
-                change(
+                    change(
                   api + "jobs/" + row.id + "/" + action,
                   "POST",
                   action === "enqueue"
@@ -425,6 +432,26 @@ function RecordView({
               {action === "enqueue" ? "Add to queue" : title(action)}
             </button>
           ))}
+        {isJob && row.state && ["pending", "verified"].includes(String(row.state)) && !quality?.local_searchable && (
+          <button
+            type="button"
+            disabled={saving}
+            className="btn"
+            onClick={() => change(api + "jobs/" + row.id + "/activate-local", "POST")}
+          >
+            Activate locally
+          </button>
+        )}
+        {isJob && quality?.local_searchable && (
+          <button
+            type="button"
+            disabled={saving}
+            className="btn"
+            onClick={() => change(api + "jobs/" + row.id + "/deactivate-local", "POST")}
+          >
+            Hide from local search
+          </button>
+        )}
         {slug === "companies" && (
           <>
             <button type="button" className="btn" disabled={saving} onClick={verifyWebsite}>
@@ -524,7 +551,7 @@ function RecordView({
                 type="button"
                 className="btn primary"
                 disabled={saving}
-                onClick={() => change(path + "/scan-now", "POST")}
+                onClick={() => change(path + "/scan-now?auto_activate_local=true", "POST")}
               >
                 Scan now
               </button>
@@ -705,15 +732,19 @@ export function Dashboard({ slug }: { slug: string }) {
 
         {slug === "companies" && <CompaniesToolsPanel onChanged={(m) => refresh(m)} />}
         {slug === "sources" && (
-          <SourcesToolbar
-            categoryGroup={categoryGroup}
-            setCategoryGroup={(val) => {
-              setCategoryGroup(val);
-              setPage(1);
-            }}
-            onChanged={(m) => refresh(m)}
-          />
+          <>
+            <ScanNowPanel onChanged={(m) => refresh(m)} />
+            <SourcesToolbar
+              categoryGroup={categoryGroup}
+              setCategoryGroup={(val) => {
+                setCategoryGroup(val);
+                setPage(1);
+              }}
+              onChanged={(m) => refresh(m)}
+            />
+          </>
         )}
+        {slug === "job-imports" && <JobImportsPanel onImported={(m) => refresh(m)} />}
         {slug === "career-sites" && <SmartScannerPanel onSaved={(m) => refresh(m)} />}
         {slug === "acquisition" && <AcquisitionPanel />}
         {slug === "duplicates" && <DuplicatesPanel />}

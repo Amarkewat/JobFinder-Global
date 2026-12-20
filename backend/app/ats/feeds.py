@@ -268,7 +268,15 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
             continue
         title = str(item.get("title") or item.get("position") or "").strip()
         comp = str(item.get("company_name") or item.get("company") or item.get("companyName") or default_company or "").strip()
-        raw_url = str(item.get("apply_url") or item.get("url") or item.get("applicationLink") or item.get("guid") or "").strip()
+        is_himalayas = "himalayas.app" in host or "applicationLink" in item
+        raw_url = str(
+            (item.get("applicationLink") if is_himalayas else None)
+            or item.get("apply_url")
+            or item.get("url")
+            or item.get("applicationLink")
+            or item.get("guid")
+            or ""
+        ).strip()
         if not title or not raw_url:
             continue
         try:
@@ -285,15 +293,31 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
             continue
         if not comp:
             comp = (urlsplit(source_url).hostname or "Employer").split(".")[0].title()
-        loc = item.get("candidate_required_location") or item.get("locationRestrictions") or item.get("location") or "Remote"
+        loc = item.get("candidate_required_location") or item.get("locationRestrictions") or item.get("location") or ("Remote" if item.get("remote") is True else "Not specified")
         if isinstance(loc, list):
-            loc = ", ".join(str(x) for x in loc if x) or "Remote"
+            loc = ", ".join(str(x) for x in loc if x) or ("Remote" if item.get("remote") is True else "Not specified")
         sal_text = str(item.get("salary") or "") or None
         s_min = item.get("salary_min") or item.get("minSalary")
         s_max = item.get("salary_max") or item.get("maxSalary")
-        tags = [str(t) for t in (item.get("tags") or item.get("categories") or []) if t]
+        tags = [str(t) for t in (item.get("tags") or item.get("categories") or item.get("parentCategories") or []) if t]
         desc = str(item.get("description") or item.get("excerpt") or title)
-        ats_name = "remotive" if "remotive.com" in host else ("himalayas" if "himalayas.app" in host else ("remoteok" if "remoteok.com" in host else "public_api"))
+        ats_name = (
+            "remotive"
+            if "remotive.com" in host
+            else (
+                "himalayas"
+                if "himalayas.app" in host
+                else (
+                    "remoteok"
+                    if "remoteok.com" in host
+                    else ("arbeitnow" if "arbeitnow.com" in host else "public_api")
+                )
+            )
+        )
+        emp_raw = item.get("job_type") or item.get("employmentType")
+        if not emp_raw and isinstance(item.get("job_types"), list):
+            emp_raw = ", ".join(str(x) for x in item["job_types"] if x)
+        mode_val = "remote" if ats_name in ("remotive", "himalayas", "remoteok") or item.get("remote") is True else None
         results.append(
             normalize_extracted_job(
                 company_name=comp,
@@ -301,16 +325,17 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
                 apply_url=apply_url,
                 source_url=source_url,
                 location=str(loc),
-                work_mode="remote" if ats_name in ("remotive", "himalayas", "remoteok") else None,
-                employment_type=str(item.get("job_type") or item.get("employmentType") or ""),
-                requisition_id=str(item.get("id") or item.get("slug") or "")[:120] or None,
+                work_mode=mode_val,
+                employment_type=str(emp_raw or ""),
+                requisition_id=str(item.get("id") or item.get("slug") or item.get("guid") or "")[:120] or None,
                 salary_min=float(s_min) if isinstance(s_min, (int, float)) else None,
                 salary_max=float(s_max) if isinstance(s_max, (int, float)) else None,
                 salary_currency=str(item.get("currency") or "") or None,
                 salary_text=sal_text,
                 skills=tags,
+                api_category=str(item.get("category") or "") or None,
                 description=desc,
-                posted_at=item.get("publication_date") or item.get("pubDate") or item.get("date"),
+                posted_at=item.get("publication_date") or item.get("pubDate") or item.get("date") or item.get("created_at"),
                 deadline=item.get("expiryDate") or item.get("deadline"),
                 page_type="api",
                 ats_provider=ats_name,

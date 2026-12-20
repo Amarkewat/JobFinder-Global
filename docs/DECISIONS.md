@@ -19,3 +19,7 @@ When a decision changes, record the date, reason, affected files, migration impa
 ## 3.1E controlled pilot
 
 An operator-curated fact can seed a website candidate. Website access or platform detection never implies vacancy rights. An operator records a grant separately from the correspondence log. Authorize one exact employer endpoint and recheck permission on every scan and save. Keep seed provenance when verification updates a candidate. Use the existing acquisition view and batch audit. This requires no new service, scheduled task or migration.
+
+## 3.1F private localhost vs public commercial export split
+
+Documented developer APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) grant free non-commercial GET access with attribution and direct backlinks while prohibiting third-party commercial syndication. Coupling localhost display to `commercial_reuse_allowed` blocked every useful vacancy feed. Phase 3.1F introduces explicit SQL-enforced visibility separation (`Permission.local_display_allowed` + `Job.visibility_scope='private_local'` vs `'public_export'`), allowing localhost research and browsing without exposing non-commercial jobs on public APIs, exports, or future cloud sync (`e7b2c9a4d510`).

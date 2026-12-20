@@ -19,6 +19,10 @@ import {
 
 export type QualitySummary = {
   publication_eligible?: boolean;
+  local_eligible?: boolean;
+  visibility_scope?: string;
+  local_searchable?: boolean;
+  local_display_allowed?: boolean;
   manual_gates_clear?: boolean;
   blockers?: string[];
   missing_employer_evidence?: boolean;
@@ -167,9 +171,26 @@ export const modules: Module[] = [
       { key: "graduation_batch", name: "Graduation batch", optional: true, placeholder: "2025 / 2026" },
       { key: "vacancy_count", name: "Vacancy count", type: "number", optional: true },
       { key: "deadline", name: "Closing date (UTC)", type: "date", optional: true },
+      {
+        key: "job_category",
+        name: "Role category",
+        options: ["engineering_it", "data_ai", "product_design", "sales_marketing", "operations_support", "finance_hr", "healthcare_science", "general"],
+        optional: true,
+      },
+      { key: "visibility_scope", name: "Visibility scope", options: ["private_local", "public_export"], initial: "private_local" },
+      { key: "source_evidence", name: "Source attribution / evidence", type: "long", optional: true },
       { key: "is_fresher", name: "Open to freshers", type: "checkbox" },
       { key: "description", name: "Description", type: "long" },
     ],
+  },
+  {
+    slug: "job-imports",
+    name: "Manual job imports",
+    icon: ListChecks,
+    stat: "jobs",
+    description:
+      "Manual job entry, single/multiple job URL references, and CSV/XLSX/JSON imports with duplicate and deadline expiry checks.",
+    customOnly: true,
   },
   {
     slug: "website-review",
@@ -220,6 +241,7 @@ export const modules: Module[] = [
       { key: "evidence_url", name: "Evidence URL", type: "url" },
       { key: "collection_allowed", name: "Collection allowed", type: "checkbox" },
       { key: "storage_allowed", name: "Storage allowed", type: "checkbox" },
+      { key: "local_display_allowed", name: "Local display allowed (localhost only)", type: "checkbox" },
       { key: "reuse_allowed", name: "Reuse allowed", type: "checkbox" },
       { key: "republication_allowed", name: "Republication allowed", type: "checkbox" },
       { key: "commercial_reuse_allowed", name: "Commercial reuse allowed", type: "checkbox" },

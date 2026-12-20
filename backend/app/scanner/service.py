@@ -18,7 +18,8 @@ from ..extraction.normalizer import (
 from ..extraction.summary import generate_job_summary
 from ..models import CareerSite, Company, Scan, ScanExtractedJob, ScanJob, Source
 from ..net import AccessRestrictedError, SafeHttpClient, SSRFBlockedError
-from ..safety import can_automate_source, is_host_blocked, website
+from ..safety import authorized_feed_or_api_source, can_collect_locally, is_host_blocked, website
+from ..discovery.job_importer import try_activate_local_job
 
 # Cooperative worker pools (bounded for 8GB RAM: 4 HTTP workers, 1 browser worker)
 HTTP_SEMAPHORE = asyncio.Semaphore(4)
@@ -39,7 +40,7 @@ def _ensure_url_allowed(db, url: str, *, source_id: int | None, operator_confirm
         key = db.scalar(select(Source.id).where(Source.url == canonicalize_url(clean)))
     if not key:
         raise PermissionError("Register and authorize this endpoint before scanning")
-    source = can_automate_source(db, key)
+    source = can_collect_locally(db, key)
     target = collection_target(source)
     if clean != target and canonicalize_url(clean) != canonicalize_url(target):
         raise PermissionError("Use the exact authorized source endpoint")
@@ -47,7 +48,9 @@ def _ensure_url_allowed(db, url: str, *, source_id: int | None, operator_confirm
     return target, source.id, source.permission.rate_limit_rpm
 
 
-def endpoint_employer(db, source_id: int, requested_id: int | None) -> int:
+def endpoint_employer(db, source_id: int, requested_id: int | None) -> int | None:
+    if db.scalar(select(Source.id).where(Source.id == source_id, authorized_feed_or_api_source())):
+        return requested_id
     owner = db.scalar(select(CareerSite.company_id).join(Source).where(
         Source.id == source_id, CareerSite.url == Source.url))
     if not owner or (requested_id and requested_id != owner):
@@ -60,6 +63,7 @@ async def run_scan_job(
     *,
     client_factory=None,
     auto_stage_drafts: bool = False,
+    auto_activate_local: bool = False,
 ) -> ScanJob:
     """Execute a ScanJob cooperatively with pause/resume/cancel and SSRF/permission rechecks per URL."""
     with open_session() as db:
@@ -117,10 +121,16 @@ async def run_scan_job(
                         operator_confirmed=operator_confirmed,
                     )
                     company_id = endpoint_employer(db, resolved_source_id, requested_company_id)
-                    comp_obj = db.get(Company, company_id)
+                    comp_obj = db.get(Company, company_id) if company_id else None
                     comp_name = comp_obj.name if comp_obj else None
                     src_obj = db.get(Source, resolved_source_id) if resolved_source_id else None
                     src_name = src_obj.name if src_obj else (urlsplit(clean_url).hostname or "Scanned website")
+                    src_evidence = (
+                        src_obj.permission.evidence_url
+                        if src_obj and src_obj.permission and src_obj.permission.evidence_url
+                        else clean_url
+                    )
+                    fetch_limit = 250 if (src_obj and src_obj.kind in ("api", "rss")) else 50
                     pw_allowed = bool(
                         use_playwright
                         and app_cfg.browser_worker_limit == 1 and src_obj is not None
@@ -131,7 +141,7 @@ async def run_scan_job(
                 sem = BROWSER_SEMAPHORE if pw_allowed else HTTP_SEMAPHORE
                 async with sem:
                     res = await collect_from_url(clean_url, active_client, company_name=comp_name,
-                                                 rpm=rpm, limit=50, use_playwright=pw_allowed)
+                                                 rpm=rpm, limit=fetch_limit, use_playwright=pw_allowed)
                 method = res["method"]
                 extracted_all = res["jobs"]
                 rejected_all = res.get("rejected_diagnostics") or []
@@ -148,7 +158,7 @@ async def run_scan_job(
                     if sj is None or sj.status in ("paused", "cancelled"):
                         return sj
                     # Consent or identity may have changed during the request.
-                    can_automate_source(db, resolved_source_id)
+                    can_collect_locally(db, resolved_source_id)
                     endpoint_employer(db, resolved_source_id, company_id)
                     for item in extracted_all:
                         bad = classify_non_vacancy_candidate(
@@ -217,11 +227,15 @@ async def run_scan_job(
                                 source_id=resolved_source_id,
                                 company_id=company_id,
                                 extraction_method=method[:32] or "scanner",
+                                visibility_scope="private_local",
+                                source_evidence=src_evidence,
                             )
                             saved_job_id = saved_job.id
                             if created_new:
                                 saved_now += 1
                                 review_status = "saved"
+                                if auto_activate_local:
+                                    try_activate_local_job(db, saved_job, actor="scan_now_local_activate")
                             else:
                                 review_status = "duplicate"
 
@@ -401,7 +415,7 @@ def approve_and_save_extracted_jobs(
         eff_source_id = item.source_id or sj.source_id
         if not eff_source_id or (source_id and source_id != eff_source_id):
             raise PermissionError("Preview has no matching authorized source")
-        can_automate_source(db, eff_source_id)
+        can_collect_locally(db, eff_source_id)
         owner = endpoint_employer(db, eff_source_id, company_id or item.company_id or sj.company_id)
         skills = json.loads(item.skills_json) if item.skills_json else []
         data = normalize_extracted_job(

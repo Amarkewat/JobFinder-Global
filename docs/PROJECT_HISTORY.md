@@ -17,6 +17,8 @@ The only local Git commit at inspection was `cc60fea` on main, the Phase 1 found
 
 The Phase 1 plan grouped hosting and identity in Phase 4, candidate tools and subscriptions in Phase 5, and editorial content and distribution in Phase 6. The founder's current [sequence](../PROJECT_ROADMAP.md) separates the next controlled vacancy pilot as 3.1, search and editorial work as 4, identity and cloud as 5–6, business and AI features as 7–10, notifications and marketing as 11–12 and launch as 13. Worldwide discovery, access roles, consent and hosting remain incomplete where listed in [the inventory](FEATURE_INVENTORY.md). Historic milestones are evidence of prior work only.
 
-## 20 December 2026 · First employer pilot
+## 20 December 2026 · First employer pilot & Phase 3.1F local activation
 
-Phase 3.1E followed `b11bf09` at schema `c2e4f8a1d309`. The [pilot](PHASE_3_1E.md) introduced no infrastructure or migration. Outreach and further collection are paused.
+Phase 3.1E followed `b11bf09` at schema `c2e4f8a1d309`. The [pilot](PHASE_3_1E.md) added `32` verified employer sites, `24` verified career pages, and `32` unsent drafts. Outreach to direct employers remains paused pending approval.
+
+Phase 3.1F (`e7b2c9a4d510`, [PHASE_3_1F.md](PHASE_3_1F.md)) resolved the zero-search-results bottleneck by separating private localhost search (`Permission.local_display_allowed`, `Job.visibility_scope='private_local'`) from commercial/public republication (`public_export`), verifying terms/robots across candidate developer APIs (`51` requests), activating 4 public GET APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) locally while keeping restricted/keyed `#1..#99` & `#104` USAJOBS disabled, executing a bounded 4-API pilot (`8` requests -> `354` verified locally searchable vacancies, `0` public exports), shipping `/admin/job-imports`, Scan Now UI (`/admin/sources`), `/internships`, `/experienced-jobs`, `/external-search` (`16` platforms), and preserving verified backups pre- and post-pilot.

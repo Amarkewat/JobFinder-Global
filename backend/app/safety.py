@@ -129,13 +129,36 @@ def _valid_permission_base():
     )
 
 
-def collection_permitted():
+def local_collection_permitted():
+    """Permit private collection and storage with valid non-robots evidence (commercial reuse NOT required)."""
     return Source.permission.has(
         Permission.collection_allowed
         & Permission.storage_allowed
-        & Permission.reuse_allowed
-        & Permission.commercial_reuse_allowed
         & _valid_permission_base()
+    )
+
+
+def local_display_permitted():
+    """Permit private localhost search/display (public republication & commercial reuse NOT required)."""
+    return local_collection_permitted() & Source.permission.has(
+        Permission.local_display_allowed & Permission.reuse_allowed
+    )
+
+
+def manual_local_display_permitted():
+    """Permit operator-entered factual job references locally without granting automated scraping."""
+    return Source.permission.has(
+        Permission.storage_allowed
+        & Permission.local_display_allowed
+        & Permission.reuse_allowed
+        & _valid_permission_base()
+    )
+
+
+def collection_permitted():
+    return local_collection_permitted() & Source.permission.has(
+        Permission.reuse_allowed
+        & Permission.commercial_reuse_allowed
     )
 
 
@@ -180,14 +203,61 @@ def verified_endpoint():
     )
 
 
+def authorized_feed_or_api_source():
+    """Documented multi-employer API or RSS feed endpoint approved under explicit license/terms."""
+    return (
+        Source.kind.in_(("api", "rss"))
+        & Source.permitted_method.in_(("api", "rss"))
+        & unblocked(Source.host)
+        & Source.permission.has(
+            (Permission.api_available | Permission.rss_available)
+            & Permission.evidence_quality.in_(("terms_documented", "explicit_written"))
+        )
+    )
+
+
 def collection_ready():
     return (
         Source.status.in_(("approved", "validated", "candidate"))
         & Source.permitted_method.in_(("html_permitted", "rss", "api", "ats_api"))
         & unblocked(Source.host)
         & collection_permitted()
-        & select(CareerSite.id).join(Company).where(verified_endpoint()).correlate(Source).exists()
+        & (
+            select(CareerSite.id).join(Company).where(verified_endpoint()).correlate(Source).exists()
+            | authorized_feed_or_api_source()
+        )
     )
+
+
+def local_collection_ready():
+    """Readiness for private localhost collection/storage without demanding commercial reuse or public republication."""
+    return (
+        Source.status.in_(("approved", "validated", "candidate"))
+        & Source.permitted_method.in_(("html_permitted", "rss", "api", "ats_api"))
+        & unblocked(Source.host)
+        & local_collection_permitted()
+        & (
+            select(CareerSite.id).join(Company).where(verified_endpoint()).correlate(Source).exists()
+            | authorized_feed_or_api_source()
+        )
+    )
+
+
+def local_toggle_ready():
+    """Allow enabling an approved source for commercial collection, explicit local display, or manual factual entry."""
+    local_auto = local_collection_ready() & Source.permission.has(Permission.local_display_allowed & Permission.reuse_allowed)
+    manual_src = (
+        Source.status.in_(("approved", "validated"))
+        & (Source.permitted_method == "manual_only")
+        & unblocked(Source.host)
+        & manual_local_display_permitted()
+    )
+    return collection_ready() | local_auto | manual_src
+
+
+def source_operational():
+    """Whether an already-enabled approved source retains valid commercial, local, or manual rights."""
+    return Source.enabled & (Source.status == "approved") & local_toggle_ready()
 
 
 def authorized_source():
@@ -222,8 +292,104 @@ def eligible():
     )
 
 
+def local_eligible():
+    """Eligibility predicate strictly for private localhost search & display (never public exports or cloud sync)."""
+    days = select(AppSettings.freshness_days).where(AppSettings.id == 1).scalar_subquery()
+    current = now()
+    api_or_feed_ok = (
+        select(Source.id)
+        .where(
+            Source.id == Job.source_id,
+            Source.enabled,
+            Source.status == "approved",
+            local_display_permitted(),
+            authorized_feed_or_api_source(),
+            Job.source_url == Source.url,
+            Job.apply_host.is_not(None),
+            func.length(func.trim(Job.apply_host)) > 0,
+        )
+        .correlate(Job)
+        .exists()
+    )
+    employer_endpoint_ok = (
+        select(CareerSite.id)
+        .join(Company)
+        .join(Source, Source.id == CareerSite.source_id)
+        .where(
+            verified_endpoint(),
+            CareerSite.company_id == Job.company_id,
+            Source.id == Job.source_id,
+            Source.enabled,
+            Source.status == "approved",
+            local_display_permitted(),
+            unblocked(Source.host),
+            Job.source_url == Source.url,
+            Source.permitted_method.in_(("html_permitted", "rss", "api", "ats_api")),
+            (Job.apply_host == Company.official_domain) | (Job.apply_host == Source.host),
+        )
+        .correlate(Job)
+        .exists()
+    )
+    manual_ok = (
+        Job.ingestion_method.in_(("manual_entry", "manual_url", "csv_import", "xlsx_import", "json_import"))
+        & select(Source.id)
+        .where(
+            Source.id == Job.source_id,
+            Source.enabled,
+            Source.status == "approved",
+            Source.status != "blocked",
+            Source.status != "restricted",
+            unblocked(Source.host),
+            manual_local_display_permitted(),
+        )
+        .correlate(Job)
+        .exists()
+    )
+    company_ok = (
+        select(Company.id)
+        .where(
+            Company.id == Job.company_id,
+            Company.company_status != "quarantined",
+            Company.duplicate_of_company_id.is_(None),
+            Company.official_domain.is_(None) | unblocked(Company.official_domain),
+        )
+        .correlate(Job)
+        .exists()
+    )
+    posted_or_created = func.coalesce(Job.posted_at, Job.local_published_at, Job.created_at)
+    return (
+        unblocked(Job.apply_host)
+        & company_ok
+        & (employer_endpoint_ok | api_or_feed_ok | manual_ok)
+        & (posted_or_created <= current)
+        & (func.julianday(posted_or_created) >= func.julianday(current) - days)
+        & (func.length(func.trim(Job.location)) > 0)
+        & (func.length(func.trim(Job.apply_url)) > 8)
+        & Job.quarantine_reason.is_(None)
+        & Job.rejection_reason.is_(None)
+        & (Job.deadline.is_(None) | (Job.deadline >= now().date()))
+    )
+
+
+def local_visible():
+    """Vacancies visible exclusively in localhost mode under local private collection/display permissions."""
+    return (
+        (Job.visibility_scope == "private_local")
+        & (Job.state == "verified")
+        & Job.verified_at.is_not(None)
+        & Job.local_published_at.is_not(None)
+        & local_eligible()
+    )
+
+
 def visible():
-    return (Job.state == "published") & Job.verified_at.is_not(None) & Job.published_at.is_not(None) & eligible()
+    return (
+        (Job.visibility_scope == "public_export")
+        & (Job.state == "published")
+        & Job.verified_at.is_not(None)
+        & Job.published_at.is_not(None)
+        & eligible()
+    )
 
 
 def review_target(db, site_id: int) -> str:
@@ -245,7 +411,7 @@ def review_target(db, site_id: int) -> str:
 
 
 def can_automate_source(db, source_id: int) -> Source:
-    """Check whether a source is currently enabled, unblocked, and permitted for automated collection."""
+    """Check whether a source is currently enabled, unblocked, and permitted for commercial automated collection."""
     source = db.scalar(
         select(Source).where(
             Source.id == source_id,
@@ -254,4 +420,21 @@ def can_automate_source(db, source_id: int) -> Source:
     )
     if source is None:
         raise PermissionError("Source is disabled, restricted, blocked, or lacks unexpired collection rights")
+    return source
+
+
+def can_collect_locally(db, source_id: int) -> Source:
+    """Check whether a source is enabled, unblocked, and permitted for private local collection & storage."""
+    source = db.scalar(
+        select(Source).where(
+            Source.id == source_id,
+            Source.enabled,
+            Source.status == "approved",
+            local_collection_ready(),
+        )
+    )
+    if source is None:
+        raise PermissionError(
+            "Source is disabled, restricted, blocked, or lacks unexpired private collection and storage permissions"
+        )
     return source

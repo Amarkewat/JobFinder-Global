@@ -12,39 +12,38 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1E stopped after the approved India pilot. Schema c2e4f8a1d309 remains current. All 99 sources are disabled and none has sufficient collection rights.
+Phase 3.1F complete locally with schema e7b2c9a4d510. Four attributed public APIs feed 354 genuine jobs exclusively in localhost search while zero private jobs leak into public exports.
 
 ## Implemented modules
 
-The Acquisition Center reports 32 applied seeds, five existing company matches, 30 newly verified websites and 22 new career pages. There are 32 verified employer websites, 24 verified career pages and 32 unsent drafts. Collection, verification and publication check source rights and employer identity.
+Added Permission local display rights, separate localhost visibility scope, Remotive Remote OK Himalayas and Arbeitnow public API activation, manual CSV XLSX JSON URL job importer, Scan Now panel, 16 external job board links, and dedicated internships and experienced views.
 
 ## Pending modules
 
-Written employer consent, board ownership evidence and two identity conflicts remain open. No expansion, messages, collection, publication or automation are approved.
+Direct Indian employer written consents, optional free USAJOBS developer registration, commercial republication permissions, and all Phase 4 to 13 features remain unapproved.
 
 ## Current task
 
-Phase 3.1E complete locally. The single pilot used 166 of 200 counted requests. No vacancies were collected, published or released. No outreach was sent. Read the pilot report and confirm the private Git checkpoint before continuing.
+Phase 3.1F complete locally with 59 of 200 HTTP budget requests used and zero public exports. Awaiting founder review of direct Indian employer consents, optional free USAJOBS API setup, and Phase 4 scope.
 
 ## Last recorded checks
 
-Full check passed with 88 Python tests, lint, TypeScript, production build, desktop and mobile Chrome, 39 HTTP checks, clean migration checks and two verified SQLite restores. All 64 public job detail reads returned 404.
+Passed 92 Python tests, lint, TypeScript, Next webpack build, migration drift check, desktop and mobile Playwright smoke suite, FTS5 sync across 419 jobs, and verified backup restore.
 
 ## Known issues
 
-No permitted collection endpoints. All 64 jobs are private with 56 pending, three quarantined and five rejected. Two identity conflicts and 11 employers without verified careers remain. Keep localhost only.
+Public export remains zero published by policy. Direct Indian employer portals lack written consent, and USAJOBS awaits free credentials. Keep services restricted to localhost.
 
 ## Next action
 
-Founder review of draft requests for employers with verified openings pages. Obtain separate approval before any outreach or further acquisition.
+Founder review of Phase 3.1F local search at localhost port 3000, optional free USAJOBS credential setup, or next approved employer outreach and Phase 4 planning.
 
 ## Git and changed files
 
-Git at export · main · base `b11bf093e7cc` · 0 staged · 43 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `3ceace39c0ab` · 0 staged · 42 modified · 10 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
-- `AGENTS.md`
 - `AI_CONTEXT.md`
 - `CHANGELOG.md`
 - `HANDOVER.md`
@@ -54,45 +53,52 @@ Git at export · main · base `b11bf093e7cc` · 0 staged · 43 modified · 3 unt
 - `PROJECT_STATUS.md`
 - `TASKS.md`
 - `backend/app/admin.py`
+- `backend/app/ats/adapters.py`
+- `backend/app/ats/feeds.py`
 - `backend/app/ats/registry.py`
-- `backend/app/discovery/batch.py`
-- `backend/app/discovery/career_finder.py`
+- `backend/app/data/candidate_sources.py`
 - `backend/app/discovery/onboarding.py`
-- `backend/app/discovery/permissions_finder.py`
-- `backend/app/discovery/seed_importer.py`
-- `backend/app/discovery/website_finder.py`
-- `backend/app/review.py`
-- `backend/app/routers/acquisition.py`
-- `backend/app/routers/discovery.py`
+- `backend/app/extraction/dedup.py`
+- `backend/app/extraction/normalizer.py`
+- `backend/app/main.py`
+- `backend/app/models.py`
+- `backend/app/public.py`
+- `backend/app/routers/control.py`
 - `backend/app/routers/scanner.py`
 - `backend/app/safety.py`
 - `backend/app/scanner/service.py`
 - `backend/app/schemas.py`
 - `docs/API.md`
-- `docs/ARCHITECTURE.md`
 - `docs/CHECKPOINT_FILES.txt`
+- `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
-- `docs/PROGRESS.md`
 - `docs/PROJECT_HISTORY.md`
-- `docs/SECURITY.md`
 - `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
-- `frontend/src/components/admin/acquisition-panel.tsx`
+- `frontend/src/app/jobs/[id]/page.tsx`
 - `frontend/src/components/admin/catalog.ts`
-- `frontend/src/components/admin/scanner-panel.tsx`
+- `frontend/src/components/admin/dashboard.tsx`
+- `frontend/src/components/discovery.tsx`
+- `frontend/src/components/header.tsx`
+- `frontend/src/components/results.tsx`
+- `frontend/src/lib/data.ts`
+- `frontend/src/proxy.ts`
 - `tests/browser_smoke.py`
-- `tests/test_api.py`
-- `tests/test_phase2.py`
-- `tests/test_phase3.py`
-- `tests/test_phase31b.py`
 - `tests/test_phase31d.py`
 
 ### Untracked
 
-- `docs/PHASE_3_1E.md`
-- `tests/conftest.py`
-- `tests/test_phase31e.py`
+- `backend/app/discovery/job_importer.py`
+- `backend/app/routers/job_imports.py`
+- `backend/migrations/versions/e7b2c9a4d510_phase31f_local_visibility_and_manual_imports.py`
+- `docs/PHASE_3_1F.md`
+- `frontend/src/app/experienced-jobs/page.tsx`
+- `frontend/src/app/external-search/page.tsx`
+- `frontend/src/app/internships/page.tsx`
+- `frontend/src/components/admin/job-imports-panel.tsx`
+- `frontend/src/components/admin/scan-now-panel.tsx`
+- `tests/test_phase31f.py`
 
 ## Start from the existing repository root
 

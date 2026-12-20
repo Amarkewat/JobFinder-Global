@@ -14,7 +14,7 @@ from ..models import (AppSettings, CareerSite, Company, Job, ReviewEvent, Scan, 
                       Source, TaskExecution)
 from ..net import SafeHttpClient
 from ..review import log, review
-from ..safety import documented, is_host_blocked, visible
+from ..safety import documented, is_host_blocked, local_visible, visible
 from ..schemas import Input, RecordId
 from urllib.parse import urlsplit
 
@@ -56,6 +56,7 @@ def control(db: DB):
         "quarantined": total(Job, Job.state == "quarantined"),
         "rejected": total(Job, Job.state == "rejected"),
         "published": total(Job, visible()),
+        "local_searchable": total(Job, local_visible()),
         "expired": total(Job, Job.state == "expired"),
         "quarantined_companies": total(Company, Company.company_status == "quarantined"),
         "duplicates_prevented": db.scalar(select(func.sum(ScanJob.jobs_duplicates))) or 0,

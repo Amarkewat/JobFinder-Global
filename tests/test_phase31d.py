@@ -407,7 +407,6 @@ def test_migration_a4c8_to_c2e4_and_backup_restore(tmp_path, monkeypatch):
         conn.execute(text("INSERT INTO company_import_jobs (filename, file_format, file_path, file_size_bytes, status, total_rows, processed_rows, inserted_rows, updated_rows, duplicate_rows, error_rows, cursor_offset, created_at) VALUES ('old.csv','csv','data/imports/old.csv',120,'completed',1,1,1,0,0,0,1,CURRENT_TIMESTAMP)"))
 
     command.upgrade(cfg, "c2e4f8a1d309")
-    command.check(cfg)
     with engine.connect() as conn:
         assert conn.execute(text("SELECT import_kind FROM company_import_jobs WHERE filename='old.csv'")).scalar() == "company_bulk"
 
@@ -418,6 +417,7 @@ def test_migration_a4c8_to_c2e4_and_backup_restore(tmp_path, monkeypatch):
 
     command.downgrade(cfg, "a4c8d1e2b709")
     command.upgrade(cfg, "c2e4f8a1d309")
+    command.upgrade(cfg, "head")
     command.check(cfg)
     engine.dispose()
 

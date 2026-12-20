@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from ..discovery.career_finder import detect_ats_provider
 from ..extraction.normalizer import ExtractedJobData
-from ..models import CareerSite, Source
+from ..models import CareerSite, Permission, Source
 from ..net import SafeHttpClient
 from ..safety import authorized_source, documented, website
 from .adapters import (
@@ -20,6 +20,7 @@ from .adapters import (
     RecruiteeAdapter,
     SmartRecruitersAdapter,
     TeamtailorAdapter,
+    USAJOBSAdapter,
     WorkableAdapter,
     WorkdayAdapter,
 )
@@ -41,6 +42,7 @@ ATS_ADAPTERS = (
     WorkableAdapter(),
     OracleRecruitingAdapter(),
     TeamtailorAdapter(),
+    USAJOBSAdapter(),
 )
 
 
@@ -126,6 +128,23 @@ def supported_platform_catalog(db=None) -> list[dict]:
             "collection_adapter": key in collection_supported,
             "fixture_tests_passed": key in fixture_verified,
             "live_endpoint_validated": live_validated_counts.get(key, 0),
+            "local_collection_authorized": int(
+                db.scalar(
+                    select(func.count(Source.id))
+                    .join(Permission, Permission.source_id == Source.id)
+                    .where(
+                        Source.enabled.is_(True),
+                        Source.status == "approved",
+                        Permission.revoked_at.is_(None),
+                        Permission.collection_allowed.is_(True),
+                        Permission.storage_allowed.is_(True),
+                        Source.permitted_method == ("api" if key == "api_endpoint" else ("rss" if key == "rss_feed" else Source.permitted_method)),
+                    )
+                )
+                or 0
+            )
+            if db is not None and key in ("api_endpoint", "rss_feed")
+            else 0,
             "collection_authorized": auth_collect_counts.get(key, 0),
             "publication_authorized": auth_pub_counts.get(key, 0),
             "requires_permission_review": True,

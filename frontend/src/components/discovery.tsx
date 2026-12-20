@@ -198,6 +198,8 @@ export function Cards({ jobs }: { jobs: Job[] }) {
             {j.location}, {countryName(j.country)}
           </p>
           <div className="flex gap-2 flex-wrap my-5">
+            {j.is_local_only && <span className="tag">Local index</span>}
+            {j.job_category && j.job_category !== "general" && <span className="tag">{title(j.job_category)}</span>}
             <span className="tag">{title(j.work_mode)}</span>
             <span className="tag">{j.employment_type}</span>
             {j.is_fresher && <span className="tag">Fresher</span>}

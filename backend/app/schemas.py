@@ -113,6 +113,7 @@ class PermissionIn(Input):
     revocation_reason: str | None = Field(default=None, max_length=500)
     attribution_requirements: str | None = Field(default=None, max_length=500)
     discovered_policy_url: Url | None = None
+    local_display_allowed: bool = False
 
     @model_validator(mode="after")
     def sync_defaults(self):
@@ -170,6 +171,9 @@ class JobIn(Input):
     vacancy_count: int | None = Field(default=None, ge=1, le=100000)
     posted_at: Annotated[datetime, Field(strict=False)] | None = None
     source_url: Url | None = None
+    job_category: str | None = Field(default=None, max_length=64)
+    visibility_scope: Literal["private_local", "public_export"] = "private_local"
+    source_evidence: str | None = Field(default=None, max_length=2000)
 
 
 class ScanIn(Input):
@@ -359,3 +363,61 @@ class PermissionRequestStatusIn(Input):
     status: Literal["draft", "ready_for_operator_send", "sent_manually", "granted", "declined", "withdrawn"]
     response_notes: str | None = Field(default=None, max_length=2000)
     evidence_url: Url | None = None
+
+
+class ManualJobImportIn(Input):
+    company_name: Name | None = None
+    company_id: RecordId | None = None
+    source_id: RecordId | None = None
+    title: Name
+    location: Name
+    country: Country = "IN"
+    location_state: str | None = Field(default=None, max_length=120)
+    location_city: str | None = Field(default=None, max_length=120)
+    work_mode: Literal["onsite", "remote", "hybrid"] = "onsite"
+    employment_type: Literal["Full-time", "Part-time", "Contract", "Internship", "Temporary"] = "Full-time"
+    job_category: str | None = Field(default=None, max_length=64)
+    is_fresher: bool = False
+    qualification: str | None = Field(default=None, max_length=255)
+    required_qualification: str | None = Field(default=None, max_length=255)
+    preferred_qualification: str | None = Field(default=None, max_length=255)
+    experience_text: str | None = Field(default=None, max_length=160)
+    experience_min_years: int | None = Field(default=None, ge=0, le=50)
+    experience_max_years: int | None = Field(default=None, ge=0, le=50)
+    skills: str | None = Field(default=None, max_length=2000)
+    graduation_batch: str | None = Field(default=None, max_length=80)
+    salary_min: float | None = Field(default=None, ge=0)
+    salary_max: float | None = Field(default=None, ge=0)
+    salary_currency: str | None = Field(default=None, max_length=10)
+    salary_text: str | None = Field(default=None, max_length=160)
+    requisition_id: str | None = Field(default=None, max_length=120)
+    posted_at: Annotated[datetime, Field(strict=False)] | None = None
+    deadline: Annotated[date, Field(strict=False)] | None = None
+    apply_url: Url
+    source_url: Url | None = None
+    source_evidence: Notes
+    description: str = Field(min_length=10, max_length=20000)
+    activate_local: bool = False
+
+
+class JobUrlImportIn(Input):
+    urls: list[Url] = Field(min_length=1, max_length=100)
+    source_id: RecordId | None = None
+    company_id: RecordId | None = None
+    manual_reference_only: bool = True
+    default_company_name: Name | None = None
+    default_title_prefix: str | None = Field(default=None, max_length=120)
+    default_location: str = Field(default="India", max_length=120)
+    default_country: Country = "IN"
+    default_work_mode: Literal["onsite", "remote", "hybrid"] = "onsite"
+    default_employment_type: Literal["Full-time", "Part-time", "Contract", "Internship", "Temporary"] = "Full-time"
+    source_evidence: Notes
+    activate_local: bool = False
+
+
+class JobImportExecuteIn(Input):
+    source_id: RecordId | None = None
+    source_evidence: str | None = Field(default=None, max_length=2000)
+    dry_run: bool = False
+    activate_local: bool = False
+    max_rows: int = Field(default=500, ge=1, le=500)
