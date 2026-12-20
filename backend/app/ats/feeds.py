@@ -15,6 +15,7 @@ from ..extraction.normalizer import (
     normalize_extracted_job,
 )
 from ..safety import website
+from ..discovery.india_geo import infer_indian_location
 
 
 def _as_list(val) -> list:
@@ -186,6 +187,11 @@ def extract_rss_jobs(xml_text: str, source_url: str, *, default_company: str | N
         host = (urlsplit(source_url).hostname or "").lower()
         is_remote_board = "weworkremotely.com" in host or "remotive.com" in host or "workingnomads.com" in host
         loc = str(entry.get("location") or ("Remote" if (is_remote_board or "remote" in (title + " " + desc).lower()) else "Not specified"))
+        if loc == "Not specified":
+            # Only use an explicit leading city-country pair, never incidental mentions in prose.
+            lead = re.match(r"^([A-Za-z ]{2,40})[ ,]+India\b", desc, re.I)
+            if lead and infer_indian_location(lead[1].strip())[0]:
+                loc = f"{lead[1].strip()}, India"
         results.append(
             normalize_extracted_job(
                 company_name=comp_name,

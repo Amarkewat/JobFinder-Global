@@ -276,11 +276,12 @@ class PriorityWeightsIn(Input):
 
 class DiscoveryBatchIn(Input):
     name: Name = "Phase 3.1C Pilot Batch"
-    batch_size: int = Field(default=25, ge=1, le=100)
-    max_requests: int = Field(default=100, ge=1, le=500)
-    max_duration_seconds: int = Field(default=1200, ge=10, le=7200)
+    batch_size: int = Field(default=25, ge=1, le=50)
+    max_requests: int = Field(default=100, ge=1, le=200)
+    max_duration_seconds: int = Field(default=1200, ge=10, le=1800)
     company_ids: list[RecordId] | None = Field(default=None, max_length=100)
-    use_wikidata: bool = True
+    use_wikidata: bool = False
+    require_candidate: Literal[True] = True
     discover_careers: bool = True
     discover_permissions: bool = True
     run_immediately: bool = False
@@ -294,3 +295,67 @@ class BatchItemReviewIn(Input):
 class CompanyMergeIn(Input):
     canonical_company_id: RecordId
     reason: Notes
+
+
+class DatasetSourceIn(Input):
+    name: Name
+    official_url: Url
+    download_url: Url | None = None
+    dataset_format: Literal["csv", "xlsx", "json", "xml", "html", "api", "unknown"] = "unknown"
+    country: Country = "IN"
+    geographic_coverage: str = Field(default="India", max_length=200)
+    industry_coverage: str = Field(default="All industries", max_length=200)
+    estimated_record_count: int | None = Field(default=None, ge=0)
+    available_fields: list[str] = Field(default_factory=list, max_length=50)
+    includes_websites: bool = False
+    dataset_role: Literal["website_acquisition", "identity_enrichment", "blocked", "manual_review"] = "manual_review"
+    license_name: str = Field(min_length=2, max_length=120)
+    commercial_reuse_conditions: str = Field(min_length=2, max_length=2000)
+    attribution_requirements: str | None = Field(default=None, max_length=500)
+    access_restrictions: str | None = Field(default=None, max_length=2000)
+    last_updated_source: str | None = Field(default=None, max_length=64)
+    verification_status: Literal[
+        "verified_open", "manual_required", "restricted", "robots_disallowed", "unreachable", "unverified"
+    ] = "unverified"
+    import_eligibility: Literal["eligible", "manual_download", "enrichment_only", "ineligible"] = "ineligible"
+    evidence_url: Url | None = None
+    manual_instructions: str | None = Field(default=None, max_length=4000)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class SeedImportExecuteIn(Input):
+    dataset_source_id: RecordId | None = None
+    license_name: str | None = Field(default=None, max_length=120)
+    license_verified: bool = False
+    dry_run: bool = False
+    max_rows: int = Field(default=500, ge=1, le=500)
+
+
+class SeedMatchDecisionIn(Input):
+    action: Literal["approve", "reject"]
+    canonical_company_id: RecordId | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ManualSeedSubmitIn(Input):
+    candidate_url: Url
+    evidence_source: str = Field(min_length=4, max_length=500)
+    career_url: Url | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class PermissionRequestDraftIn(Input):
+    company_id: RecordId
+    source_id: RecordId | None = None
+    template_key: Literal["direct_employer_careers", "ats_board_owner", "open_dataset_clarification"] = "direct_employer_careers"
+    recipient_label: Name = "Employer Recruitment / Legal Team"
+    recipient_contact: str | None = Field(default=None, max_length=255)
+    channel: Literal["email", "portal_form", "written_agreement"] = "email"
+    proposed_rpm: int = Field(default=10, ge=1, le=60)
+    proposed_attribution: str | None = Field(default=None, max_length=500)
+
+
+class PermissionRequestStatusIn(Input):
+    status: Literal["draft", "ready_for_operator_send", "sent_manually", "granted", "declined", "withdrawn"]
+    response_notes: str | None = Field(default=None, max_length=2000)
+    evidence_url: Url | None = None

@@ -36,11 +36,11 @@ Evidence map
 | 13 | Indian company database | Implemented | 10,000 GLEIF imports (`33` states/UTs populated; offline enrichment filled `2,195` missing states leaving `445` ambiguous/unmapped; `10,000` LEIs, `10,053` clean `display_name`s). Coverage is not exhaustive. |
 | 14 | Worldwide company database | Partial | Country fields support other countries (`53` non-IN rows). National-scale ingestion covers India only. |
 | 15 | Bulk CSV, XLSX and JSON import | Implemented | Import preview, mapping, chunking, resume, errors and export. |
-| 16 | Official website discovery | Partial | `CompanyWebsiteCandidate` multi-candidate history, GLEIF/dataset metadata, optional robots-checked Wikidata P856 (skipped when `/w/api.php` disallowed by robots.txt), and controlled resumable pilot batches (`2` verified, `1` inactive, `10,050` unknown awaiting approved RoC/directory inputs). |
-| 17 | Company identity verification | Partial | Multi-signal verifier (`website_finder.py`): legal/brand/CIN/LEI/location/email-domain/trust-links/canonical matching, parked/inactive/suspicious rejection, domain-conflict guard, 24h cooldown, and evidence viewer (`2` verified `#131`, `#1640`; `#6087` Perceptyne classified `inactive`). |
+| 16 | Official website discovery | Partial | Dataset Source Registry (`15` researched sources with license/website flags), 18-field seed importer with rollback & 8-queue separation (`10,049` missing seed awaiting GODL/CC0/written URL datasets; `2` verified, `1` inactive). |
+| 17 | Company identity verification | Partial | Multi-signal verifier (`website_finder.py`) plus `match_company_seed` (`exact_match`, `strong_match`, `possible_match`, `conflicting_match`, ambiguous queue & verified-data preservation). |
 | 18 | Career website discovery | Partial | Verified-website prerequisite, segment-bounded path/sitemap/subdomain matching excluding stock/mutual-fund noise, `employer_relationship`, and disabled save (`2` verified disabled career pages: `#131`, `#1640`). |
 | 19 | Company directory | Implemented | Paginated public profiles (hiding unverified URLs/inactive labels) and admin discovery filters (`priority_tier`, `industry`, `state`, `city`, duplicate merge). |
-| 20 | Industry classification | Implemented | Eleven evidence-based categories enriched offline (`694` additional classifications? -> `3,147` total categorized vs `6,906` other). |
+| 20 | Industry classification | Implemented | Eleven evidence-based categories enriched offline across `10,053` records (`3,147` categorized vs `6,906` other). |
 | 21 | Active hiring status | Implemented | Synchronized flag plus `active_vacancies_count` from live published jobs; never displayed without verified active openings. |
 | 22 | Company priority engine | Implemented | Persistent configurable 0–100 (`P0–P4`) scorer (`priority.py`, weights in `settings`, reasons JSON, India-first metro & industry weights, scored all `10,053` records). |
 
@@ -52,7 +52,7 @@ Evidence map
 | 24 | Bulk website scanner | Implemented | URL file intake, progress, pause, cancel and retry. |
 | 25 | Recruitment website scanner | Partial | Generic parsers only for allowed sources. No blanket support for candidate sites. |
 | 26 | Official career page scanner | Implemented | Career scanner and manual candidate approval. Employer sources remain disabled. |
-| 27 | ATS detection | Implemented | 19-platform catalog (`registry.py`: 15 ATS host/embed/board-ID detectors + RSS/Atom, JSON API, JobPosting JSON-LD, custom career pages); collection adapters active for 5 documented APIs/feeds where permitted. |
+| 27 | ATS detection | Implemented | 19-platform 7-dimension matrix (`registry.py`): 12 implemented & fixture-tested adapters (`greenhouse`, `lever`, `ashby`, `smartrecruiters`, `workday`, `recruitee`, `workable`, `teamtailor`, `oracle_recruiting`, `rss_feed`, `api_endpoint`, `json_ld`), plus 7 detection-only platforms; collection & publication remain disabled until licensed. |
 | 28 | RSS and Atom integration | Implemented | RSS and Atom parser. Only RSS has a recorded live pilot. |
 | 29 | Authorized API integration | Implemented | JSON parser and Himalayas sample. |
 | 30 | Sitemap discovery | Implemented | Robots sitemap hints and bounded traversal. |
@@ -60,7 +60,7 @@ Evidence map
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | Separate rights, expiry, `evidence_quality` (`robots_only` rejected for commercial/republication), revocation/restore controls, `permissions_finder.py` terms/legal/privacy/attribution discovery, method, and rate limits. |
+| 35 | Source permission management | Implemented | Separate rights, expiry, `evidence_quality` (`robots_only` rejected for commercial/republication), revocation/restore controls, `permissions_finder.py`, 14-point Source Onboarding Checklist (`onboarding.py`), and manual Permission Request Templates (`zero auto-send`). |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
 | 37 | Scan scheduling | Implemented | Persistent task intervals. Disabled by default. |
 | 38 | Scan history and error logs | Implemented | Scan history, failures, retry queue and task logs. |

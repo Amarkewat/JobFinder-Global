@@ -21,6 +21,7 @@ from ..models import (
 )
 from ..net import AccessRestrictedError, BudgetExceededError, SafeHttpClient, SSRFBlockedError
 from ..review import log
+from ..safety import website, is_host_blocked
 from .career_finder import discover_career_pages
 from .permissions_finder import discover_source_permission_evidence
 from .priority import score_single_company
@@ -29,38 +30,41 @@ from .website_finder import verify_company_website
 MAX_ITEM_ATTEMPTS = 3
 
 
-def select_batch_companies(
-    db,
-    *,
-    batch_size: int = 25,
-    company_ids: list[int] | None = None,
-) -> list[Company]:
-    """Select prioritized non-quarantined companies respecting cooldowns and max retries."""
-    ts = now()
-    if company_ids:
-        rows = db.scalars(
-            select(Company).where(
-                Company.id.in_(company_ids),
-                Company.company_status != "quarantined",
-            )
-        ).all()
-        by_id = {c.id: c for c in rows}
-        return [by_id[cid] for cid in company_ids if cid in by_id]
+def supported_target(db, company):
+    if (not company or not company.website or company.company_status == "quarantined"
+            or company.duplicate_of_company_id or company.website_status not in ("unknown", "candidate", "verified")):
+        return False
+    try:
+        return not is_host_blocked(db, urlsplit(website(company.website)).hostname)
+    except ValueError:
+        return False
 
-    return list(
-        db.scalars(
-            select(Company)
-            .where(
-                Company.company_status != "quarantined",
-                Company.duplicate_of_company_id.is_(None),
-                Company.website_status.in_(("verified", "candidate", "under_review", "unknown")),
-                (Company.discovery_cooldown_until.is_(None)) | (Company.discovery_cooldown_until <= ts),
-                Company.discovery_attempts < MAX_ITEM_ATTEMPTS + 2,
-            )
-            .order_by(Company.priority_score.desc(), Company.id.asc())
-            .limit(batch_size)
-        ).all()
+
+def select_batch_companies(
+    db, *, batch_size: int = 25, company_ids: list[int] | None = None, require_candidate: bool = True,
+) -> list[Company]:
+    """All entry points require a candidate, even for explicit selections and legacy clients."""
+    stmt = select(Company).where(
+        Company.website.is_not(None),
+        Company.company_status != "quarantined",
+        Company.duplicate_of_company_id.is_(None),
+        Company.website_status.in_(("unknown", "candidate", "verified")),
+        Company.discovery_attempts < MAX_ITEM_ATTEMPTS + 2,
     )
+    if company_ids is not None:
+        ordered = dict.fromkeys(company_ids)
+        by_id = {c.id: c for c in db.scalars(stmt.where(Company.id.in_(ordered)))}
+        rows = (by_id[i] for i in ordered if i in by_id)
+    else:
+        stmt = stmt.where((Company.discovery_cooldown_until.is_(None)) | (Company.discovery_cooldown_until <= now()))
+        rows = db.scalars(stmt.order_by(Company.priority_score.desc(), Company.id.asc()))
+    targets = []
+    for c in rows:
+        if supported_target(db, c):
+            targets.append(c)
+            if len(targets) >= min(50, batch_size):
+                break
+    return targets
 
 
 def create_discovery_batch(
@@ -71,17 +75,20 @@ def create_discovery_batch(
     max_requests: int = 100,
     max_duration_seconds: int = 1200,
     company_ids: list[int] | None = None,
-    use_wikidata: bool = True,
+    use_wikidata: bool = False,
+    require_candidate: bool = True,
     discover_careers: bool = True,
     discover_permissions: bool = True,
 ) -> DiscoveryBatch:
-    targets = select_batch_companies(db, batch_size=batch_size, company_ids=company_ids)
+    targets = select_batch_companies(
+        db, batch_size=batch_size, company_ids=company_ids, require_candidate=require_candidate
+    )
     batch = DiscoveryBatch(
         name=name[:160],
         status="queued",
-        batch_size=min(100, max(1, batch_size)),
-        max_requests=min(500, max(1, max_requests)),
-        max_duration_seconds=min(7200, max(10, max_duration_seconds)),
+        batch_size=min(50, max(1, batch_size)),
+        max_requests=min(200, max(1, max_requests)),
+        max_duration_seconds=min(1800, max(10, max_duration_seconds)),
         use_wikidata=use_wikidata,
         discover_careers=discover_careers,
         discover_permissions=discover_permissions,
@@ -178,9 +185,9 @@ async def execute_discovery_batch(
             return batch
 
         comp = db.get(Company, item.company_id)
-        if comp is None or comp.company_status == "quarantined":
+        if not supported_target(db, comp):
             item.status = "skipped"
-            item.error_message = "Company missing or quarantined"
+            item.error_message = "No supported candidate or company unavailable"
             batch.skipped_count = (batch.skipped_count or 0) + 1
             batch.cursor_index = item.sequence_no
             db.commit()

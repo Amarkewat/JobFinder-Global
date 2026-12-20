@@ -202,7 +202,7 @@ def discovery_overview(db: DB):
         ),
         "total_career_pages": count_where(CareerSite, CareerSite.discovery_method != "rejected"),
         "detected_ats_counts": {str(k): int(v) for k, v in ats_rows},
-        "ats_platform_catalog": supported_platform_catalog(),
+        "ats_platform_catalog": supported_platform_catalog(db),
         "tier_distribution": {t: tier_counts.get(t, 0) for t in ("P0", "P1", "P2", "P3", "P4")},
         "missing_indian_states": count_where(Company, Company.country == "IN", (Company.state.is_(None)) | (Company.state == "")),
         "failed_discovery_count": count_where(
@@ -422,6 +422,7 @@ async def create_and_maybe_run_batch(data: DiscoveryBatchIn, db: DB):
         max_duration_seconds=data.max_duration_seconds,
         company_ids=data.company_ids,
         use_wikidata=data.use_wikidata,
+        require_candidate=data.require_candidate,
         discover_careers=data.discover_careers,
         discover_permissions=data.discover_permissions,
     )

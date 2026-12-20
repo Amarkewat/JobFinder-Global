@@ -12,35 +12,35 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1C company priority, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence discovery and controlled 25 company pilot with migration a4c8d1e2b709 are complete locally. Phase 3.1D awaits approval.
+Phase 3.1D website acquisition foundation, 15 dataset registry, seed importer, 19 platform ATS matrix, 14 point onboarding checklist and migration c2e4f8a1d309 are complete locally. Phase 3.1E awaits approval.
 
 ## Implemented modules
 
-The local system supports India first priority scoring, offline geo and industry enrichment, multi signal website and career verification, 19 platform ATS detection, terms and robots permission discovery, resumable discovery batches, duplicate merge, scanner, extraction normalization, fail closed review and FTS5 search.
+The local system supports company discovery and imports, India first priority scoring, offline enrichment, researched dataset licensing, streaming seed imports with matching and rollback, 8 website queues, multi signal verification, career discovery, 12 fixture tested ATS adapters, 14 point source onboarding, manual outreach templates, fail closed review and FTS5 search.
 
 ## Pending modules
 
-Remaining work includes Phase 3.1D authorized employer website dataset ingestion, expanded ATS board collection and onboarding, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
+Remaining work includes Phase 3.1E approved employer seed dataset ingestion, written employer consent onboarding, live ATS verification, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
 
 ## Current task
 
-Completed Phase 3.1C company priority engine, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence engine, migration a4c8d1e2b709 and controlled 25 company pilot batch. Automation remains off. Awaiting Phase 3.1D approval.
+Recovered Antigravity interruption and completed Phase 3.1D dataset registry, website seed importer, ATS adapter expansion, 14 point onboarding checklist, permission templates, Data Acquisition UI and migration c2e4f8a1d309. Automation remains off. Awaiting Phase 3.1E approval.
 
 ## Last recorded checks
 
-Passed 75 pytest cases, ESLint with zero warnings, Next typecheck, webpack production build, migration check at a4c8d1e2b709, isolated desktop and mobile Chrome smoke workflow, 38 live loopback 200 responses, SQLite integrity and foreign key checks, 64 FTS rows and 25 company controlled pilot.
+Full verification passed after Phase 3.1D fixes and migration c2e4f8a1d309 with 82 Python tests, zero lint warnings, Next typecheck and production webpack build, isolated desktop and mobile Playwright workflows, zero migration drift, and 39 live HTTP 200 route checks across restored and upgraded SQLite backups.
 
 ## Known issues
 
-Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 5 rejected, and 56 pending lacking rights evidence. Wikidata disallows automated API search so 10050 companies need approved domain inputs. Admin lacks login isolation.
+Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 3 rejected, and 58 pending lacking rights evidence. Zero openly downloadable website seed files found across 15 portals so 10049 companies remain in missing seed queue. Admin lacks login isolation.
 
 ## Next action
 
-Wait for explicit founder approval before Phase 3.1D larger discovery batches, approved RoC website imports, live ATS vacancy collection, scheduling or automatic publication. Pilot findings and unsafe records remain quarantined.
+Wait for explicit founder approval before Phase 3.1E manual or registered dataset seed imports, employer permission requests, live ATS collection, scheduling or automatic publication. Zero unpermitted datasets were scraped.
 
 ## Git and changed files
 
-Git at export · main · base `f4c324667f1c` · 0 staged · 34 modified · 6 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `908f4badc0c5` · 0 staged · 28 modified · 7 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
@@ -52,15 +52,13 @@ Git at export · main · base `f4c324667f1c` · 0 staged · 34 modified · 6 unt
 - `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
 - `TASKS.md`
-- `backend/app/admin.py`
+- `backend/app/ats/adapters.py`
+- `backend/app/ats/feeds.py`
 - `backend/app/ats/registry.py`
+- `backend/app/discovery/batch.py`
 - `backend/app/discovery/career_finder.py`
-- `backend/app/discovery/india_geo.py`
-- `backend/app/discovery/website_finder.py`
+- `backend/app/main.py`
 - `backend/app/models.py`
-- `backend/app/net.py`
-- `backend/app/public.py`
-- `backend/app/routers/control.py`
 - `backend/app/routers/discovery.py`
 - `backend/app/schemas.py`
 - `docs/API.md`
@@ -69,24 +67,21 @@ Git at export · main · base `f4c324667f1c` · 0 staged · 34 modified · 6 unt
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
 - `docs/PROJECT_HISTORY.md`
-- `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
-- `frontend/src/app/companies/[id]/page.tsx`
-- `frontend/src/components/admin/companies-panel.tsx`
-- `frontend/src/components/admin/control-center.tsx`
+- `frontend/src/components/admin/catalog.ts`
 - `frontend/src/components/admin/dashboard.tsx`
-- `frontend/src/lib/data.ts`
+- `frontend/src/proxy.ts`
 - `tests/browser_smoke.py`
-- `tests/test_phase31b.py`
 
 ### Untracked
 
-- `backend/app/discovery/batch.py`
-- `backend/app/discovery/enrichment.py`
-- `backend/app/discovery/permissions_finder.py`
-- `backend/app/discovery/priority.py`
-- `backend/migrations/versions/a4c8d1e2b709_phase31c_discovery_verification.py`
-- `tests/test_phase31c.py`
+- `backend/app/discovery/datasets.py`
+- `backend/app/discovery/onboarding.py`
+- `backend/app/discovery/seed_importer.py`
+- `backend/app/routers/acquisition.py`
+- `backend/migrations/versions/c2e4f8a1d309_phase31d_acquisition_ats_onboarding.py`
+- `frontend/src/components/admin/acquisition-panel.tsx`
+- `tests/test_phase31d.py`
 
 ## Start from the existing repository root
 

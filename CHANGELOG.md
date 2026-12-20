@@ -18,6 +18,10 @@ Introduced a repository-owned continuation protocol for Codex, Antigravity, Gemi
 
 Completed the 144-item inventory, 58-source review, seven Antigravity skills, four local helper commands and six regression tests. Added a file-by-file review manifest and a portable summary. All local checks passed. The Git preparation was a dry run. See [the work log](PROGRESS.md) for the exact file groups.
 
+## Phase 3.1D — Company Website Acquisition, Dataset Intelligence & ATS Onboarding · 20 December 2026
+
+Recovered the Antigravity-interrupted Phase 3.1D working tree via local encrypted snapshots (`data/recovery/` + `data/backups/recovery-31d.s2ohmY/`), verified pre-3.1D SQLite backup (`jobfinder-20261220T150455797697Z.sqlite3`), resolved all 6 isolated pytest failures plus `EnsureDatasetsSeeded` SQLite concurrency race and added XLSX/JSON/SSRF/budget-cap regression coverage (`tests/test_phase31d.py`), reconstructed the 15-source bounded dataset research audit (`50/100` external HTTP requests used, `0` new external requests run), applied reversible Alembic migration `c2e4f8a1d309` (`dataset_sources`, `company_seed_matches`, `employer_permission_requests`, and `company_import_jobs` website-seed columns), seeded `15` researched datasets, exposed the `19`-platform ATS integration matrix (`12` fixture-tested adapters, `7` detection/HTML-fallback), shipped Admin Data Acquisition Center (`/admin/acquisition`), verified post-3.1D backup (`jobfinder-20261220T150818469277Z.sqlite3`), and kept `automation_enabled=0`, `auto_publish=0`, `56` sources disabled (`enabled=0`), and `0` sources authorized for collection or publication.
+
 ## Phase 3.1C — Intelligent Company Discovery, Verification Engine & Controlled Pilot · 19 December 2026
 
 Preserved Phase 3.1B cleanly (`f4c3246`), verified pre-3.1C SQLite backup (`jobfinder-20261219T164548103013Z.sqlite3`), applied reversible Alembic migration `a4c8d1e2b709`, added persistent configurable India-first company priority scoring (`priority.py`, `P0–P4`), offline geo/industry/legal enrichment (`enrichment.py`, filling `2,195` missing Indian states without guessing ambiguous cities), multi-signal corporate identity verification & candidate tracking (`website_finder.py`, `CompanyWebsiteCandidate`), 19-platform ATS & segment-bounded career discovery (`career_finder.py`, `registry.py`), fail-closed terms/privacy/attribution evidence discovery (`permissions_finder.py`), persistent resumable controlled batches (`batch.py`, `DiscoveryBatch`, `DiscoveryBatchItem`), duplicate company review/merge, admin discovery dashboard & factual public profile updates, executed Pilot Batch #1 (`25` companies, `37/100` HTTP requests), and verified post-pilot backup `jobfinder-20261219T170542063041Z.sqlite3`. All `58` sources and `automation_enabled` / `auto_publish` remain disabled (`0`).
@@ -33,3 +37,7 @@ Refreshed permanent project memory to record private GitHub repository creation 
 ## Local Git checkpoint · 19 December 2026
 
 Preserved the Phase 1 baseline and the reviewed Phase 2, Phase 3 and editor memory files in a local checkpoint. Verified a separate private SQLite backup. Updated the handover and made the reviewed startup commands home-directory relative. No product, database schema, grant, schedule or release change. No remote or upload.
+
+## 3.1D · Recovery on 19 December 2026
+
+Codex recovered the interrupted Phase 3.1D foundation at 908f4ba. Live schema remains a4c8d1e2b709.

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Bot, Building2, CopyCheck, Download, Globe2, Plus, RefreshCw, ScanLine } from "lucide-react";
 import { request, title, type Page } from "@/lib/data";
 import { ControlCenter, ReviewTools } from "./control-center";
+import { AcquisitionPanel } from "./acquisition-panel";
 import { AutomationPanel } from "./automation-panel";
 import { actions, api, modules, states, type Module, type QualitySummary, type Row, type Value } from "./catalog";
 import { CompaniesToolsPanel } from "./companies-panel";
@@ -714,6 +715,7 @@ export function Dashboard({ slug }: { slug: string }) {
           />
         )}
         {slug === "career-sites" && <SmartScannerPanel onSaved={(m) => refresh(m)} />}
+        {slug === "acquisition" && <AcquisitionPanel />}
         {slug === "duplicates" && <DuplicatesPanel />}
         {slug === "automation" && <AutomationPanel />}
 

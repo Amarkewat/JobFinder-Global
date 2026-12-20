@@ -383,7 +383,8 @@ class CompanyImportJob(Record):
     __tablename__ = "company_import_jobs"
     __table_args__ = (
         CheckConstraint("file_format IN ('csv','xlsx','json')"),
-        CheckConstraint("status IN ('uploaded','mapped','running','paused','completed','cancelled','failed')"),
+        CheckConstraint("import_kind IN ('company_bulk','website_seed')"),
+        CheckConstraint("status IN ('uploaded','mapped','running','paused','completed','cancelled','failed','rolled_back')"),
         CheckConstraint("total_rows >= 0"),
         CheckConstraint("processed_rows >= 0"),
     )
@@ -393,14 +394,22 @@ class CompanyImportJob(Record):
     file_size_bytes: Mapped[int] = mapped_column(default=0)
     column_mapping_json: Mapped[str | None] = mapped_column(Text, default=None)
     status: Mapped[str] = mapped_column(String(24), index=True, default="uploaded")
+    import_kind: Mapped[str] = mapped_column(String(32), default="company_bulk", server_default=text("'company_bulk'"))
+    dataset_source_id: Mapped[int | None] = mapped_column(default=None)
+    license_verified: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    dry_run: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     total_rows: Mapped[int] = mapped_column(default=0)
     processed_rows: Mapped[int] = mapped_column(default=0)
     inserted_rows: Mapped[int] = mapped_column(default=0)
     updated_rows: Mapped[int] = mapped_column(default=0)
+    matched_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    possible_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    conflicting_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     duplicate_rows: Mapped[int] = mapped_column(default=0)
     error_rows: Mapped[int] = mapped_column(default=0)
     cursor_offset: Mapped[int] = mapped_column(default=0)
     error_report_json: Mapped[str | None] = mapped_column(Text, default=None)
+    rolled_back_at: Mapped[datetime | None] = mapped_column(default=None)
     updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
 
 
@@ -601,3 +610,108 @@ class DiscoveryBatchItem(Record):
     reviewed: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)
     batch: Mapped[DiscoveryBatch] = relationship(back_populates="items")
+
+
+class DatasetSource(Record):
+    """Registry of public, government, incubator, and directory company datasets with license evidence."""
+    __tablename__ = "dataset_sources"
+    __table_args__ = (
+        CheckConstraint("dataset_format IN ('csv','xlsx','json','xml','html','api','unknown')"),
+        CheckConstraint("dataset_role IN ('website_acquisition','identity_enrichment','blocked','manual_review')"),
+        CheckConstraint(
+            "verification_status IN ('verified_open','manual_required','restricted','robots_disallowed','unreachable','unverified')"
+        ),
+        CheckConstraint("import_eligibility IN ('eligible','manual_download','enrichment_only','ineligible')"),
+    )
+    name: Mapped[str] = mapped_column(String(160, collation="NOCASE"), unique=True)
+    official_url: Mapped[str] = mapped_column(String(2048))
+    download_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    dataset_format: Mapped[str] = mapped_column(String(32), default="unknown", server_default=text("'unknown'"))
+    country: Mapped[str] = mapped_column(String(2), default="IN", server_default=text("'IN'"))
+    geographic_coverage: Mapped[str] = mapped_column(String(200), default="India")
+    industry_coverage: Mapped[str] = mapped_column(String(200), default="All industries")
+    estimated_record_count: Mapped[int | None] = mapped_column(default=None)
+    available_fields_json: Mapped[str] = mapped_column(Text, default="[]", server_default=text("'[]'"))
+    includes_websites: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    dataset_role: Mapped[str] = mapped_column(
+        String(32), default="manual_review", server_default=text("'manual_review'")
+    )
+    license_name: Mapped[str] = mapped_column(String(120), default="Unverified / Unknown")
+    commercial_reuse_conditions: Mapped[str] = mapped_column(Text, default="Requires operator license verification")
+    attribution_requirements: Mapped[str | None] = mapped_column(String(500), default=None)
+    access_restrictions: Mapped[str | None] = mapped_column(Text, default=None)
+    last_updated_source: Mapped[str | None] = mapped_column(String(64), default=None)
+    verification_status: Mapped[str] = mapped_column(
+        String(32), index=True, default="unverified", server_default=text("'unverified'")
+    )
+    import_eligibility: Mapped[str] = mapped_column(
+        String(32), index=True, default="ineligible", server_default=text("'ineligible'")
+    )
+    evidence_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    manual_instructions: Mapped[str | None] = mapped_column(Text, default=None)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
+    last_researched_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class CompanySeedMatch(Record):
+    """Row-level provenance, matching classification, review queue, and rollback tracking for website seed imports."""
+    __tablename__ = "company_seed_matches"
+    __table_args__ = (
+        CheckConstraint(
+            "match_category IN ('exact_match','strong_match','possible_match','conflicting_match','new_company','rejected')"
+        ),
+        CheckConstraint(
+            "applied_action IN ('created_company','attached_candidate','queued_review','preserved_verified','dry_run','rejected','rolled_back')"
+        ),
+        CheckConstraint("review_status IN ('pending','approved','rejected','auto_applied','rolled_back')"),
+    )
+    import_job_id: Mapped[int] = mapped_column(ForeignKey("company_import_jobs.id", ondelete="CASCADE"), index=True)
+    row_number: Mapped[int] = mapped_column(default=0)
+    raw_company_name: Mapped[str] = mapped_column(String(160))
+    raw_legal_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    raw_brand_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    raw_website: Mapped[str | None] = mapped_column(String(2048), default=None)
+    raw_career_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    raw_registration_id: Mapped[str | None] = mapped_column(String(64), default=None)
+    raw_country: Mapped[str] = mapped_column(String(2), default="IN")
+    raw_state: Mapped[str | None] = mapped_column(String(120), default=None)
+    raw_city: Mapped[str | None] = mapped_column(String(120), default=None)
+    raw_industry: Mapped[str | None] = mapped_column(String(64), default=None)
+    dataset_source_name: Mapped[str | None] = mapped_column(String(160), default=None)
+    source_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    license_name: Mapped[str | None] = mapped_column(String(120), default=None)
+    evidence_note: Mapped[str | None] = mapped_column(Text, default=None)
+    dataset_updated_at: Mapped[str | None] = mapped_column(String(64), default=None)
+    match_category: Mapped[str] = mapped_column(String(32), index=True)
+    match_score: Mapped[float] = mapped_column(default=0.0, server_default=text("0.0"))
+    matched_company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"), index=True, default=None)
+    match_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    applied_action: Mapped[str] = mapped_column(String(32), default="dry_run", server_default=text("'dry_run'"))
+    review_status: Mapped[str] = mapped_column(String(24), index=True, default="pending", server_default=text("'pending'"))
+    created_company_id: Mapped[int | None] = mapped_column(default=None)
+    created_candidate_id: Mapped[int | None] = mapped_column(default=None)
+
+
+class EmployerPermissionRequest(Record):
+    """Operator-controlled permission outreach templates & manual consent tracking (never auto-sends messages)."""
+    __tablename__ = "employer_permission_requests"
+    __table_args__ = (
+        CheckConstraint("channel IN ('email','portal_form','written_agreement')"),
+        CheckConstraint("status IN ('draft','ready_for_operator_send','sent_manually','granted','declined','withdrawn')"),
+        CheckConstraint("proposed_rpm BETWEEN 1 AND 60"),
+    )
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True, default=None)
+    recipient_label: Mapped[str] = mapped_column(String(160))
+    recipient_contact: Mapped[str | None] = mapped_column(String(255), default=None)
+    channel: Mapped[str] = mapped_column(String(32), default="email", server_default=text("'email'"))
+    template_key: Mapped[str] = mapped_column(String(64), default="direct_employer_careers")
+    subject: Mapped[str] = mapped_column(String(255))
+    body_text: Mapped[str] = mapped_column(Text)
+    requested_rights_json: Mapped[str] = mapped_column(Text, default="{}")
+    proposed_attribution: Mapped[str] = mapped_column(String(500), default="Direct link and attribution to employer")
+    proposed_rpm: Mapped[int] = mapped_column(default=10, server_default=text("10"))
+    status: Mapped[str] = mapped_column(String(32), index=True, default="draft", server_default=text("'draft'"))
+    response_notes: Mapped[str | None] = mapped_column(Text, default=None)
+    evidence_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    updated_at: Mapped[datetime | None] = mapped_column(default=now, onupdate=now)

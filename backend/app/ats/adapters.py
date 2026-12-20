@@ -418,3 +418,244 @@ class WorkdayAdapter:
                 )
             )
         return results
+
+
+class RecruiteeAdapter:
+    name = "recruitee"
+
+    def matches(self, url: str) -> bool:
+        host = (urlsplit(url).hostname or "").lower()
+        return bool(re.fullmatch(r"[a-z0-9-]+\.recruitee\.com", host))
+
+    async def collect(
+        self,
+        url: str,
+        client: SafeHttpClient,
+        *,
+        company_name: str | None = None,
+        rpm: int = 12,
+        limit: int = 50,
+    ) -> list[ExtractedJobData]:
+        host = (urlsplit(url).hostname or "").lower()
+        slug = host.split(".")[0]
+        api_url = f"https://{host}/api/offers/"
+        robots = await client.check_robots(api_url, rpm=rpm)
+        if not robots.allowed:
+            raise PermissionError(f"Recruitee offers API disallowed by robots.txt ({robots.notes})")
+        resp = await client.fetch(api_url, rpm=rpm)
+        data = json.loads(resp.text)
+        offers = data.get("offers", []) if isinstance(data, dict) else []
+        inferred_company = company_name or slug.replace("-", " ").title()
+        results: list[ExtractedJobData] = []
+        for item in offers[:limit]:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title") or "").strip()
+            apply_url = str(item.get("careers_apply_url") or item.get("apply_url") or item.get("careers_url") or "").strip()
+            if not title or not apply_url:
+                continue
+            loc = str(item.get("location") or ("Remote" if item.get("remote") else "Not specified"))
+            work_mode = "remote" if str(item.get("remote") or "").lower() in ("true", "remote", "1") else ("hybrid" if item.get("hybrid") else "onsite")
+            desc = clean_html_text(item.get("description") or "")
+            reqs = clean_html_text(item.get("requirements") or "")
+            full_desc = "\n\n".join(p for p in (desc, reqs) if p)
+            results.append(
+                normalize_extracted_job(
+                    company_name=str(item.get("company_name") or inferred_company),
+                    title=title,
+                    apply_url=apply_url,
+                    source_url=url,
+                    location=loc,
+                    country=str(item.get("country_code") or item.get("country") or "") or None,
+                    location_city=str(item.get("city") or "") or None,
+                    work_mode=work_mode,
+                    employment_type=str(item.get("employment_type") or item.get("employment_type_code") or ""),
+                    experience_text=str(item.get("experience") or item.get("experience_code") or "") or None,
+                    requisition_id=str(item.get("id") or item.get("slug") or ""),
+                    description=full_desc,
+                    posted_at=item.get("published_at") or item.get("created_at"),
+                    page_type="ats_board",
+                    ats_provider=self.name,
+                    raw_data=item,
+                )
+            )
+        return results
+
+
+class WorkableAdapter:
+    name = "workable"
+
+    def matches(self, url: str) -> bool:
+        host = (urlsplit(url).hostname or "").lower()
+        return host == "apply.workable.com"
+
+    @staticmethod
+    def _account(url: str) -> str:
+        segs = [p for p in urlsplit(url).path.strip("/").split("/") if p]
+        if len(segs) >= 5 and segs[0] == "api" and segs[3] == "accounts":
+            return segs[4]
+        if segs:
+            return segs[0]
+        raise ValueError(f"Cannot extract Workable account slug from {url}")
+
+    async def collect(
+        self,
+        url: str,
+        client: SafeHttpClient,
+        *,
+        company_name: str | None = None,
+        rpm: int = 12,
+        limit: int = 50,
+    ) -> list[ExtractedJobData]:
+        account = self._account(url)
+        api_url = f"https://apply.workable.com/api/v1/widget/accounts/{account}"
+        robots = await client.check_robots(api_url, rpm=rpm)
+        if not robots.allowed:
+            raise PermissionError(f"Workable widget API disallowed by robots.txt ({robots.notes})")
+        resp = await client.fetch(api_url, rpm=rpm)
+        data = json.loads(resp.text)
+        jobs_raw = data.get("jobs", []) if isinstance(data, dict) else []
+        inferred_company = company_name or str(data.get("name") or account.replace("-", " ").title())
+        results: list[ExtractedJobData] = []
+        for item in jobs_raw[:limit]:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title") or "").strip()
+            apply_url = str(item.get("apply_url") or item.get("url") or "").strip()
+            if not title or not apply_url:
+                continue
+            loc_obj = item.get("location") if isinstance(item.get("location"), dict) else {}
+            city = str(item.get("city") or loc_obj.get("city") or "") or None
+            state = str(item.get("state") or loc_obj.get("region") or "") or None
+            country = str(item.get("country_code") or loc_obj.get("country_code") or item.get("country") or "") or None
+            loc = ", ".join(p for p in (city, state, country) if p) or ("Remote" if item.get("telecommuting") else "Not specified")
+            work_mode = "remote" if (item.get("telecommuting") or item.get("remote")) else str(item.get("workplace_type") or "")
+            desc = "\n\n".join(
+                p for p in (clean_html_text(item.get("description") or ""), clean_html_text(item.get("requirements") or "")) if p
+            )
+            results.append(
+                normalize_extracted_job(
+                    company_name=inferred_company,
+                    title=title,
+                    apply_url=apply_url,
+                    source_url=url,
+                    location=loc,
+                    country=country,
+                    location_state=state,
+                    location_city=city,
+                    work_mode=work_mode,
+                    employment_type=str(item.get("employment_type") or ""),
+                    experience_text=str(item.get("experience") or "") or None,
+                    requisition_id=str(item.get("shortcode") or item.get("id") or ""),
+                    description=desc,
+                    posted_at=item.get("published_on"),
+                    page_type="ats_board",
+                    ats_provider=self.name,
+                    raw_data=item,
+                )
+            )
+        return results
+
+
+class OracleRecruitingAdapter:
+    name = "oracle_recruiting"
+
+    def matches(self, url: str) -> bool:
+        low = url.lower()
+        host = (urlsplit(low).hostname or "").lower()
+        return bool(re.fullmatch(r"[a-z0-9.-]+\.fa\.[a-z0-9-]+\.oraclecloud\.com", host)) and (
+            "candidateexperience" in low or "recruitingcej" in low
+        )
+
+    async def collect(
+        self,
+        url: str,
+        client: SafeHttpClient,
+        *,
+        company_name: str | None = None,
+        rpm: int = 8,
+        limit: int = 25,
+    ) -> list[ExtractedJobData]:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        tenant = host.split(".")[0]
+        segs = [s for s in parts.path.strip("/").split("/") if s]
+        site_id = "CX"
+        for i, s in enumerate(segs):
+            if s.lower() == "sites" and i + 1 < len(segs):
+                site_id = segs[i + 1]
+                break
+        api_url = (
+            f"https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
+            f"?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber={site_id},limit={min(limit, 25)}"
+        )
+        robots = await client.check_robots(api_url, rpm=rpm)
+        if not robots.allowed:
+            raise PermissionError(f"Oracle Recruiting CE API disallowed by robots.txt ({robots.notes})")
+        resp = await client.fetch(api_url, rpm=rpm)
+        data = json.loads(resp.text)
+        items_outer = data.get("items", []) if isinstance(data, dict) else []
+        reqs = items_outer[0].get("requisitionList", []) if items_outer and isinstance(items_outer[0], dict) else []
+        inferred_company = company_name or tenant.replace("-", " ").title()
+        results: list[ExtractedJobData] = []
+        for item in reqs[:limit]:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("Title") or "").strip()
+            rid = str(item.get("Id") or "").strip()
+            if not title or not rid:
+                continue
+            loc = str(item.get("PrimaryLocation") or "Not specified")
+            apply_url = f"https://{host}/hcmUI/CandidateExperience/en/sites/{site_id}/job/{rid}"
+            results.append(
+                normalize_extracted_job(
+                    company_name=inferred_company,
+                    title=title,
+                    apply_url=apply_url,
+                    source_url=url,
+                    location=loc,
+                    work_mode=str(item.get("WorkplaceType") or ""),
+                    requisition_id=rid,
+                    description=clean_html_text(item.get("ShortDescriptionStr") or title),
+                    posted_at=item.get("PostedDate"),
+                    page_type="ats_board",
+                    ats_provider=self.name,
+                    raw_data=item,
+                )
+            )
+        return results
+
+
+class TeamtailorAdapter:
+    """Public Teamtailor RSS feed adapter (/jobs.rss) without private API token bypass."""
+
+    name = "teamtailor"
+
+    def matches(self, url: str) -> bool:
+        host = (urlsplit(url).hostname or "").lower()
+        return bool(re.fullmatch(r"(?:jobs|career|[a-z0-9-]+)\.teamtailor\.com", host))
+
+    async def collect(
+        self,
+        url: str,
+        client: SafeHttpClient,
+        *,
+        company_name: str | None = None,
+        rpm: int = 12,
+        limit: int = 50,
+    ) -> list[ExtractedJobData]:
+        from .feeds import extract_rss_jobs
+
+        parts = urlsplit(url)
+        rss_url = f"https://{parts.hostname}/jobs.rss" if not parts.path.endswith(".rss") else url
+        robots = await client.check_robots(rss_url, rpm=rpm)
+        if not robots.allowed:
+            raise PermissionError(f"Teamtailor RSS feed disallowed by robots.txt ({robots.notes})")
+        resp = await client.fetch(rss_url, rpm=rpm)
+        slug = (parts.hostname or "teamtailor").split(".")[0]
+        inferred = company_name or (slug.replace("-", " ").title() if slug not in ("jobs", "career") else "Employer")
+        jobs = extract_rss_jobs(resp.text, rss_url, default_company=inferred, limit=limit)
+        for job in jobs:
+            job.ats_provider = self.name
+            job.page_type = "ats_board"
+        return jobs

@@ -1,38 +1,37 @@
-# Local snapshot · 19 December 2026
+# Local snapshot · 20 December 2026
 
-Phase 3.1C intelligent company discovery, priority engine, multi-signal official website & career/ATS verification, source permission evidence engine, controlled resumable pilot batch, and schema migration `a4c8d1e2b709` are complete locally on top of synchronized Phase 3.1B checkpoint. All 64 jobs remain non-public (`0` published), `automation_enabled` and `auto_publish` remain `0` (disabled), all `58` sources remain `enabled=0`, and port `8765` (`KEWAT AI VIDEO ANALYZER PRO`) was left untouched. Wait for explicit founder approval before Phase 3.1D larger batches, live ATS vacancy collection, scheduled automation, or automatic publishing.
+Phase 3.1D Company Website Acquisition, Dataset Intelligence, ATS Integration Expansion, 14-Point Source Onboarding Checklist, Permission Outreach Templates, Admin Data Acquisition Center, and schema migration `c2e4f8a1d309` are complete locally (recovering and completing the Antigravity-interrupted Phase 3.1D tree on top of `908f4badc0c5cc1253c5195d7e713a5529bdddfd`). All 64 jobs remain non-public (`0` published), `automation_enabled` and `auto_publish` remain `0` (disabled), `56` sources are disabled (`enabled=0`) while `#57/#58` remain fail-closed with `(0,0,0,0)` rights flags (`0` collection/publication authorized), zero external emails/messages are sent, and port `8765` (`KEWAT AI VIDEO ANALYZER PRO`) was left untouched.
 
 | Measure | Observed value |
 |---|---:|
 | Imported GLEIF companies, distinct LEIs (`IN` total `10,000`) | 10,000 |
 | Total companies (`discovered` / `verified` / `quarantined` / `actively_hiring`) | 10,053 (10,050 / 2 / 1 / 0) |
+| Website queues (`missing_seed` / `ready` / `verified` / `inactive`) | 10,049 / 0 / 2 / 1 |
 | Priority distribution (`P0` / `P1` / `P2` / `P3` / `P4`) | 0 / 2 / 7,061 / 2,937 / 53 |
-| Missing Indian states (reduced offline from `2,640` / `2,195` filled) | 445 |
+| Missing Indian states (reduced offline from `2,640`) | 445 |
+| Researched dataset sources (`with_websites` / `manual_download` / `enrichment_only` / `ineligible`) | 15 (2 / 2 / 1 / 12) |
 | Verified employer domains (`#131` Torus Digital, `#1640` VuNet Systems) | 2 |
-| Inactive / placeholder domains detected (`#6087` Perceptyne) | 1 |
-| Website candidates tracked (`CompanyWebsiteCandidate`) | 3 |
-| Confirmed verified career pages / rejected (`enabled=0`) | 2 / 4 |
-| Registry rows (`validated` / `restricted` / `candidate` / `enabled`) | 58 (24 / 15 / 19 / 0) |
+| Confirmed verified career pages / rejected (`collection_allowed=0`) | 2 / 4 |
+| ATS 19-platform matrix (`implemented & fixture-tested` / `detection-only`) | 12 / 7 |
+| Registry rows (`validated` / `restricted` / `candidate` / `approved (0 rights)`) | 58 (22 / 15 / 19 / 2) |
 | Permission rows (`terms_documented` / `robots_only` revoked / `unverified`) | 57 (2 / 2 / 53) |
-| Canonical vacancies (`pending` / `quarantined` / `rejected` / `published` / `verified`) | 64 (56 / 3 / 5 / 0 / 0) |
+| Canonical vacancies (`pending` / `quarantined` / `rejected` / `published` / `verified`) | 64 (58 / 3 / 3 / 0 / 0) |
 | Job FTS5 rows (`job_fts` == `jobs`) | 64 |
-| Pilot Batch #1 (`completed`, requests `37` / `100`, processed `25`, verified `2`, inactive/rejected `1`, skipped `22`, failed `0`) | 25 |
 | Automation enabled / Auto-publish / Emergency stop (`4` HTTP / `1` browser caps) | Disabled / Disabled / Off |
 
-Current SQLite revision is `a4c8d1e2b709` (upgraded from `f3b19c4d2e10` after pre-3.1C backup `data/backups/jobfinder-20261219T164548103013Z.sqlite3`; post-pilot backup `data/backups/jobfinder-20261219T170542063041Z.sqlite3`, SHA-256 `2035d164050dcc348965be158d86f9ec51b6289768f984ffdf8dff9cc837e029`, disposable restore verified). Read `GET /api/v1/admin/discovery/overview`, `GET /api/v1/admin/discovery/batches/1`, `GET /api/v1/admin/control`, and `GET /api/v1/admin/stats` for live state.
+Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backups `data/backups/jobfinder-20261219T171315402606Z.sqlite3`, `jobfinder-20261219T173421571950Z.sqlite3`, `jobfinder-20261220T150455797697Z.sqlite3`, and post-3.1D backup `jobfinder-20261220T150818469277Z.sqlite3`, SHA-256 `55f019d5de70950ef942e0ee8bc960fde5bb143990833f77dc0a384fef07a757`, disposable restore verified). Read `GET /api/v1/admin/acquisition/overview` and `GET /api/v1/admin/control` for live metrics.
 
-## Phase 3.1C discovery, priority, verification and pilot summary
+## Phase 3.1D recovery, dataset research & ATS onboarding summary
 
-- **Offline enrichment (`enrichment.py`, `india_geo.py`)**: Enriched all `10,053` records offline (`2,195` missing Indian states filled via curated city/district & 2/3-digit PIN prefix maps across `33` states/UTs leaving `445` ambiguous/unmapped without guessing; `3,147` total industry-categorized companies; `10,000` LEI registration IDs & `10,053` clean `display_name`s).
-- **Priority scoring engine (`priority.py`)**: Configurable `0–100` (`P0–P4`) scoring persisted on `companies` (`priority_weights_json` on `settings`); top verified leaders `#131` Torus Digital and `#1640` VuNet Systems score `86.5 (P1)`.
-- **Verification, career, ATS & permission engines (`website_finder.py`, `career_finder.py`, `registry.py`, `permissions_finder.py`)**: Added multi-signal corporate verification, candidate history table, 24h cooldowns, 19-platform ATS detection catalog, verified-website prerequisite & segment-bounded career filter (rejecting `#6` `/stocks/career-point-edutech-ltd-share-price`), and fail-closed terms/privacy/attribution discovery (never treating `robots.txt` or HTTP 200 as reuse/commercial authorization).
-- **Controlled 25-company / 100-request pilot (`batch.py`)**: Processed 25 companies (`#131`, `#1640`, `#6087` + top 22 metro companies) in `37/100` external HTTP requests (`0` budget exceeded, `0` crashes): verified `#131` `www.torusdigital.com` (`/careers`, `https://www.torusdigital.com/terms-and-conditions` — `"No reproduction"` prohibition recorded) and `#1640` `vunetsystems.com` (`/company/careers`, `https://vunetsystems.com/terms-of-service` — `"All Rights Reserved"` recorded), flagged `#6087` Perceptyne as `inactive` placeholder, and skipped `#146..#533` cleanly when `wikidata.org/robots.txt` disallowed `/w/api.php` (`22` unknown/no-candidate rows).
+- **Recovery from Antigravity interruption**: After Antigravity paused on credit exhaustion (`908f4ba` working tree), verified recovery bundles (`data/backups/recovery-31d.s2ohmY`, `data/recovery/`), fixed all 6 test failures (`batch.py` Select `.all()` & strict `supported_target` candidate guards, `acquisition.py` dataset pagination & thread-safe SQLite WAL seeding, `seed_importer.py` registration ID & alias fixes, `onboarding.py` `log(...)` args, `feeds.py` explicit leading Indian city extraction, and `test_phase31d.py` WAL session lock), and expanded regression coverage (`82` passing pytest cases, `0` warnings).
+- **Controlled 15-source dataset research (`50 / 100` external HTTP requests)**: Verified real licenses & robots restrictions across `Startup India`, `Data.gov.in` (`GODL-India`, web `robots.txt` Disallow, no website column), `MCA V3` (`robots` Disallow), `STPI`, `SEZ India` (`robots` Disallow), `NASSCOM` (proprietary membership), `BSE` (`robots` Disallow), `NSE` (cross-host redirect/timeout), `Invest India`, `MIDC`, `Startup Karnataka` (old domain redirects outside gov -> caught by SSRF guard), `T-Hub`, `IITM Research Park` (~9 client links statically present but `Copyright All Rights Reserved` — legally ineligible without written consent), `GLEIF L1/L2` (`CC0 1.0`, `enrichment_only`, zero websites), and `Wikidata Entities Dump` (`CC0 1.0`, `query.wikidata.org/robots.txt` disallows `/sparql`, full dumps `43.9–157.8 GB` exceed 8 GB M2 laptop limits). Per Fail-Closed Rules 10 & 19, no unlicensed datasets were scraped or fabricated.
+- **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Phase 3.1C company priority, offline enrichment, multi signal website and career verification, 19 platform ATS detection, permission evidence discovery and controlled 25 company pilot with migration a4c8d1e2b709 are complete locally. Phase 3.1D awaits approval.
+Phase 3.1D website acquisition foundation, 15 dataset registry, seed importer, 19 platform ATS matrix, 14 point onboarding checklist and migration c2e4f8a1d309 are complete locally. Phase 3.1E awaits approval.
 
 <!-- ai:implemented -->
-The local system supports India first priority scoring, offline geo and industry enrichment, multi signal website and career verification, 19 platform ATS detection, terms and robots permission discovery, resumable discovery batches, duplicate merge, scanner, extraction normalization, fail closed review and FTS5 search.
+The local system supports company discovery and imports, India first priority scoring, offline enrichment, researched dataset licensing, streaming seed imports with matching and rollback, 8 website queues, multi signal verification, career discovery, 12 fixture tested ATS adapters, 14 point source onboarding, manual outreach templates, fail closed review and FTS5 search.
 
 ### Evidence and exceptions
 

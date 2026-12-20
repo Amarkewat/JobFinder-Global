@@ -148,10 +148,16 @@ def extract_board_identifier(provider: str | None, url: str) -> str | None:
     segs = [s for s in parts.path.strip("/").split("/") if s]
     if provider == "greenhouse" and segs:
         return segs[2] if host == "boards-api.greenhouse.io" and len(segs) >= 3 else segs[0]
-    if provider in ("lever", "ashby", "workable", "smartrecruiters") and segs:
+    if provider == "workable" and segs:
+        return segs[4] if len(segs) >= 5 and segs[0] == "api" and segs[3] == "accounts" else segs[0]
+    if provider in ("lever", "ashby", "smartrecruiters") and segs:
         if host.startswith("api.") and len(segs) >= 3:
             return segs[2]
         return segs[0]
+    if provider == "oracle_recruiting":
+        tenant = host.split(".")[0]
+        site_id = segs[segs.index("sites") + 1] if "sites" in segs and segs.index("sites") + 1 < len(segs) else None
+        return f"{tenant}:{site_id}" if site_id else tenant
     if provider in ("recruitee", "teamtailor", "bamboohr", "jazzhr", "zoho_recruit", "icims", "workday"):
         sub = host.split(".")[0]
         if sub and sub not in ("www", "jobs", "career", "apply", "app"):

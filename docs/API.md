@@ -157,3 +157,20 @@ Public `GET /api/v1/companies/{id}` now includes `verified` `career_pages` and `
 ### Task types
 
 Only with explicit authorization, create paused tasks with `POST /automation/tasks`. Supply name, task_type, optional source_id, interval_minutes, max_retries, backoff_seconds and optional payload.limit. Existing company_discovery, website_verify, source_scan, incremental_refresh and source_validate are joined by career_discovery, job_verify, publish, expiry_check and backup. Collection tasks require a permitted source ID. The task interval and next_run_at control scheduled release. Use a source ID to restrict verification, expiry and publishing batches. The global scheduler, individual task and separate automatic publishing switch default off. Emergency stop disables automation and automatic publishing. No task needs to be enabled for normal startup.
+
+## Phase 3.1D · Data acquisition, seed matching, ATS catalog & permission outreach
+
+All admin acquisition endpoints below are relative to `/api/v1/admin/acquisition`.
+
+| Method and path | Result |
+|---|---|
+| GET /overview | Seed registry counts, 8-bucket website input queue summary, pending seed match review count, outreach request count, and 19-platform ATS matrix |
+| GET, POST /datasets & POST /datasets/seed-registry | List or register researched company datasets (`dataset_sources`) and seed/refresh the 15-source research baseline idempotently |
+| POST /datasets/{id}/probe | Perform an SSRF-validated HTTP probe against a dataset source to update reachability/header evidence |
+| GET /queue & POST /companies/{id}/manual-seed | Filter companies by website acquisition bucket (`missing_website_seed`, `ready_for_verification`, `awaiting_identity_review`, `awaiting_permission_review`, `website_verified`, `website_rejected`, `website_inactive`, `temporarily_unavailable`) and attach manual website candidates |
+| POST /seeds/upload, GET /seeds/jobs & GET /seeds/jobs/{id}/preview | Stream CSV/XLSX/JSON seed uploads to `data/imports/`, suggest target column mappings, and preview up to 100 rows without persisting candidates |
+| PUT /seeds/jobs/{id}/mapping & POST /seeds/jobs/{id}/execute | Save verified column mappings and run license-gated dry-run or live candidate-only seed imports (`max_rows <= 500`) with exact/strong/possible/conflicting matching |
+| POST /seeds/jobs/{id}/rollback & GET /seeds/jobs/{id}/export | Cleanly roll back a live seed batch (preserving verified records) and export CSV or JSON match/error reports |
+| GET /seed-matches & POST /seed-matches/{id}/decision | Review `possible_match` / `conflicting_match` seed rows and approve/attach or reject manually without auto-merging ambiguous companies |
+| GET /ats/catalog & GET /onboarding/sources, /onboarding/sources/{id} | Inspect the 19-platform ATS matrix (`12` fixture-tested adapters, `7` detection/HTML-fallback) and 14-point fail-closed source onboarding checklists |
+| GET /permission-requests/templates, GET/POST /permission-requests & POST /permission-requests/{id}/status | Generate and track manual employer permission outreach drafts (`auto_send_enabled=false`; never sends outbound mail or requests) |

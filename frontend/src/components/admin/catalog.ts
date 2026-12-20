@@ -111,6 +111,15 @@ export const modules: Module[] = [
     ],
   },
   {
+    slug: "acquisition",
+    name: "Data acquisition",
+    icon: Database,
+    stat: "companies",
+    description:
+      "Researched dataset registry, license gates, website seed importer, matching queues, 19-platform ATS matrix, onboarding checklist & permission outreach templates.",
+    customOnly: true,
+  },
+  {
     slug: "jobs",
     name: "Job vacancies",
     icon: BriefcaseBusiness,

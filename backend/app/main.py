@@ -11,13 +11,18 @@ from starlette.exceptions import HTTPException
 from . import admin, public
 from .automation.scheduler import automation_manager
 from .common import DB
+from .routers import acquisition as acquisition_router
 from .routers import automation as automation_router
 from .routers import control
 from .routers import discovery as discovery_router
 from .routers import scanner as scanner_router
 
 LOCAL_ORIGINS = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 8000)}
-UPLOAD_PATHS = {"/api/v1/admin/companies/imports/upload", "/api/v1/admin/scanner/bulk-upload"}
+UPLOAD_PATHS = {
+    "/api/v1/admin/companies/imports/upload",
+    "/api/v1/admin/acquisition/seeds/upload",
+    "/api/v1/admin/scanner/bulk-upload",
+}
 UPLOAD_CONTENT_TYPES = {
     "application/octet-stream",
     "multipart/form-data",
@@ -41,6 +46,7 @@ app = FastAPI(title="JobFinder Global", version="0.3.0", lifespan=lifespan)
 app.include_router(public.router)
 app.include_router(control.router)
 # Register specialized Phase 2 routers before generic /{key} routes in admin.router.
+app.include_router(acquisition_router.router)
 app.include_router(discovery_router.router)
 app.include_router(scanner_router.router)
 app.include_router(automation_router.router)
