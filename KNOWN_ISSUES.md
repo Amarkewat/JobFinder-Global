@@ -1,5 +1,11 @@
 # Limits and open evidence
 
+## Phase 3.1E · 20 December 2026
+
+No commercial vacancy grant exists for any of the 99 disabled sources. The public feed is empty by design. Pine Labs and Blue Dart remain in identity review. Eleven verified employers still lack a verified recruitment page. ATS markers and links have no confirmed board ownership. The public-link registry and factual seeds carry no vacancy license. The 27 new records have no inferred state or city. Restricted sites, failed DNS, TLS and robots checks were left untouched. There is no multi-user authentication. Keep both servers local. See [remaining evidence](docs/PHASE_3_1E.md).
+
+## Earlier records (historical)
+
 - Local operator only. There is no account authentication. Do not expose these ports to a network.
 - An unrelated Uvicorn service (`KEWAT AI VIDEO ANALYZER PRO`, PID `27969`, Python 3.13, ~9.9 MB RSS) listens on `127.0.0.1:8765`. It has zero conflict with JobFinder (`127.0.0.1:8000`, `localhost:3000`); do not terminate it without explicit approval.
 - The `10,000` GLEIF Indian records plus `53` other rows (`10,053` total) now have offline geo/industry enrichment (`2,195` missing Indian states populated via city/district and 2/3-digit PIN prefix maps across `33` states/UTs; `445` remain missing due to genuine city ambiguity such as `Aurangabad` across Maharashtra/Bihar or unmapped small towns; `6,906` remain `other` industry lacking explicit evidence tokens). In Pilot Batch #1 (`25` companies, `37/100` external HTTP requests), `2` employer websites passed multi-signal verification (`#131` Torus Digital, `#1640` VuNet Systems), `1` (`#6087` Perceptyne) resolved to an inactive/under-construction placeholder (`website_status='inactive'`), and all `22` prioritized firms lacking local website URLs (`#146..#533`) were cleanly skipped as `unknown` because `https://www.wikidata.org/robots.txt` disallows `/w/api.php` automated searches (`0` budget exceeded, `0` crashes).
@@ -18,7 +24,7 @@
 ## Handover limits
 
 <!-- ai:issues -->
-Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 3 rejected, and 58 pending lacking rights evidence. Zero openly downloadable website seed files found across 15 portals so 10049 companies remain in missing seed queue. Admin lacks login isolation.
+No permitted collection endpoints. All 64 jobs are private with 56 pending, three quarantined and five rejected. Two identity conflicts and 11 employers without verified careers remain. Keep localhost only.
 
 - Git history alone does not preserve later local changes, ignored runtime data or operating approvals. Review exported diffs locally before any commit or push.
 - Installed Antigravity conventions and skill files were verified locally and Antigravity read-only handover succeeded; interactive IDE command menu execution remains manual.

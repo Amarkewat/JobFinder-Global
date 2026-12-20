@@ -121,7 +121,7 @@ def normalize_seed_row(raw: dict, mapping: dict[str, str], *, default_dataset: s
     company_name = _clean_str(get("company_name"), 160) or _clean_str(get("legal_name"), 160) or _clean_str(get("brand_name"), 160)
     if not company_name or len(company_name) < 2:
         raise ValueError("Missing or too-short company_name")
-    legal_name = _clean_str(get("legal_name"), 160) or company_name
+    legal_name = _clean_str(get("legal_name"), 160)
     brand_name = _clean_str(get("brand_name"), 160) or clean_display_name(company_name)
 
     country = _normalize_country(_clean_str(get("country"), 80))
@@ -268,6 +268,9 @@ def match_company_seed(db, row: dict) -> dict:
             }
 
         if dom and c.website_status == "verified" and c_dom == dom.removeprefix("www."):
+            if c_full not in (full_key, legal_key) and not (brand_key and c_brand == brand_key):
+                return dict(match_category="conflicting_match", match_score=0.35, matched_company_id=c.id,
+                            match_reason="Verified domain belongs to a different company name")
             exact_hits.append(c)
         elif c_full == full_key or (legal_key and c_full == legal_key):
             if same_country and same_state and same_city:

@@ -12,38 +12,39 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1D website acquisition foundation, 15 dataset registry, seed importer, 19 platform ATS matrix, 14 point onboarding checklist and migration c2e4f8a1d309 are complete locally. Phase 3.1E awaits approval.
+Phase 3.1E stopped after the approved India pilot. Schema c2e4f8a1d309 remains current. All 99 sources are disabled and none has sufficient collection rights.
 
 ## Implemented modules
 
-The local system supports company discovery and imports, India first priority scoring, offline enrichment, researched dataset licensing, streaming seed imports with matching and rollback, 8 website queues, multi signal verification, career discovery, 12 fixture tested ATS adapters, 14 point source onboarding, manual outreach templates, fail closed review and FTS5 search.
+The Acquisition Center reports 32 applied seeds, five existing company matches, 30 newly verified websites and 22 new career pages. There are 32 verified employer websites, 24 verified career pages and 32 unsent drafts. Collection, verification and publication check source rights and employer identity.
 
 ## Pending modules
 
-Remaining work includes Phase 3.1E approved employer seed dataset ingestion, written employer consent onboarding, live ATS verification, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
+Written employer consent, board ownership evidence and two identity conflicts remain open. No expansion, messages, collection, publication or automation are approved.
 
 ## Current task
 
-Recovered Antigravity interruption and completed Phase 3.1D dataset registry, website seed importer, ATS adapter expansion, 14 point onboarding checklist, permission templates, Data Acquisition UI and migration c2e4f8a1d309. Automation remains off. Awaiting Phase 3.1E approval.
+Phase 3.1E complete locally. The single pilot used 166 of 200 counted requests. No vacancies were collected, published or released. No outreach was sent. Read the pilot report and confirm the private Git checkpoint before continuing.
 
 ## Last recorded checks
 
-Full verification passed after Phase 3.1D fixes and migration c2e4f8a1d309 with 82 Python tests, zero lint warnings, Next typecheck and production webpack build, isolated desktop and mobile Playwright workflows, zero migration drift, and 39 live HTTP 200 route checks across restored and upgraded SQLite backups.
+Full check passed with 88 Python tests, lint, TypeScript, production build, desktop and mobile Chrome, 39 HTTP checks, clean migration checks and two verified SQLite restores. All 64 public job detail reads returned 404.
 
 ## Known issues
 
-Port 8765 runs an unrelated local app cleanly. Live database holds 0 published jobs, 3 quarantined, 3 rejected, and 58 pending lacking rights evidence. Zero openly downloadable website seed files found across 15 portals so 10049 companies remain in missing seed queue. Admin lacks login isolation.
+No permitted collection endpoints. All 64 jobs are private with 56 pending, three quarantined and five rejected. Two identity conflicts and 11 employers without verified careers remain. Keep localhost only.
 
 ## Next action
 
-Wait for explicit founder approval before Phase 3.1E manual or registered dataset seed imports, employer permission requests, live ATS collection, scheduling or automatic publication. Zero unpermitted datasets were scraped.
+Founder review of draft requests for employers with verified openings pages. Obtain separate approval before any outreach or further acquisition.
 
 ## Git and changed files
 
-Git at export · main · base `908f4badc0c5` · 0 staged · 28 modified · 7 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `b11bf093e7cc` · 0 staged · 43 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
+- `AGENTS.md`
 - `AI_CONTEXT.md`
 - `CHANGELOG.md`
 - `HANDOVER.md`
@@ -52,36 +53,46 @@ Git at export · main · base `908f4badc0c5` · 0 staged · 28 modified · 7 unt
 - `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
 - `TASKS.md`
-- `backend/app/ats/adapters.py`
-- `backend/app/ats/feeds.py`
+- `backend/app/admin.py`
 - `backend/app/ats/registry.py`
 - `backend/app/discovery/batch.py`
 - `backend/app/discovery/career_finder.py`
-- `backend/app/main.py`
-- `backend/app/models.py`
+- `backend/app/discovery/onboarding.py`
+- `backend/app/discovery/permissions_finder.py`
+- `backend/app/discovery/seed_importer.py`
+- `backend/app/discovery/website_finder.py`
+- `backend/app/review.py`
+- `backend/app/routers/acquisition.py`
 - `backend/app/routers/discovery.py`
+- `backend/app/routers/scanner.py`
+- `backend/app/safety.py`
+- `backend/app/scanner/service.py`
 - `backend/app/schemas.py`
 - `docs/API.md`
+- `docs/ARCHITECTURE.md`
 - `docs/CHECKPOINT_FILES.txt`
-- `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
+- `docs/PROGRESS.md`
 - `docs/PROJECT_HISTORY.md`
+- `docs/SECURITY.md`
+- `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
+- `frontend/src/components/admin/acquisition-panel.tsx`
 - `frontend/src/components/admin/catalog.ts`
-- `frontend/src/components/admin/dashboard.tsx`
-- `frontend/src/proxy.ts`
+- `frontend/src/components/admin/scanner-panel.tsx`
 - `tests/browser_smoke.py`
+- `tests/test_api.py`
+- `tests/test_phase2.py`
+- `tests/test_phase3.py`
+- `tests/test_phase31b.py`
+- `tests/test_phase31d.py`
 
 ### Untracked
 
-- `backend/app/discovery/datasets.py`
-- `backend/app/discovery/onboarding.py`
-- `backend/app/discovery/seed_importer.py`
-- `backend/app/routers/acquisition.py`
-- `backend/migrations/versions/c2e4f8a1d309_phase31d_acquisition_ats_onboarding.py`
-- `frontend/src/components/admin/acquisition-panel.tsx`
-- `tests/test_phase31d.py`
+- `docs/PHASE_3_1E.md`
+- `tests/conftest.py`
+- `tests/test_phase31e.py`
 
 ## Start from the existing repository root
 

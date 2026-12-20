@@ -372,6 +372,13 @@ def decide_company_candidate(key: RecordId, cand_id: RecordId, db: DB, data: Inp
     host = urlsplit(cand.candidate_url).hostname
     if approve and (not host or is_host_blocked(db, host)):
         raise HTTPException(409, "Candidate domain is invalid or blocked")
+    if approve and (
+        not cand.last_verified_at or comp.website != cand.candidate_url or not comp.last_verified_at
+        or not comp.verification_evidence or "HTTP 200 at" not in comp.verification_evidence
+        or "conflict" in comp.verification_evidence.lower()
+        or comp.company_status == "quarantined" or cand.verification_status not in ("candidate", "under_review")
+    ):
+        raise HTTPException(409, "Check this website and resolve identity conflicts before approval")
     if approve:
         collision = db.scalar(
             select(Company.id).where(

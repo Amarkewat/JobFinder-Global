@@ -376,6 +376,13 @@ async def test_source_onboarding_checklist_and_permission_templates(db, api):
         # Now update source/permission with full explicit evidence -> passes all 14 checks!
         src_row = session.get(Source, sid)
         perm_row = session.get(Permission, pid)
+        comp_row = session.get(Company, cid)
+        comp_row.verification_evidence = "Verified corporate website"
+        comp_row.last_verified_at = now()
+        site = session.scalar(select(CareerSite).where(CareerSite.source_id == sid))
+        site.url = src_row.url
+        site.enabled = True
+        site.last_verified_at = now()
         src_row.enabled = True
         src_row.status = "approved"
         perm_row.commercial_reuse_allowed = True

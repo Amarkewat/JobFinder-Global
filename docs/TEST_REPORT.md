@@ -27,7 +27,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Full verification passed after Phase 3.1D fixes and migration c2e4f8a1d309 with 82 Python tests, zero lint warnings, Next typecheck and production webpack build, isolated desktop and mobile Playwright workflows, zero migration drift, and 39 live HTTP 200 route checks across restored and upgraded SQLite backups.
+Full check passed with 88 Python tests, lint, TypeScript, production build, desktop and mobile Chrome, 39 HTTP checks, clean migration checks and two verified SQLite restores. All 64 public job detail reads returned 404.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 
@@ -97,3 +97,12 @@ Recovered the interrupted Antigravity Phase 3.1D working tree via local encrypte
 | Migration & backup restore verification | `./scripts/migrate.sh check` + disposable round-trip + backup restore | Passed cleanly with zero drift at `c2e4f8a1d309 (head)`; `PRAGMA integrity_check == ok`, `foreign_key_check == []`, `companies == 10053`, `jobs == 64`, `job_fts == 64`. |
 | Live loopback HTTP & API checks | `.venv/bin/python scripts/check_site.py` + loopback API probes | All `39` HTTP route checks (including `/admin/acquisition`) returned `200`; `/health` reported `revision=c2e4f8a1d309`, `automation_enabled=false`; `/api/v1/admin/acquisition/overview` reported `datasets_total=15`, `datasets_with_websites=2`, `datasets_eligibility={"enrichment_only": 1, "manual_download": 2, "ineligible": 12}`, `queue_counts.missing_website_seed=10049`, `ats_catalog=19` (`12` adapters, `0` authorized); `/api/v1/jobs` returned `total=0`; `/api/v1/companies/53` returned `404`. |
 | Memory, security & resource checks | `./scripts/check-project.sh` + `ps` / `lsof` + `gh repo view` | Verified `28` required docs, `144` feature entries, `7` workflows, private GitHub repo (`isPrivate=true`, `Amarkewat/JobFinder-Global`), loopback backend (`PID 75688`, `43,504` KB RSS) + frontend (`PID 75710`, `25,216` KB RSS), and unrelated `127.0.0.1:8765` process (`PID 27969`, `10,176` KB RSS) untouched. |
+
+## Phase 3.1E acceptance · 20 December 2026
+
+Baseline 82 passed. Tightening the gates initially exposed 15 fixture failures. Positive cases now establish verified identities and explicit scoped grants. The second run exposed a tracking-query lookup mismatch. The scanner now resolves that case to the registered URL and sends only that destination. All previous assertions remain. Six new tests cover bypasses, rights changes, tenant identity, visibility, provenance and unsupported grants.
+
+- `./scripts/check-project.sh --full` passed with 88 Python cases, zero lint warnings, Next type generation, TypeScript, webpack production build, desktop and mobile Chrome smoke tests in an isolated database, 39 HTTP 200 checks and no migration drift.
+- A separate read-only Chrome pass verified all eleven metrics and all six Acquisition Center tabs against the local data. The seed tab initially scrolled horizontally. After fixing file-input containment and grid sizing, every tab fit 390 and 1,440 pixels. All 32 drafts were reachable. No browser errors or external requests.
+- All 99 source checklists denied collection and publication. The public list was empty and every canonical job detail returned 404. The 64 FTS documents matched job and employer fields. No live vacancy sample was permitted.
+- Pre-pilot and post-pilot backup SHA-256 digests began with `55f019d5de70` and `6237a93e446b`. Both disposable restores matched the corresponding live database in all 31 tables. Integrity and foreign keys passed. No schema change. See the [pilot report](PHASE_3_1E.md).

@@ -117,9 +117,9 @@ class PermissionIn(Input):
     @model_validator(mode="after")
     def sync_defaults(self):
         if self.storage_allowed is None:
-            self.storage_allowed = self.collection_allowed
+            self.storage_allowed = False
         if self.republication_allowed is None:
-            self.republication_allowed = self.reuse_allowed
+            self.republication_allowed = False
         return self
 
 

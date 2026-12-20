@@ -9,9 +9,9 @@ from sqlalchemy import func, select
 
 from ..discovery.career_finder import detect_ats_provider
 from ..extraction.normalizer import ExtractedJobData
-from ..models import CareerSite, Permission, Source
+from ..models import CareerSite, Source
 from ..net import SafeHttpClient
-from ..safety import is_robots_evidence_url, website
+from ..safety import authorized_source, documented, website
 from .adapters import (
     AshbyAdapter,
     GreenhouseAdapter,
@@ -91,7 +91,7 @@ def supported_platform_catalog(db=None) -> list[dict]:
     if db is not None:
         for prov, cnt in db.execute(
             select(CareerSite.ats_provider, func.count())
-            .where(CareerSite.ats_provider.is_not(None), CareerSite.verification_status == "verified", CareerSite.discovery_method != "rejected")
+            .where(CareerSite.page_type == "ats_board", CareerSite.ats_provider.is_not(None), CareerSite.verification_status == "verified", CareerSite.discovery_method != "rejected")
             .group_by(CareerSite.ats_provider)
         ).all():
             if prov:
@@ -104,17 +104,15 @@ def supported_platform_catalog(db=None) -> list[dict]:
             db.scalar(select(func.count(CareerSite.id)).where(CareerSite.page_type == "rss_feed", CareerSite.verification_status == "verified", CareerSite.discovery_method != "rejected")) or 0
         )
         # Authorized collection / publication counts from real DB permissions
-        for cs_prov, col_ok, pub_ok, ev_url in db.execute(
-            select(CareerSite.ats_provider, Permission.collection_allowed, Permission.republication_allowed, Permission.evidence_url)
+        for provider, page_type, pub_ok in db.execute(
+            select(CareerSite.ats_provider, CareerSite.page_type, documented())
             .join(Source, Source.id == CareerSite.source_id)
-            .join(Permission, Permission.source_id == Source.id)
-            .where(Source.enabled.is_(True), Source.status == "approved", Permission.revoked_at.is_(None))
-        ).all():
-            key = str(cs_prov or "career_page")
-            if ev_url and not is_robots_evidence_url(ev_url) and col_ok:
-                auth_collect_counts[key] = auth_collect_counts.get(key, 0) + 1
-                if pub_ok:
-                    auth_pub_counts[key] = auth_pub_counts.get(key, 0) + 1
+            .where(CareerSite.url == Source.url, authorized_source())
+        ):
+            key = str(provider or page_type)
+            auth_collect_counts[key] = auth_collect_counts.get(key, 0) + 1
+            if pub_ok:
+                auth_pub_counts[key] = auth_pub_counts.get(key, 0) + 1
 
     return [
         {
@@ -209,46 +207,7 @@ async def collect_from_url(
             "jobs": ld_jobs,
         }
 
-    # Check if an embedded ATS link on the page points directly to an ATS board
-    if embedded_ats:
-        for anchor in soup.select("a[href], iframe[src]"):
-            candidate = str(anchor.get("href") or anchor.get("src") or "").strip()
-            if not candidate:
-                continue
-            try:
-                cand_abs = website(urljoin(resp.final_url, candidate))
-            except ValueError:
-                continue
-            cand_adapter = match_ats_adapter(cand_abs)
-            if cand_adapter is not None:
-                jobs = await cand_adapter.collect(cand_abs, client, company_name=company_name, rpm=rpm, limit=limit)
-                if jobs:
-                    return {
-                        "url": resp.final_url,
-                        "method": f"ats:{cand_adapter.name}",
-                        "ats_provider": cand_adapter.name,
-                        "rss_urls": rss_urls,
-                        "jobs": jobs,
-                    }
-
-    # Check discovered RSS feeds if HTML had no JSON-LD
-    for rss_url in rss_urls[:2]:
-        try:
-            r_robots = await client.check_robots(rss_url, rpm=rpm)
-            if r_robots.allowed:
-                r_resp = await client.fetch(rss_url, rpm=rpm)
-                rss_jobs = extract_rss_jobs(r_resp.text, rss_url, default_company=company_name, limit=limit)
-                if rss_jobs:
-                    return {
-                        "url": resp.final_url,
-                        "method": "rss",
-                        "ats_provider": None,
-                        "rss_urls": rss_urls,
-                        "jobs": rss_jobs,
-                    }
-        except Exception:
-            continue
-
+    # Report linked boards and feeds as hints. Never extend the page's grant to them.
     html_jobs, rejected_diagnostics = extract_html_jobs_with_diagnostics(
         resp.text, resp.final_url, default_company=company_name, limit=limit
     )

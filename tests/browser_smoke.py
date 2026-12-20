@@ -3,6 +3,8 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import socket
+import sqlite3
+from datetime import datetime, timezone
 import subprocess
 import sys
 import tempfile
@@ -43,7 +45,7 @@ def server(cmd, cwd, env, endpoint):
         process.wait(timeout=15)
 
 
-def exercise(page, web, api):
+def exercise(page, web, api, fixture_db):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type in {"warning", "error"} else None)
@@ -85,7 +87,7 @@ def exercise(page, web, api):
         click(label)
         for name, value in values.items():
             control = page.locator(f'dialog [name="{name}"]')
-            if name in {"source_id", "company_id", "kind", "work_mode"}:
+            if name in {"source_id", "company_id", "kind", "work_mode", "permitted_method", "evidence_quality"}:
                 control.select_option(value)
             elif value is True:
                 control.check()
@@ -133,16 +135,30 @@ def exercise(page, web, api):
     go("/admin/health")
     expect(page.locator("main .record")).to_contain_text("connected")
     add("companies", "Add company", dict(name="Browser fixture", website="https://browser.example"))
-    add("sources", "Add source", dict(name="Source fixture", url="https://browser.example", enabled=True,
-                                     kind="third_party"))
+    add("sources", "Add source", dict(name="Source fixture", url="https://browser.example/jobs",
+                                     kind="official", permitted_method="html_permitted"))
     add("permissions", "Add permission", dict(source_id="1", evidence_url="https://browser.example/terms",
-                                               collection_allowed=True, reuse_allowed=True, notes="Test scope only"))
-    add("career-sites", "Add career site", dict(company_id="1", source_id="1", url="https://browser.example/jobs"))
+                                               collection_allowed=True, reuse_allowed=True, storage_allowed=True,
+                                               republication_allowed=True, commercial_reuse_allowed=True,
+                                               attribution_requirements="Direct link", evidence_quality="explicit_written",
+                                               notes="Test scope only"))
+    add("career-sites", "Add career site", dict(company_id="1", source_id="1", url="https://browser.example/jobs", enabled=True))
     add("jobs", "Add job", dict(company_id="1", source_id="1", title="Isolated vacancy", location="Delhi",
-                                apply_url="https://browser.example/apply", description="Browser test only", work_mode="remote"))
+                                apply_url="https://browser.example/apply", description="Browser test only", work_mode="remote",
+                                source_url="https://browser.example/jobs", qualification="Degree", requisition_id="FX1",
+                                posted_at=datetime.now(timezone.utc).date().isoformat()))
     go("/admin/verification")
     click("Check evidence")
     expect(page.get_by_text("Unconfirmed employer or application", exact=True)).to_be_visible()
+    # Supply offline identity evidence only in this run's isolated SQLite fixture.
+    assert httpx.post(api + "/api/v1/admin/jobs/1/verify", json={}).status_code == 409
+    with sqlite3.connect(fixture_db) as conn:
+        conn.execute("UPDATE companies SET website_status='verified', company_status='verified', "
+                     "verification_evidence='Fixture identity check', last_verified_at=CURRENT_TIMESTAMP WHERE id=1")
+        conn.execute("UPDATE career_sites SET verification_status='verified', employer_relationship='same_domain', "
+                     "last_verified_at=CURRENT_TIMESTAMP WHERE id=1")
+    httpx.post(api + "/api/v1/admin/sources/1/toggle", json={"enabled": True}).raise_for_status()
+    go("/admin/verification")
     click("Verify")
     expect(page.get_by_text("Changes saved.")).to_be_visible()
     click("Verified")
@@ -238,6 +254,6 @@ if __name__ == "__main__":
                 ROOT/"frontend", env, web+"/"), sync_playwright() as pw:
             browser = pw.chromium.launch(channel="chrome")
             try:
-                exercise(browser.new_page(service_workers="block"), web, api)
+                exercise(browser.new_page(service_workers="block"), web, api, env["JOBFINDER_DB"])
             finally:
                 browser.close()

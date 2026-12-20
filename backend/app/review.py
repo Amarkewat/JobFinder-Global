@@ -76,7 +76,7 @@ def official_target(db, job):
     if host != job.apply_host or not urlsplit(job.apply_url).path.strip("/"):
         return False
     comp_domain = urlsplit(company.website).hostname
-    if source.kind in ("official", "rss"):
+    if source.kind in ("official", "rss", "api"):
         if host == source.host == company.official_domain == comp_domain:
             return True
         sites = db.scalars(
@@ -84,15 +84,19 @@ def official_target(db, job):
                 CareerSite.company_id == company.id,
                 CareerSite.source_id == source.id,
                 CareerSite.enabled,
+                CareerSite.verification_status == "verified",
+                CareerSite.url == source.url,
                 CareerSite.last_verified_at.is_not(None),
                 CareerSite.page_type.in_(("rss_feed", "career_page")),
             )
         ).all()
-        return any(s.host == source.host and host == company.official_domain == comp_domain for s in sites)
+        return any(s.host == source.host and host in (s.host, company.official_domain) and company.official_domain == comp_domain for s in sites)
     if source.kind != "ats" or host != source.host:
         return False
     sites = db.scalars(select(CareerSite).where(CareerSite.company_id == company.id,
         CareerSite.source_id == source.id, CareerSite.enabled, CareerSite.last_verified_at.is_not(None),
+        CareerSite.verification_status == "verified", CareerSite.url == source.url,
+        CareerSite.employer_relationship == "verified_ats_board", CareerSite.board_identifier.is_not(None),
         CareerSite.page_type == "ats_board", CareerSite.host == host))
     return any(urlsplit(s.url).path.strip("/") and job.apply_url.startswith(s.url.rstrip("/") + "/") for s in sites)
 
@@ -133,7 +137,7 @@ def checks(db, job):
         findings.append("permission_or_block")
     if job.source.permitted_method not in ALLOWED_VERIFY_METHODS:
         findings.append("unsupported_verification_method")
-    if not job.source_url or urlsplit(job.source_url).hostname != job.source.host:
+    if not job.source_url or job.source_url != job.source.url:
         findings.append("unconfirmed_provenance")
     if not job.requisition_id or not job.requisition_id.strip():
         findings.append("missing_requisition")

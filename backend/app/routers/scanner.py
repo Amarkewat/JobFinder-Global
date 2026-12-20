@@ -21,8 +21,8 @@ from ..discovery.importer import MAX_UPLOAD_BYTES
 from ..models import Company, Job, JobSourceReference, Permission, Scan, ScanExtractedJob, ScanJob, Source
 from ..net import SafeHttpClient
 from ..review import log
-from ..safety import can_automate_source, unblocked, website
-from ..scanner.service import approve_and_save_extracted_jobs, collection_target, run_scan_job
+from ..safety import can_automate_source, collection_ready, unblocked, website
+from ..scanner.service import _ensure_url_allowed, approve_and_save_extracted_jobs, collection_target, run_scan_job
 from ..schemas import (
     BulkSourceScanIn,
     Input,
@@ -88,6 +88,8 @@ def toggle_source(key: RecordId, data: _ToggleBody, db: DB):
         raise HTTPException(409, "Restricted platforms cannot be enabled for automated scraping")
     if data.enabled and not db.scalar(select(unblocked(literal(source.host)))):
         raise HTTPException(409, "Unblock this source's domain before enabling")
+    if data.enabled and not db.scalar(select(Source.id).where(Source.id == key, collection_ready())):
+        raise HTTPException(409, "Verify the employer endpoint and document collection, storage and commercial reuse first")
     prev_enabled = source.enabled
     prev_status = source.status
     source.enabled = data.enabled
@@ -244,6 +246,12 @@ async def create_scan_job(data: ScanCreateIn, db: DB):
     if data.company_id is not None:
         require(db, Company, data.company_id)
 
+    try:
+        for url in data.urls:
+            _ensure_url_allowed(db, url, source_id=data.source_id, operator_confirmed=data.operator_confirmed_permission)
+    except PermissionError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
     sj = ScanJob(
         source_id=data.source_id,
         company_id=data.company_id,
@@ -355,13 +363,12 @@ def list_extracted_jobs(key: RecordId, db: DB, pages: Pages, status: str | None 
 @router.post("/scanner/jobs/{key}/save")
 def approve_and_save_scan(key: RecordId, data: ScanApproveIn, db: DB):
     require(db, ScanJob, key)
-    return approve_and_save_extracted_jobs(
-        db,
-        key,
-        extracted_ids=data.extracted_ids,
-        source_id=data.source_id,
-        company_id=data.company_id,
-    )
+    try:
+        return approve_and_save_extracted_jobs(
+            db, key, extracted_ids=data.extracted_ids, source_id=data.source_id, company_id=data.company_id,
+        )
+    except PermissionError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.post("/scanner/extracted/{item_id}/reject")

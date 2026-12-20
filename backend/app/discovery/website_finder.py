@@ -190,14 +190,22 @@ def upsert_website_candidate(
             discovered_at=ts,
             verification_status=verification_status,
             rejection_reason=rejection_reason[:500] if rejection_reason else None,
-            last_verified_at=ts,
+            last_verified_at=None if discovery_method == "seed_import" else ts,
         )
         db.add(row)
     else:
         row.normalized_domain = norm_domain
-        row.discovery_method = discovery_method[:64]
-        row.evidence_source = evidence_source[:500]
-        row.evidence_details_json = details_json or row.evidence_details_json
+        if discovery_method == "seed_import":
+            # An upload cannot replace an earlier check or demote a verified site.
+            return row
+        if row.discovery_method == "seed_import":
+            original = json.loads(row.evidence_details_json or "{}")
+            original["verification"] = evidence_details
+            row.evidence_details_json = json.dumps(original)
+        else:
+            row.discovery_method = discovery_method[:64]
+            row.evidence_source = evidence_source[:500]
+            row.evidence_details_json = details_json or row.evidence_details_json
         row.confidence_score = confidence_score
         row.verification_status = verification_status
         row.rejection_reason = rejection_reason[:500] if rejection_reason else None
@@ -650,7 +658,7 @@ async def _assess_website(
     if conflict:
         evidence_items.append("Identity or redirect conflict, manual review required")
     if legal_match:
-        evidence_items.append("Full registered name on site")
+        evidence_items.append("Company or brand name on site")
     if sig["matching_email_domain"]:
         evidence_items.append(f"Matching contact email domain (@{final_host.removeprefix('www.')})")
     if location_match:
@@ -689,8 +697,6 @@ async def _assess_website(
     company.official_domain = final_host if new_status == "verified" else None
     company.website_status = new_status
     company.verification_confidence = confidence
-    if not company.description and sig["meta_description"]:
-        company.description = sig["meta_description"][:1000]
     if verified and company.company_status == "discovered":
         company.company_status = "verified"
     company.last_discovery_error = None if verified else rej_reason

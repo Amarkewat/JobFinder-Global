@@ -53,3 +53,7 @@ Revision `0b236a32d828` extends Phase 1 (`0d6f3485b22e`) while preserving all ex
 - The scheduler resumes overdue work once, advances intervals from completion, persists cursors and retries with exponential backoff. Exhausted retries require operator action. The HTTP transport caps simultaneous requests at four, browser rendering at one. Scheduled publishing is opt-in, separate from verification and from manual publishing.
 
 See [database operations](DATABASE.md), [HTTP contract](API.md) and [operational limitations](../KNOWN_ISSUES.md).
+
+## Phase 3.1E acquisition flow
+
+The existing seed importer retains source evidence alongside verification results. A linked-only discovery pass can use employer navigation without guessing careers or policy paths. Platform markers remain distinct from verified ATS boards. Source activation, scanner dispatch and the matrix use the shared endpoint predicates in `safety.py`. Job review checks run again for manual transitions. The existing overview combines seed matches, sources, career sites, drafts, job references, batch counters and the associated seed research event. No new database or worker.

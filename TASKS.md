@@ -1,5 +1,13 @@
 # Task register
 
+## Phase 3.1E · 20 December 2026
+
+- [x] Complete the [bounded employer pilot](docs/PHASE_3_1E.md), safety fixes, local drafts, registry and full verification. Stop at 50 screened employers.
+- [ ] Founder review of 32 unsent drafts and the Pine Labs and Blue Dart identity conflicts. No outreach approval yet.
+- [ ] After separate approval and written endpoint rights, verify the tenant, attribution, rate and expiry before a new bounded sample. No current endpoint qualifies. Keep publication, automation, billing and deployment off.
+
+## Earlier records (historical)
+
 ## Delivered locally in Phase 3
 
 - [x] Verify baseline, protect the database, test schema changes, compare original rows, apply upgrade and check drift.
@@ -29,14 +37,14 @@ Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketi
 ## Approval queue
 
 <!-- ai:pending -->
-Remaining work includes Phase 3.1E approved employer seed dataset ingestion, written employer consent onboarding, live ATS verification, controlled scheduling, search and content enhancements, authentication, cloud sync, billing, AI tools and notifications.
+Written employer consent, board ownership evidence and two identity conflicts remain open. No expansion, messages, collection, publication or automation are approved.
 
 <!-- ai:next -->
-Wait for explicit founder approval before Phase 3.1E manual or registered dataset seed imports, employer permission requests, live ATS collection, scheduling or automatic publication. Zero unpermitted datasets were scraped.
+Founder review of draft requests for employers with verified openings pages. Obtain separate approval before any outreach or further acquisition.
 
 - [x] **3.1B data remediation, schema & extraction engine upgrades (completed cleanly on live DB after isolated verification)** — Verified online backup (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migrated live SQLite to `f3b19c4d2e10`, quarantined `#1, #3, #4` (removing `#3, #4` from public listings and FTS), rejected `#60–64` HTML nav-page false positives, quarantined `#53`, demoted unsupported `actively_hiring` on `#2, #3`, revoked/paused `#32, #37` (`robots_only`) and disabled/restricted `#56`, fixed bounded required/preferred qualification extraction and country/remote classification without implicit `IN` defaults (`#5->BR`, `#8->FR`, `#16->US`, 46 remote -> `ZZ`), hardened HTML false-job rejection + diagnostics, fixed `review.py` RSS & manual gate enforcement, and added admin quality filters + reversible quarantine/revoke/restore UI controls with audit history (`review_events`).
 - [x] **3.1C intelligent company discovery, priority & verification engine + controlled pilot (completed cleanly locally)** — Migrated live SQLite to `a4c8d1e2b709` (`CompanyWebsiteCandidate`, `DiscoveryBatch`, `DiscoveryBatchItem`, company priority/identity/cooldown/duplicate fields, `CareerSite` relationship/evidence/board-ID fields, `Permission` terms/attribution fields); offline-enriched all `10,053` records (`2,195` missing Indian states filled across `33` states/UTs leaving `445` ambiguous/unmapped; `3,147` industry classifications); scored all `10,053` companies (`P0–P4`); upgraded multi-signal website verifier, 19-platform ATS identifier, segment-bounded career filter, fail-closed terms/privacy discovery, and admin/public UI; executed controlled Batch #1 (`25` companies, `37/100` external HTTP requests -> `2` verified `#131` & `#1640`, `1` `inactive` `#6087` Perceptyne, `22` skipped unknown because Wikidata disallows `/w/api.php` in `robots.txt`).
 - [x] **3.1D company website acquisition, dataset intelligence & ATS onboarding foundation (recovered after Antigravity interruption & completed cleanly)** — Resolved all 6 interrupted test failures without weakening assertions, preserved recovery bundles in ignored `data/backups/recovery-31d.s2ohmY` and `data/recovery/`, migrated live SQLite to `c2e4f8a1d309`, populated 15 researched datasets (`50/100` HTTP research requests; documented real `robots.txt`, `Copyright All Rights Reserved`, registration, and 43.9–157.8 GB dump blockers without fabricating seeds), built 18-field CSV/XLSX/JSON seed importer + intelligent matching + rollback, 8-category Website Input Queue (`missing_website_seed=10,049` skipped in external batches), expanded to 12 fixture-tested ATS/feed adapters across 19 platforms (`Recruitee`, `Workable`, `Oracle Recruiting`, `Teamtailor RSS`), added 14-point Source Onboarding Checklist, reusable permission outreach templates (`zero auto-send`), and `/admin/acquisition`.
-- [ ] **3.1E authorized website seed onboarding & permitted ATS collection (awaiting explicit founder approval)** — Acquire operator-provided permitted seed files (Data.gov.in GODL API key / pre-filtered Wikidata CC0 subset / IITM written permission), run bounded `<=50`-company candidate verification batch, onboard explicitly granted ATS/employer boards (`#57`, `#58`, or new employers), and run live vacancy collection only after explicit approval.
+- [x] 3.1E pilot completed. See current scope above for remaining consent requirements.
 - [ ] Obtain separate explicit approval before external HTTP requests, live DB writes, scheduled automation runs, automatic publication (`auto_publish`), or any Git commit / GitHub push.
 - [ ] Keep Phases 4–13 in [the roadmap](PROJECT_ROADMAP.md). The pending feature list and unallocated employer services are in [the inventory](docs/FEATURE_INVENTORY.md). These entries are proposals only.

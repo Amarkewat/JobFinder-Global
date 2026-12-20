@@ -183,7 +183,7 @@ export const modules: Module[] = [
     icon: Database,
     stat: "sources",
     description:
-      "Manage the 55+ candidate registry, validation, priority, scan frequency, permissions, and scanning.",
+      "Save new sources disabled. Enable them after reviewing the employer endpoint and documenting the required permissions.",
     add: "Add source",
     search: "Source name",
     fields: [
@@ -219,9 +219,9 @@ export const modules: Module[] = [
       source,
       { key: "evidence_url", name: "Evidence URL", type: "url" },
       { key: "collection_allowed", name: "Collection allowed", type: "checkbox" },
-      { key: "storage_allowed", name: "Storage allowed", type: "checkbox", initial: true },
+      { key: "storage_allowed", name: "Storage allowed", type: "checkbox" },
       { key: "reuse_allowed", name: "Reuse allowed", type: "checkbox" },
-      { key: "republication_allowed", name: "Republication allowed", type: "checkbox", initial: true },
+      { key: "republication_allowed", name: "Republication allowed", type: "checkbox" },
       { key: "commercial_reuse_allowed", name: "Commercial reuse allowed", type: "checkbox" },
       { key: "api_available", name: "API available", type: "checkbox" },
       { key: "rss_available", name: "RSS available", type: "checkbox" },
@@ -230,7 +230,7 @@ export const modules: Module[] = [
         key: "evidence_quality",
         name: "Evidence quality",
         options: ["unverified", "robots_only", "terms_documented", "explicit_written", "official_employer"],
-        initial: "terms_documented",
+        initial: "unverified",
       },
       {
         key: "robots_status",
@@ -240,6 +240,7 @@ export const modules: Module[] = [
       },
       { key: "rate_limit_rpm", name: "Rate limit (requests/min)", type: "number", initial: 10 },
       { key: "expires_on", name: "Expires on (UTC)", type: "date", optional: true },
+      { key: "attribution_requirements", name: "Attribution requirements", type: "long", optional: true },
       { key: "terms_summary", name: "Applicable terms", type: "long", optional: true },
       notes,
     ],

@@ -16,7 +16,7 @@ from backend.app.database import now
 from backend.app.discovery.career_finder import _is_career_candidate, detect_ats_provider
 from backend.app.discovery.website_finder import verify_company_website
 from backend.app.main import app
-from backend.app.models import AppSettings, Company, Job, Permission, QueueItem, ReviewEvent, ScheduledTask, Source
+from backend.app.models import AppSettings, CareerSite, Company, Job, Permission, QueueItem, ReviewEvent, ScheduledTask, Source
 from backend.app.net import SafeHttpClient, SSRFBlockedError
 from backend.app.review import auto_publish, checks, review
 from backend.app.safety import resolve_public
@@ -37,10 +37,14 @@ def db(tmp_path, monkeypatch):
         session.add(Company(name="Test Studio", country="IN", sector="private", industry="it_software",
                     website="https://studio.example/", official_domain="studio.example", website_status="verified",
                     company_status="verified", verification_evidence="Test legal name match", last_verified_at=now()))
-        session.add(Source(name="Test Studio", url="https://studio.example/", host="studio.example",
+        session.add(Source(name="Test Studio", url="https://studio.example/jobs", host="studio.example",
                            kind="official", status="approved", enabled=True, permitted_method="html_permitted"))
         session.flush()
-        session.add(Permission(source_id=1, collection_allowed=True, reuse_allowed=True, storage_allowed=True,
+        session.add(CareerSite(company_id=1, source_id=1, url="https://studio.example/jobs",
+                    host="studio.example", enabled=True, verification_status="verified",
+                    employer_relationship="same_domain", last_verified_at=now()))
+        session.add(Permission(source_id=1, commercial_reuse_allowed=True, evidence_quality="explicit_written",
+                    attribution_requirements="Direct link", collection_allowed=True, reuse_allowed=True, storage_allowed=True,
                     republication_allowed=True, evidence_url="https://studio.example/terms", notes="Test-only grant"))
         session.add(Job(company_id=1, source_id=1, title="Python Engineer", location="Pune", country="IN",
                     employment_type="Full-time", work_mode="remote", is_fresher=True, description="Fixture only",
@@ -150,7 +154,7 @@ async def test_expiry_vs_outage(db, code, body, expired):
 
 async def test_rights_revocation_deadline_and_public_reads(db, api):
     job = db.get(Job, 1)
-    job.state, job.published_at = "published", now()
+    job.state, job.published_at, job.verified_at = "published", now(), now()
     db.commit()
     assert (await api.get(JOBS + "/1")).status_code == 200
     job.source.permission.republication_allowed = False
@@ -165,12 +169,13 @@ async def test_rights_revocation_deadline_and_public_reads(db, api):
 
 async def test_incremental_index_and_keyset(db, api):
     job = db.get(Job, 1)
-    job.state, job.published_at = "published", now()
+    job.state, job.published_at, job.verified_at = "published", now(), now()
     for key in range(2, 5):
         db.add(Job(company_id=1, source_id=1, title=f"Analyst {key}", location="Pune", country="IN",
                 employment_type="Full-time", work_mode="remote", is_fresher=False, description="Fixture",
                 apply_url=f"https://studio.example/{key}", apply_host="studio.example",
-                state="published", published_at=job.published_at))
+                posted_at=now(), source_url=job.source_url, qualification="Degree", requisition_id=f"FX{key}",
+                state="published", published_at=job.published_at, verified_at=now()))
     db.commit()
     for q in ("python sql deg", "studio", "Pune", "software"):
         assert (await api.get(JOBS, params={"q":q})).json()["total"] >= 1

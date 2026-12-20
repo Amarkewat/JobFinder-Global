@@ -1,17 +1,17 @@
-# Source registry · 19 December 2026
+# Source registry · 20 December 2026
 
-Read-only reconciliation of 58 source records against backend/app/data/candidate_sources.py. All 55 candidate URLs matched. The other three rows were entered or discovered separately. No grant or source was changed. See [observed health](SOURCE_HEALTH.md) for the distinct live extraction samples.
+Phase 3.1E reconciliation against the local registry. All 55 original candidate URLs remain present. The 44 other rows include four unvisited ATS leads. All 99 sources are disabled. Of 87 permission records, 16 document policy pages, 18 point to robots files and 53 are unverified. All five rights flags are false in every row. See the [pilot report](PHASE_3_1E.md) for scope and outcomes.
 
 | Scope | Reachable | Restricted | Error or unreachable | Unchecked | Total |
 |---|---:|---:|---:|---:|---:|
 | Original candidate catalog | 36 | 15 | 4 | 0 | 55 |
-| Entire local registry | 38 | 15 | 4 | 1 | 58 |
+| Entire local registry | 75 | 15 | 4 | 5 | 99 |
 
 The method is a stored integration preference. Status and on/off are the registry fields. Last check is availability and UTC time, independent of the permission record. A restricted result can reflect a failed robots check even on a manual candidate. External search means link only. Manual-only sources must never be scheduled for scraping. No domain blocks were present at inspection.
 
 The rights columns below use the order **collect / store / reuse / republish / commercial**. Zero means denied, one means the operator set the flag. No grant means no permission row. “Same URL” is the URL in that row’s source column, placed there by candidate seeding. Neither a URL nor a robots file establishes a license. All 55 permission rows have 10 requests per minute configured, no expiry date, and no browser permission. API and RSS hints are metadata, not grants. Robots values are the stored permission metadata and may predate the last health observation.
 
-The two former pilot feed records (`#32` We Work Remotely and `#37` Himalayas) previously held affirmative collection/storage/reuse/republication flags backed solely by `/robots.txt` (`commercial=0`), and `#56` (`www.wellfound.com`) was an enabled manual duplicate. During Phase 3.1B remediation (`f3b19c4d2e10`), `#32` and `#37` were disabled (`validated · off`), reclassified to `evidence_quality='robots_only'`, and had their `/robots.txt`-backed permissions revoked (`0 / 0 / 0 / 0 / 0`) while retaining original evidence URLs; `#56` was disabled and marked `restricted · off` to match `#36`. All 58 sources now have `enabled=0`. The scanner maps We Work Remotely to `https://weworkremotely.com/remote-jobs.rss` and Himalayas to `https://himalayas.app/jobs/api?limit=10`, with zero collection authorized or running.
+The two former pilot feed records (`#32` We Work Remotely and `#37` Himalayas) previously held affirmative collection/storage/reuse/republication flags backed solely by `/robots.txt` (`commercial=0`), and `#56` (`www.wellfound.com`) was an enabled manual duplicate. During Phase 3.1B remediation (`f3b19c4d2e10`), `#32` and `#37` were disabled (`validated · off`), reclassified to `evidence_quality='robots_only'`, and had their `/robots.txt`-backed permissions revoked (`0 / 0 / 0 / 0 / 0`) while retaining original evidence URLs; `#56` was disabled and marked `restricted · off` to match `#36`. The two employer sources below were temporarily enabled by operator toggles without grants. Phase 3.1E restored both to validated and disabled. Collection requires a documented grant for a specific reviewed endpoint. No legacy host maps automatically to a feed.
 
 ## Private Fresher
 
@@ -100,5 +100,53 @@ The two former pilot feed records (`#32` We Work Remotely and `#37` Himalayas) p
 |---:|---|---|---|---|---|---|---|
 | 57 | VUNET SYSTEMS PRIVATE LIMITED (vunetsystems.com) · `https://vunetsystems.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://vunetsystems.com/terms-of-service` (`terms_documented`) | allowed | reachable · 2026-12-19 17:05 · verified employer + careers + terms |
 | 58 | TORUS DIGITAL PRIVATE LIMITED (www.torusdigital.com) · `https://www.torusdigital.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.torusdigital.com/terms-and-conditions` (`terms_documented`) | partial | reachable · 2026-12-19 17:05 · verified employer + careers + terms |
+
+## Phase 3.1E employer sites and unvisited board links
+
+These are public registration URLs. Reachability of an employer website or career host does not validate its ATS tenant. An evidence URL records where policy information was found. No grants were inferred. For the two earlier employers, the relevant policy references are [VuNet terms](https://vunetsystems.com/terms-of-service) and [Torus terms](https://www.torusdigital.com/terms-and-conditions).
+
+| ID | Source and registered URL | Kind and method | Registry | Rights | Evidence | Robots and hints | Last check (UTC) |
+|---:|---|---|---|---|---|---|---|
+| 59 | ACSIA TECHNOLOGIES PRIVATE LIMITED · `https://www.acsiatech.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.acsiatech.com/terms-of-use/` | partial | reachable · 2026-12-20 16:15:52 |
+| 60 | AGNEXT TECHNOLOGIES PRIVATE LIMITED · `https://agnext.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://agnext.com/general-terms-and-conditions` | partial | reachable · 2026-12-20 16:16:06 |
+| 61 | AISSEL TECHNOLOGIES PRIVATE LIMITED · `https://www.aissel.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.aissel.com/privacy/` | partial | reachable · 2026-12-20 16:16:23 |
+| 62 | ACTIS TECHNOLOGIES PRIVATE LIMITED · `https://www.actis.co.in/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.actis.co.in/robots.txt` | partial | reachable · 2026-12-20 16:16:41 |
+| 63 | ALISTE TECHNOLOGIES PRIVATE LIMITED · `https://www.alistetechnologies.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.alistetechnologies.com/robots.txt` | partial | reachable · 2026-12-20 16:16:41 |
+| 64 | Wipro · `https://careers.wipro.com/` | ats · manual_only | validated · off | No grant | None | — | reachable · 2026-12-20 16:16:52 |
+| 65 | Wipro · `https://www.wipro.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.wipro.com/about-us/privacy-at-wipro/` | partial | reachable · 2026-12-20 16:16:52 |
+| 66 | Tech Mahindra · `https://www.techmahindra.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.techmahindra.com/terms-of-use/` | partial | reachable · 2026-12-20 16:17:04 |
+| 67 | Tech Mahindra · `https://careers.techmahindra.com/` | official · manual_only | validated · off | No grant | None | — | reachable · 2026-12-20 16:17:04 |
+| 68 | Zoho · `https://www.zoho.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.zoho.com/robots.txt` | partial | reachable · 2026-12-20 16:17:05 |
+| 69 | Persistent Systems · `https://www.persistent.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.persistent.com/robots.txt` | partial | reachable · 2026-12-20 16:17:17 |
+| 70 | Mphasis · `https://careers.mphasis.com/` | official · manual_only | validated · off | No grant | None | — | reachable · 2026-12-20 16:17:24 |
+| 71 | Mphasis · `https://www.mphasis.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.mphasis.com/home/terms-of-Use.html` | partial | reachable · 2026-12-20 16:17:24 |
+| 72 | Tata Elxsi · `https://www.tataelxsi.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.tataelxsi.com/terms-of-use` | partial | reachable · 2026-12-20 16:17:29 |
+| 73 | KPIT Technologies · `https://www.kpit.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.kpit.com/terms-of-uses/` | partial | reachable · 2026-12-20 16:17:34 |
+| 74 | Coforge · `https://www.coforge.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.coforge.com/terms-use` | partial | reachable · 2026-12-20 16:17:51 |
+| 75 | Razorpay · `https://razorpay.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://razorpay.com/robots.txt` | partial | reachable · 2026-12-20 16:18:16 |
+| 76 | Zerodha · `https://careers.zerodha.com/` | official · manual_only | validated · off | No grant | None | — | reachable · 2026-12-20 16:18:23 |
+| 77 | Zerodha · `https://zerodha.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://zerodha.com/terms-and-conditions/` | partial | reachable · 2026-12-20 16:18:23 |
+| 78 | Groww · `https://groww.in/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://groww.in/pages/terms-and-conditions-groww` | partial | reachable · 2026-12-20 16:18:30 |
+| 79 | PhonePe · `https://www.phonepe.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.phonepe.com/robots.txt` | partial | reachable · 2026-12-20 16:18:55 |
+| 80 | CRED · `https://careers.cred.club/` | ats · ats_api | validated · off | No grant | None | — | reachable · 2026-12-20 16:19:01 |
+| 81 | CRED · `https://cred.club/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://cred.club/robots.txt` | allowed | reachable · 2026-12-20 16:19:01 |
+| 82 | TVS Motor Company · `https://www.tvsmotor.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.tvsmotor.com/robots.txt` | partial | reachable · 2026-12-20 16:19:15 |
+| 83 | Maruti Suzuki · `https://www.marutisuzuki.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.marutisuzuki.com/robots.txt` | partial | reachable · 2026-12-20 16:19:22 |
+| 84 | Hero MotoCorp · `https://jobs.heromotocorp.com/` | ats · manual_only | validated · off | No grant | None | — | reachable · 2026-12-20 16:19:29 |
+| 85 | Hero MotoCorp · `https://www.heromotocorp.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.heromotocorp.com/robots.txt` | partial | reachable · 2026-12-20 16:19:29 |
+| 86 | Mahindra · `https://www.mahindra.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.mahindra.com/terms-of-use` | partial | reachable · 2026-12-20 16:19:35 |
+| 87 | Ather Energy · `https://www.atherenergy.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.atherenergy.com/robots.txt` | partial | reachable · 2026-12-20 16:19:42 |
+| 88 | Apollo Hospitals · `https://www.apollohospitals.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.apollohospitals.com/robots.txt` | partial | reachable · 2026-12-20 16:19:48 |
+| 89 | Lupin · `https://careers.lupin.com/` | ats · manual_only | validated · off | No grant | None | — | reachable · 2026-12-20 16:19:58 |
+| 90 | Lupin · `https://www.lupin.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.lupin.com/privacy-policy` | partial | reachable · 2026-12-20 16:19:58 |
+| 91 | Firstsource · `https://www.firstsource.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.firstsource.com/legal/cookie-policy` | allowed | reachable · 2026-12-20 16:20:05 |
+| 92 | WNS · `https://www.wns.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.wns.com/robots.txt` | partial | reachable · 2026-12-20 16:20:20 |
+| 93 | Nykaa · `https://www.nykaa.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.nykaa.com/robots.txt` | partial | reachable · 2026-12-20 16:20:21 |
+| 94 | Airtel · `https://www.airtel.in/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.airtel.in/robots.txt` | partial | reachable · 2026-12-20 16:20:22 |
+| 95 | Delhivery · `https://www.delhivery.com/` | official · manual_only | validated · off | 0 / 0 / 0 / 0 / 0 | `https://www.delhivery.com/robots.txt` | partial | reachable · 2026-12-20 16:20:22 |
+| 96 | AGNEXT TECHNOLOGIES PRIVATE LIMITED · `https://agnext.keka.com/careers` | ats · manual_only | candidate · off | No grant | None | — | unchecked · never |
+| 97 | Razorpay · `https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited` | ats · manual_only | candidate · off | No grant | None | — | unchecked · never |
+| 98 | Groww · `https://job-boards.eu.greenhouse.io/groww` | ats · manual_only | candidate · off | No grant | None | — | unchecked · never |
+| 99 | TVS Motor Company · `https://tvsmsampark.darwinbox.in/ms/candidatev2/5ffc190a05f27/careers/allJobs` | ats · manual_only | candidate · off | No grant | None | — | unchecked · never |
 
 For updates, read current public URLs and structured flags in local read-only mode. Verify catalog membership by normalized URL. Review any new host, path, evidence or restriction for privacy before documenting it. Do not export raw permission notes, internal records, personal contacts or query strings. Keep historical probe evidence separate from later health checks. See [the Phase 3.1 read-only audit](PHASE_3_1_AUDIT.md) for the per-source rights and verification gap assessment of `#32`, `#37`, `#56`, `#57`, and `#58`.

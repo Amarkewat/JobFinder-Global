@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 from sqlalchemy import func, literal, or_, select
 
 from .database import now
-from .models import Block, Company, Job, Permission, Source
+from .models import AppSettings, Block, CareerSite, Company, Job, Permission, Source
 
 _NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
 _NAT64_LOCAL = ipaddress.ip_network("64:ff9b:1::/48")
@@ -115,11 +115,17 @@ def _valid_permission_base():
     return (
         Permission.revoked_at.is_(None)
         & (Permission.expires_on.is_(None) | (Permission.expires_on >= now().date()))
-        & (Permission.evidence_quality != "robots_only")
+        & Permission.evidence_quality.in_(("explicit_written", "official_employer", "terms_documented"))
+        & Permission.rate_limit_rpm.between(1, 120)
+        & Permission.robots_status.not_in(("disallowed", "unreachable"))
+        & func.lower(Permission.evidence_url).like("https://%")
+        & ~func.lower(Permission.evidence_url).like("%/robots.txt/%")
         & ~func.lower(Permission.evidence_url).like("%/robots.txt")
         & ~func.lower(Permission.evidence_url).like("%/robots.txt?%")
         & (func.length(func.trim(Permission.evidence_url)) > 8)
         & (func.length(func.trim(Permission.notes)) >= 3)
+        & ((func.length(func.trim(Permission.attribution_requirements)) > 0)
+           | (func.length(func.trim(Permission.terms_summary)) > 0))
     )
 
 
@@ -127,36 +133,89 @@ def collection_permitted():
     return Source.permission.has(
         Permission.collection_allowed
         & Permission.storage_allowed
+        & Permission.reuse_allowed
+        & Permission.commercial_reuse_allowed
         & _valid_permission_base()
     )
 
 
 def documented():
-    return Source.permission.has(
-        Permission.collection_allowed
-        & Permission.reuse_allowed
-        & Permission.storage_allowed
-        & Permission.republication_allowed
-        & _valid_permission_base()
+    return collection_permitted() & Source.permission.has(Permission.republication_allowed)
+
+
+def verified_employer():
+    return (
+        Company.company_status.in_(("verified", "actively_hiring"))
+        & (Company.website_status == "verified")
+        & Company.duplicate_of_company_id.is_(None)
+        & Company.quarantine_reason.is_(None)
+        & Company.last_verified_at.is_not(None)
+        & Company.website.is_not(None)
+        & (func.length(func.trim(Company.verification_evidence)) > 0)
+        & Company.official_domain.is_not(None)
+        & unblocked(Company.official_domain)
     )
+
+
+def verified_endpoint():
+    """Bind a grant to one reviewed employer endpoint, including the tenant on a shared ATS."""
+    owned = (
+        (CareerSite.employer_relationship.in_(("same_domain", "official_subdomain")))
+        & ((CareerSite.host == Company.official_domain)
+           | CareerSite.host.like(literal("%.") + func.replace(Company.official_domain, "www.", "")))
+        & Source.kind.in_(("official", "rss", "api"))
+    )
+    board = (
+        (Source.kind == "ats") & (CareerSite.page_type == "ats_board")
+        & (CareerSite.employer_relationship == "verified_ats_board")
+        & (func.length(func.trim(CareerSite.board_identifier)) > 0)
+        & CareerSite.ats_provider.is_not(None)
+    )
+    return (
+        (CareerSite.source_id == Source.id) & (CareerSite.url == Source.url)
+        & (CareerSite.host == Source.host) & (CareerSite.company_id == Company.id)
+        & CareerSite.enabled & (CareerSite.verification_status == "verified")
+        & (CareerSite.discovery_method != "rejected") & CareerSite.last_verified_at.is_not(None)
+        & verified_employer() & (owned | board)
+    )
+
+
+def collection_ready():
+    return (
+        Source.status.in_(("approved", "validated", "candidate"))
+        & Source.permitted_method.in_(("html_permitted", "rss", "api", "ats_api"))
+        & unblocked(Source.host)
+        & collection_permitted()
+        & select(CareerSite.id).join(Company).where(verified_endpoint()).correlate(Source).exists()
+    )
+
+
+def authorized_source():
+    return Source.enabled & (Source.status == "approved") & collection_ready()
 
 
 def approved_source():
-    # A removed, revoked, or robots-only grant must withdraw visibility even for official sources.
-    return (
-        Source.enabled
-        & Source.status.not_in(("restricted", "blocked"))
-        & (Source.permitted_method != "external_search_link")
-        & unblocked(Source.host)
-        & documented()
-    )
+    return authorized_source() & Source.permission.has(Permission.republication_allowed)
 
 
 def eligible():
+    days = select(AppSettings.freshness_days).where(AppSettings.id == 1).scalar_subquery()
+    current = now()
+    binding = (
+        select(CareerSite.id).join(Company).join(Source, Source.id == CareerSite.source_id)
+        .where(verified_endpoint(), CareerSite.company_id == Job.company_id, Source.id == Job.source_id,
+               Source.enabled, Source.status == "approved", documented(), unblocked(Source.host),
+               Job.source_url == Source.url,
+               Source.permitted_method.in_(("html_permitted", "rss", "api", "ats_api")),
+               (Job.apply_host == Company.official_domain) | (Job.apply_host == Source.host))
+        .correlate(Job).exists()
+    )
     return (
-        unblocked(Job.apply_host)
-        & Job.source.has(approved_source())
-        & Job.company.has(Company.company_status != "quarantined")
+        unblocked(Job.apply_host) & binding
+        & (Job.posted_at <= current)
+        & (func.julianday(Job.posted_at) >= func.julianday(current) - days)
+        & (func.length(func.trim(Job.requisition_id)) > 0)
+        & (func.length(func.trim(Job.qualification)) > 0)
         & Job.quarantine_reason.is_(None)
         & Job.rejection_reason.is_(None)
         & (Job.deadline.is_(None) | (Job.deadline >= now().date()))
@@ -164,12 +223,11 @@ def eligible():
 
 
 def visible():
-    return (Job.state == "published") & eligible()
+    return (Job.state == "published") & Job.verified_at.is_not(None) & Job.published_at.is_not(None) & eligible()
 
 
 def review_target(db, site_id: int) -> str:
     """Return a permitted, configured URL for preflight. Never perform I/O."""
-    from .models import CareerSite
 
     site = db.scalar(
         select(CareerSite)
@@ -177,10 +235,8 @@ def review_target(db, site_id: int) -> str:
         .where(
             CareerSite.id == site_id,
             CareerSite.enabled,
-            Source.enabled,
-            CareerSite.host == Source.host,
-            documented(),
-            unblocked(Source.host),
+            CareerSite.url == Source.url,
+            approved_source(),
         )
     )
     if site is None or urlsplit(website(site.url)).hostname != site.host:
@@ -193,11 +249,7 @@ def can_automate_source(db, source_id: int) -> Source:
     source = db.scalar(
         select(Source).where(
             Source.id == source_id,
-            Source.enabled,
-            Source.status == "approved",
-            Source.permitted_method.not_in(("manual_only", "external_search_link")),
-            unblocked(Source.host),
-            collection_permitted(),
+            authorized_source(),
         )
     )
     if source is None:

@@ -7,10 +7,7 @@ from sqlalchemy import delete, func, literal, or_, select
 from sqlalchemy.orm import joinedload
 
 from .review import (
-    SCAM,
     checks,
-    duplicate,
-    is_suspicious_apply_url,
     log,
     official_target,
     summarize,
@@ -22,7 +19,6 @@ from .discovery.india_geo import infer_indian_location, normalize_indian_state
 from .extraction.normalizer import (
     UNKNOWN_COUNTRY,
     canonicalize_url,
-    classify_non_vacancy_candidate,
     compute_content_hash,
     compute_dedup_fingerprint,
     has_suspicious_qualification,
@@ -45,10 +41,10 @@ from .models import (
     Source,
 )
 from .safety import (
+    approved_source,
+    authorized_source,
     classify_evidence_quality,
     documented,
-    eligible,
-    is_host_blocked,
     is_robots_evidence_url,
     unblocked,
     visible,
@@ -98,6 +94,17 @@ def save(db, model, data, key=None):
         values["host"] = urlsplit(values["url"]).hostname
 
     if model is Company:
+        existing = require(db, Company, key) if key else None
+        if values.get("website_status") == "verified" and (not existing or existing.website_status != "verified"):
+            raise HTTPException(409, "Verify the website through the identity review first")
+        if values.get("company_status") in ("verified", "actively_hiring") and (
+            not existing or existing.company_status != values["company_status"]
+        ):
+            raise HTTPException(409, "Employer status must come from identity or vacancy review")
+        if existing and existing.last_verified_at and data.verification_evidence != existing.verification_evidence:
+            values.pop("verification_evidence", None)
+        if existing and existing.company_status == "quarantined" and data.company_status != "quarantined":
+            raise HTTPException(409, "Restore the quarantined employer through review first")
         if values.get("country") == "IN" and values.get("state"):
             values["state"] = normalize_indian_state(values["state"])
         if values.get("website"):
@@ -112,6 +119,13 @@ def save(db, model, data, key=None):
             values.pop("verification_confidence", None)
 
     if model is Source:
+        previous = require(db, Source, key) if key else None
+        if values["enabled"] and (not previous or not previous.enabled):
+            raise HTTPException(409, "Save disabled, then enable through the audited permission check")
+        if data.status == "approved" and (not previous or previous.status != "approved"):
+            raise HTTPException(409, "Approval requires the audited permission check")
+        if previous and previous.status in ("restricted", "blocked") and data.status not in (None, previous.status):
+            raise HTTPException(409, "Restricted sources require a new source review")
         for opt in ("status", "permitted_method", "priority", "scan_frequency_minutes"):
             if values.get(opt) is None:
                 values.pop(opt, None)
@@ -125,7 +139,7 @@ def save(db, model, data, key=None):
                 )
             values["evidence_quality"] = "robots_only"
         else:
-            values["evidence_quality"] = classify_evidence_quality(
+            values["evidence_quality"] = data.evidence_quality or classify_evidence_quality(
                 values.get("evidence_url"),
                 source_kind=source.kind if source else "third_party",
                 terms_summary=values.get("terms_summary"),
@@ -185,6 +199,8 @@ def save(db, model, data, key=None):
         db.add(row)
     else:
         row = require(db, model, key)
+        if model is Permission and row.revoked_at and not data.revoked_at:
+            values.update(revoked_at=row.revoked_at, revocation_reason=row.revocation_reason)
         if model is Permission and row.source_id != data.source_id:
             raise HTTPException(409, "Permissions cannot be transferred to another source")
         if model is Source and (row.url != data.url or row.kind != data.kind):
@@ -203,10 +219,21 @@ def save(db, model, data, key=None):
                 for k in ("website_status","verification_confidence","verification_evidence","company_status","discovery_source"):
                     if k not in data.model_fields_set:
                         values.pop(k, None)
+        if model is CareerSite and any(getattr(row, field) != values[field] for field in
+                                       ("company_id", "source_id", "url", "page_type", "ats_provider")):
+            values.update(verification_status="candidate", last_verified_at=None, employer_relationship=None,
+                          board_identifier=None, evidence=None, enabled=False)
         if model is Job:
             reset_review(db, row)
         for field, value in values.items():
             setattr(row, field, value)
+    if model is Permission and source.enabled and not db.scalar(
+        select(Source.id).where(Source.id == source.id, authorized_source())
+    ):
+        source.enabled = False
+        log(db, "source", source.id, "disable", "enabled", "disabled", reason="Permission no longer valid")
+    if model is Source and row.enabled and not db.scalar(select(Source.id).where(Source.id == key, authorized_source())):
+        raise HTTPException(409, "Source needs a current grant and verified employer endpoint")
     db.commit()
     if model is Permission and source is not None:
         log(
@@ -379,7 +406,8 @@ def _job_quality_summary(db, job: Job) -> dict:
     findings = checks(db, job)
     perm = job.source.permission if job.source else None
     missing_emp = not official_target(db, job)
-    missing_perm = not db.scalar(select(Job.id).where(Job.id == job.id, eligible()))
+    missing_perm = not db.scalar(select(Source.id).where(Source.id == job.source_id, approved_source()))
+    settings = require(db, AppSettings, 1)
     unknown_loc = job.country == UNKNOWN_COUNTRY or job.location.strip().lower() in ("", "unknown", "not specified", "n/a")
     invalid_qual = has_suspicious_qualification(job.qualification)
     perm_warning = None
@@ -394,15 +422,10 @@ def _job_quality_summary(db, job: Job) -> dict:
     elif not perm.commercial_reuse_allowed:
         perm_warning = "Commercial reuse is not authorized"
     return {
-        "publication_eligible": len(findings) == 0,
-        "manual_gates_clear": bool(
-            not missing_perm
-            and job.state not in ("quarantined", "rejected")
-            and (job.company is None or job.company.company_status != "quarantined")
-            and not is_suspicious_apply_url(job.apply_url)
-            and not SCAM.search(job.title + " " + job.description)
-            and not duplicate(db, job)
-        ),
+        "publication_eligible": bool(not findings and job.verified_at and job.state in ("verified", "queued")
+                                     and settings.publishing_enabled and not settings.emergency_stop),
+        "manual_gates_clear": not findings and not settings.emergency_stop
+                              and job.state in ("pending", "verified", "queued"),
         "blockers": findings,
         "missing_employer_evidence": missing_emp,
         "missing_permission": missing_perm,
@@ -451,7 +474,7 @@ def jobs(
             )
         )
     if missing_permission is True:
-        query = query.where(~eligible())
+        query = query.where(~Job.source.has(approved_source()))
     if unknown_location is True:
         query = query.where(
             or_(
@@ -515,35 +538,11 @@ def enforce_manual_gates(db, job: Job, action: str) -> None:
     app_settings = require(db, AppSettings, 1)
     if app_settings.emergency_stop:
         raise HTTPException(409, "Emergency stop is active")
-    if job.state == "quarantined" or job.quarantine_reason:
-        raise HTTPException(409, "Job is quarantined; reopen and resolve findings first")
-    if job.company and (job.company.company_status == "quarantined" or job.company.website_status == "invalid"):
-        raise HTTPException(409, "Associated employer is quarantined or invalid")
-    if classify_non_vacancy_candidate(
-        title=job.title,
-        apply_url=job.apply_url,
-        company_name=job.company.name if job.company else "",
-        location=job.location,
-        description=job.description,
-        requisition_id=job.requisition_id,
-        posted_at=job.posted_at,
-    ):
-        raise HTTPException(409, "Record fails individual job vacancy validation")
-    if is_suspicious_apply_url(job.apply_url):
-        raise HTTPException(409, "Application URL is suspicious or uses an unverified redirect/shortener")
-    if job.location.strip().lower() in ("", "unknown", "not specified", "n/a"):
-        raise HTTPException(409, "Valid job location is required before approval")
-    if has_suspicious_qualification(job.qualification):
-        raise HTTPException(409, "Qualification contains invalid extracted tokens; clean or clear qualification first")
-    if job.company and job.company.official_domain and is_host_blocked(db, job.company.official_domain):
-        raise HTTPException(409, "Employer official domain is blocked")
-    if SCAM.search(job.title + " " + job.description) or duplicate(db, job):
-        raise HTTPException(409, "Resolve the scam warning or duplicate before approval")
-    if not db.scalar(select(Job.id).where(Job.id == job.id, eligible())):
-        raise HTTPException(
-            409,
-            "Check source activation, valid non-robots unrevoked permission, blocks, and deadline",
-        )
+    findings = checks(db, job)
+    if findings:
+        raise HTTPException(409, "Resolve review findings before approval: " + ", ".join(findings))
+    if action in ("enqueue", "publish") and not job.verified_at:
+        raise HTTPException(409, "A verified vacancy is required")
     if action == "publish" and not app_settings.publishing_enabled:
         raise HTTPException(409, "Publishing is paused in settings")
 
@@ -671,14 +670,7 @@ def policy(key: RecordId, db: DB):
         "automation_enabled": bool(
             app_settings.automation_enabled
             and not app_settings.emergency_stop
-            and source.enabled
-            and clear
-            and perm is not None
-            and perm.collection_allowed
-            and perm.revoked_at is None
-            and (perm.expires_on is None or perm.expires_on >= now().date())
-            and perm.evidence_quality != "robots_only"
-            and not is_robots_evidence_url(perm.evidence_url)
+            and db.scalar(select(Source.id).where(Source.id == key, authorized_source()))
         ),
         "collection_allowed": bool(perm.collection_allowed) if perm else False,
         "storage_allowed": bool(perm.storage_allowed) if perm else False,

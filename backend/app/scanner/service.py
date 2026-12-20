@@ -9,16 +9,14 @@ from sqlalchemy import select
 
 from ..ats.registry import collect_from_url
 from ..database import now, open_session
-from ..discovery.career_finder import discover_career_pages
 from ..extraction.dedup import find_duplicate_job, save_candidate_to_drafts
 from ..extraction.normalizer import (
-    ExtractedJobData,
     canonicalize_url,
     classify_non_vacancy_candidate,
     normalize_extracted_job,
 )
 from ..extraction.summary import generate_job_summary
-from ..models import Company, Scan, ScanExtractedJob, ScanJob, Source
+from ..models import CareerSite, Company, Scan, ScanExtractedJob, ScanJob, Source
 from ..net import AccessRestrictedError, SafeHttpClient, SSRFBlockedError
 from ..safety import can_automate_source, is_host_blocked, website
 
@@ -28,72 +26,33 @@ BROWSER_SEMAPHORE = asyncio.Semaphore(1)
 
 
 def collection_target(source: Source) -> str:
-    # Existing pilot grants identify a root domain, but only the feed/API was piloted.
-    return {
-        ("https://himalayas.app/", "api"): "https://himalayas.app/jobs/api?limit=10",
-        ("https://weworkremotely.com/", "rss"): "https://weworkremotely.com/remote-jobs.rss",
-    }.get((source.url, source.permitted_method), source.url)
+    return source.url
 
 
-def _ensure_url_allowed(db, url: str, *, source_id: int | None, operator_confirmed: bool) -> tuple[str, int | None, int]:
+def _ensure_url_allowed(db, url: str, *, source_id: int | None, operator_confirmed: bool) -> tuple[str, int, int]:
+    """An operator checkbox never substitutes for the endpoint's recorded grant."""
     clean = website(url)
-    host = (urlsplit(clean).hostname or "").lower()
-    if is_host_blocked(db, host):
-        raise SSRFBlockedError(f"Domain {host} is blocked")
-
-    matched_source = db.get(Source, source_id) if source_id else db.scalar(select(Source).where(Source.host == host))
-    rpm = 10
-    if matched_source is not None:
-        if matched_source.host != host:
-            raise PermissionError("The grant does not cover this host")
-        if matched_source.status in {"blocked", "restricted"} or matched_source.permitted_method == "external_search_link":
-            raise PermissionError(f"Source {matched_source.name} is restricted; use external search links")
-        if matched_source.permission is not None:
-            rpm = matched_source.permission.rate_limit_rpm
-            if source_id is not None and not matched_source.permission.collection_allowed:
-                raise PermissionError(f"Source {matched_source.name} lacks collection permission")
-        if source_id is not None or matched_source.permission is not None:
-            can_automate_source(db, matched_source.id)
-            if matched_source.permitted_method in ("api", "rss", "ats_api") and clean != collection_target(matched_source):
-                raise PermissionError("Use the approved API, board or feed address")
-        elif not operator_confirmed and (not matched_source.enabled or not matched_source.permission or not matched_source.permission.collection_allowed):
-            raise PermissionError(f"Source {matched_source.name} is not enabled/permitted for scanning")
-        return clean, matched_source.id, rpm
-
-    if not operator_confirmed:
-        raise PermissionError("Confirm collection permission or select an enabled, permitted source before scanning")
-    return clean, None, rpm
+    if is_host_blocked(db, urlsplit(clean).hostname):
+        raise SSRFBlockedError("Domain is blocked")
+    key = source_id or db.scalar(select(Source.id).where(Source.url == clean))
+    if not key and clean != canonicalize_url(clean):
+        key = db.scalar(select(Source.id).where(Source.url == canonicalize_url(clean)))
+    if not key:
+        raise PermissionError("Register and authorize this endpoint before scanning")
+    source = can_automate_source(db, key)
+    target = collection_target(source)
+    if clean != target and canonicalize_url(clean) != canonicalize_url(target):
+        raise PermissionError("Use the exact authorized source endpoint")
+    # Never send extra query parameters supplied by a scanner operator.
+    return target, source.id, source.permission.rate_limit_rpm
 
 
-def _ensure_ad_hoc_source(db, target_url: str, *, company_id: int | None = None) -> Source:
-    """Create or reuse an un-enabled official/candidate source record when saving manually approved scanner items."""
-    host = (urlsplit(target_url).hostname or "").lower()
-    existing = db.scalar(select(Source).where(Source.host == host))
-    if existing is not None:
-        return existing
-    comp = db.get(Company, company_id) if company_id else None
-    base = (comp.name if comp else host)[:140]
-    name = base
-    idx = 2
-    while db.scalar(select(Source.id).where(Source.name == name)):
-        name = f"{base[:135]} #{idx}"
-        idx += 1
-    src = Source(
-        name=name,
-        kind="official",
-        url=f"https://{host}/",
-        host=host,
-        enabled=False,
-        category_group="employer",
-        country=comp.country if comp else "IN",
-        status="validated",
-        permitted_method="manual_only",
-        availability_status="reachable",
-        validation_notes="Created during manual approval of Smart Website Scanner preview",
-    )
-    db.add(src)
-    db.flush()
-    return src
+def endpoint_employer(db, source_id: int, requested_id: int | None) -> int:
+    owner = db.scalar(select(CareerSite.company_id).join(Source).where(
+        Source.id == source_id, CareerSite.url == Source.url))
+    if not owner or (requested_id and requested_id != owner):
+        raise PermissionError("Employer does not match the authorized endpoint")
+    return owner
 
 
 async def run_scan_job(
@@ -117,12 +76,11 @@ async def run_scan_job(
 
         start_idx = job.cursor_index
         source_id = job.source_id
-        company_id = job.company_id
+        requested_company_id = job.company_id
         operator_confirmed = job.operator_confirmed_permission
         use_playwright = job.use_playwright
 
     client = client_factory() if client_factory else None
-    owns_client = client is None
 
     note_parts: list[str] = []
 
@@ -134,7 +92,6 @@ async def run_scan_job(
                     return current
                 if current.status in ("paused", "cancelled"):
                     return current
-                settings_row = db.execute(select(Source).limit(1)).first()  # keep connection fresh
                 from ..models import AppSettings
 
                 app_cfg = db.get(AppSettings, 1)
@@ -159,7 +116,8 @@ async def run_scan_job(
                         source_id=source_id,
                         operator_confirmed=operator_confirmed,
                     )
-                    comp_obj = db.get(Company, company_id) if company_id else None
+                    company_id = endpoint_employer(db, resolved_source_id, requested_company_id)
+                    comp_obj = db.get(Company, company_id)
                     comp_name = comp_obj.name if comp_obj else None
                     src_obj = db.get(Source, resolved_source_id) if resolved_source_id else None
                     src_name = src_obj.name if src_obj else (urlsplit(clean_url).hostname or "Scanned website")
@@ -169,42 +127,14 @@ async def run_scan_job(
                         and src_obj.permission and src_obj.permission.playwright_allowed
                     )
 
-                # Discover career pages / ATS boards when scanning a root company site
-                discovered_targets = [clean_url]
-                career_count = 0
-                if urlsplit(clean_url).path in ("", "/") and comp_obj and comp_obj.website_status == "verified" and comp_obj.website == clean_url:
-                    async with HTTP_SEMAPHORE:
-                        with open_session() as db:
-                            pages = await discover_career_pages(
-                                db,
-                                clean_url,
-                                active_client if not owns_client else SafeHttpClient(db=db),
-                                company=db.get(Company, company_id) if company_id else None,
-                                save=False,
-                                max_candidates=6,
-                            )
-                    career_count = len(pages)
-                    for p in pages:
-                        if urlsplit(p["url"]).hostname == urlsplit(clean_url).hostname and p["url"] not in discovered_targets and (p["ats_provider"] or p["has_job_posting_schema"] or p["page_type"] == "rss_feed"):
-                            discovered_targets.append(p["url"])
-
-                extracted_all: list[ExtractedJobData] = []
-                detected_methods: list[str] = []
-                rejected_all: list[dict[str, str]] = []
-                for tgt in discovered_targets[:4]:
-                    sem = BROWSER_SEMAPHORE if pw_allowed else HTTP_SEMAPHORE
-                    async with sem:
-                        res = await collect_from_url(
-                            tgt,
-                            active_client,
-                            company_name=comp_name,
-                            rpm=rpm,
-                            limit=50,
-                            use_playwright=pw_allowed,
-                        )
-                    detected_methods.append(res["method"])
-                    extracted_all.extend(res["jobs"])
-                    rejected_all.extend(res.get("rejected_diagnostics") or [])
+                # A linked feed or embedded board needs a separate grant.
+                sem = BROWSER_SEMAPHORE if pw_allowed else HTTP_SEMAPHORE
+                async with sem:
+                    res = await collect_from_url(clean_url, active_client, company_name=comp_name,
+                                                 rpm=rpm, limit=50, use_playwright=pw_allowed)
+                method = res["method"]
+                extracted_all = res["jobs"]
+                rejected_all = res.get("rejected_diagnostics") or []
 
                 # Deduplicate within this scan batch & check DB duplicates
                 seen_apply: set[str] = set()
@@ -217,6 +147,9 @@ async def run_scan_job(
                     sj = db.get(ScanJob, scan_job_id)
                     if sj is None or sj.status in ("paused", "cancelled"):
                         return sj
+                    # Consent or identity may have changed during the request.
+                    can_automate_source(db, resolved_source_id)
+                    endpoint_employer(db, resolved_source_id, company_id)
                     for item in extracted_all:
                         bad = classify_non_vacancy_candidate(
                             title=item.title,
@@ -283,7 +216,7 @@ async def run_scan_job(
                                 data=item,
                                 source_id=resolved_source_id,
                                 company_id=company_id,
-                                extraction_method=",".join(dict.fromkeys(detected_methods))[:32] or "scanner",
+                                extraction_method=method[:32] or "scanner",
                             )
                             saved_job_id = saved_job.id
                             if created_new:
@@ -339,7 +272,6 @@ async def run_scan_job(
                             )
                         )
 
-                    sj.career_pages_found += career_count
                     sj.jobs_extracted += extracted_now
                     sj.jobs_duplicates += dups_now
                     sj.jobs_saved += saved_now
@@ -351,7 +283,7 @@ async def run_scan_job(
                     sj.cursor_index = idx + 1
                     sj.updated_at = now()
                     note_parts.append(
-                        f"{clean_url}: methods={','.join(dict.fromkeys(detected_methods))} extracted={extracted_now} rejected={len(rejected_all)}"
+                        f"{clean_url}: method={method} extracted={extracted_now} rejected={len(rejected_all)}"
                     )
 
                     if resolved_source_id is not None:
@@ -367,7 +299,7 @@ async def run_scan_job(
                                 extracted_count=extracted_now,
                                 duplicates_count=dups_now,
                                 saved_count=saved_now,
-                                notes=f"Scanned {clean_url} ({','.join(dict.fromkeys(detected_methods))})"[:1900],
+                                notes=f"Scanned {clean_url} ({method})"[:1900],
                             )
                         )
                     db.commit()
@@ -458,9 +390,19 @@ def approve_and_save_extracted_jobs(
     saved = 0
     duplicates = 0
     for item in items:
-        eff_source_id = source_id or item.source_id or sj.source_id
-        if eff_source_id is None:
-            eff_source_id = _ensure_ad_hoc_source(db, item.source_url, company_id=company_id or item.company_id).id
+        bad = classify_non_vacancy_candidate(
+            title=item.title, apply_url=item.apply_url, location=item.location,
+            company_name=item.company_name, description=item.description,
+            requisition_id=item.requisition_id, posted_at=item.posted_at,
+        )
+        if bad:
+            item.review_status, item.rejection_code, item.rejection_reason = "rejected", "NON_VACANCY", bad[1]
+            continue
+        eff_source_id = item.source_id or sj.source_id
+        if not eff_source_id or (source_id and source_id != eff_source_id):
+            raise PermissionError("Preview has no matching authorized source")
+        can_automate_source(db, eff_source_id)
+        owner = endpoint_employer(db, eff_source_id, company_id or item.company_id or sj.company_id)
         skills = json.loads(item.skills_json) if item.skills_json else []
         data = normalize_extracted_job(
             company_name=item.company_name,
@@ -498,7 +440,7 @@ def approve_and_save_extracted_jobs(
                 db,
                 data=data,
                 source_id=eff_source_id,
-                company_id=company_id or item.company_id or sj.company_id,
+                company_id=owner,
                 extraction_method=item.ats_provider or item.page_type,
             )
         except ValueError as exc:

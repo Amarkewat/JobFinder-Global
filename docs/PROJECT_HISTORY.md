@@ -16,3 +16,7 @@ The only local Git commit at inspection was `cc60fea` on main, the Phase 1 found
 ## Roadmap continuity
 
 The Phase 1 plan grouped hosting and identity in Phase 4, candidate tools and subscriptions in Phase 5, and editorial content and distribution in Phase 6. The founder's current [sequence](../PROJECT_ROADMAP.md) separates the next controlled vacancy pilot as 3.1, search and editorial work as 4, identity and cloud as 5–6, business and AI features as 7–10, notifications and marketing as 11–12 and launch as 13. Worldwide discovery, access roles, consent and hosting remain incomplete where listed in [the inventory](FEATURE_INVENTORY.md). Historic milestones are evidence of prior work only.
+
+## 20 December 2026 · First employer pilot
+
+Phase 3.1E followed `b11bf09` at schema `c2e4f8a1d309`. The [pilot](PHASE_3_1E.md) introduced no infrastructure or migration. Outreach and further collection are paused.

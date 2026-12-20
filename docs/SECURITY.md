@@ -13,6 +13,12 @@ This release is for a single trusted development machine. Uvicorn binds to 127.0
 - Public list and detail reads require a published state, enabled source, valid collection/storage/reuse/republication rights, unblocked source and application hosts and an unexpired deadline. A blocked domain covers subdomains. Manual verification is an explicit operator judgment. All edits require fresh approval. Review the two historic pilot decisions separately before any wider use.
 - Automatic approval additionally requires a verified employer domain or associated ATS board, source provenance, usable requisition, posting and closing date consistency, location, qualification, salary consistency, duplicate and scam checks, plus matching official facts. Enabled publication requires a recent affirmative assessment, an active grant and enabled automation, publishing and automatic publishing. An emergency stop disables both automatic switches. Confirmed withdrawals and expirations are recorded rather than removed.
 
+## 3.1E enforcement
+
+Register each permitted recruitment endpoint separately. A verified employer, an enabled matching career site, an exact unblocked target, rate and attribution evidence, and current collection, storage, factual reuse and commercial rights are required. Republication requires its own flag. A checkbox, successful HTTP response, terms keyword or correspondence status cannot grant access. Discovery links, feeds and embedded boards do not inherit a parent grant. Record the employer and tenant relationship before enabling an ATS source. Keep operator evidence under local control.
+
+Manual approval repeats the review rules, including official destination, provenance, posting age, qualification, duplicate and scam checks. Published list and detail queries recheck the current binding and rights. This local application still relies on the operator to authenticate written evidence.
+
 ## Network boundaries
 
 The HTTPS validator rejects IP literals, credentials, custom ports, fragments, whitespace and local domain suffixes. The resolver inspects every address. For the [RFC 6052 well-known prefix](https://www.rfc-editor.org/rfc/rfc6052.html) only, the same answer set must include the corresponding native public IPv4 address. The application discards the translated address and pins the validated native address. It refuses unsupported translation ranges, unconfirmed or mixed unsafe answers, mapped and transition addresses. This conservative choice does not enable NAT64-only connections.

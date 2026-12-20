@@ -4,7 +4,7 @@
 
 1. Work from the existing repository root. Read this file, then [PROJECT_MASTER.md](PROJECT_MASTER.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), [HANDOVER.md](HANDOVER.md), [TASKS.md](TASKS.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) in order. Use the same checkout when changing editors.
 2. Inspect `git status -sb -uall`, `git log -5 --oneline`, `git diff`, `git diff --cached` and the relevant untracked paths locally. Avoid displaying private contents. Compare the active implementation to the documents. Check `./scripts/project-status.sh`, migration files, current revision and head before running a launcher that could migrate data.
-3. Confirm there is one active writer. Identify the first incomplete task the founder actually approved. Resume it at its last recorded step. If nothing is approved, report the next proposal and wait. Do not rebuild completed phases or duplicate work. Phase 3 is the current product boundary. Phase 3.1 and later phases await approval.
+3. Confirm there is one active writer. Identify the first incomplete task the founder actually approved. Resume it at its last recorded step. If nothing is approved, report the next proposal and wait. Do not rebuild completed phases or duplicate work. Phase 3 is the current product boundary. Phase 3.1E stopped after the controlled pilot. Further acquisition, external contact and later phases await approval.
 4. Keep concurrent changes. Never automatically discard, reset, clean, overwrite, stage or stash another editor's work. Ask before destructive operations or a remote push. The handover checklist is in [docs/AI_HANDOVER_GUIDE.md](docs/AI_HANDOVER_GUIDE.md).
 
 ## Implementation and safety

@@ -245,7 +245,7 @@ export function SmartScannerPanel({ onSaved }: { onSaved: (msg: string) => void 
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            Confirm collection permission / official site inspection
+            I have reviewed the registered endpoint and its documented permissions
           </label>
           <label className="check">
             <input

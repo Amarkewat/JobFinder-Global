@@ -1,4 +1,5 @@
 import socket
+from urllib.parse import urlunsplit
 
 import httpx
 import pytest
@@ -7,17 +8,21 @@ from alembic.config import Config
 
 from backend.app import database
 from backend.app.main import app
+from backend.app.models import Company, CareerSite
+from backend.app.database import now
 from backend.app.safety import resolve_public
 
 A = "/api/v1/admin"
 P = "/api/v1"
-COMPANY = dict(name="Test fixture", sector="government", country="in", website="https://test.example")
-SOURCE = dict(name="Source fixture", url="https://work.example", kind="third_party", enabled=True)
+COMPANY = dict(name="Test fixture", sector="government", country="in", website="https://work.example")
+SOURCE = dict(name="Source fixture", url="https://apply.work.example/jobs", kind="official", enabled=False, permitted_method="html_permitted")
 PERMIT = dict(source_id=1, collection_allowed=True, reuse_allowed=True,
-              evidence_url="https://work.example/license", notes="Fixture for isolated tests")
+              storage_allowed=True, republication_allowed=True, commercial_reuse_allowed=True,
+              attribution_requirements="Direct link", evidence_url="https://work.example/license", notes="Fixture for isolated tests")
 JOB = dict(company_id=1, source_id=1, title="Example vacancy", location="Berlin",
            country="DE", work_mode="remote", employment_type="Full-time", is_fresher=True,
-           description="Isolated test description", apply_url="https://apply.work.example/1")
+           description="Isolated test description", apply_url="https://apply.work.example/1",
+           qualification="Degree", source_url=SOURCE["url"], requisition_id="FX1", posted_at=now().isoformat())
 
 
 @pytest.fixture
@@ -53,6 +58,24 @@ async def action(c, name, code=200):
     assert result.status_code == code, result.text
 
 
+async def enable_verified_endpoint(api, *, existing_site=False):
+    with database.open_session() as session:
+        comp = session.get(Company, 1)
+        comp.company_status = comp.website_status = "verified"
+        comp.last_verified_at = now()
+        comp.verification_evidence = "Confirmed employer identity"
+        if existing_site:
+            site = session.get(CareerSite, 1)
+        else:
+            site = CareerSite(company_id=1, source_id=1, url=SOURCE["url"], host="apply.work.example", enabled=True)
+            session.add(site)
+        site.verification_status = "verified"
+        site.employer_relationship = "official_subdomain"
+        site.last_verified_at = now()
+        session.commit()
+    assert (await api.post(A + "/sources/1/toggle", json={"enabled": True})).status_code == 200
+
+
 async def test_publication_and_search(api):
     await prepare(api)
     assert (await api.get(P + "/jobs/1")).status_code == 404
@@ -64,6 +87,7 @@ async def test_publication_and_search(api):
     await action(api, "verify", 409)
     assert (await api.put(A + "/permissions/1", json=PERMIT)).status_code == 200
     assert (await api.get(A + "/sources/1/policy")).json()["documented"]
+    await enable_verified_endpoint(api)
     await action(api, "verify")
     await action(api, "enqueue")
     await action(api, "enqueue", 409)
@@ -91,6 +115,7 @@ async def test_publication_and_search(api):
 async def test_edit_and_archive(api):
     await prepare(api)
     await create(api, "permissions", PERMIT)
+    await enable_verified_endpoint(api)
     await action(api, "verify")
     await action(api, "enqueue")
     edit = await api.put(A + "/jobs/1", json=JOB | {"deadline": "2022-01-01"})
@@ -115,10 +140,10 @@ async def test_management(api):
     assert (await api.get(P + "/companies?page=2&size=1")).json()["items"][0]["id"] == 1
     assert (await api.get(P + "/companies/2")).json()["name"] == "Another"
     assert (await api.delete(A + "/companies/2")).status_code == 204
-    site = dict(company_id=1, source_id=1, url="https://work.example/careers")
+    site = dict(company_id=1, source_id=1, url="https://apply.work.example/careers")
     await create(api, "career-sites", site)
     assert (await api.put(A + "/career-sites/1", json=site | {"url": "https://other.example"})).status_code == 422
-    assert (await api.put(A + "/sources/1", json=SOURCE | {"kind": "official"})).status_code == 409
+    assert (await api.put(A + "/sources/1", json=SOURCE | {"kind": "third_party"})).status_code == 409
     await create(api, "scans", dict(source_id=1, found=0, result="skipped", notes="Test only"))
     assert (await api.get(A + "/scans")).json()["total"] == 1
     assert (await api.post(P + "/contact", json=dict(message="Test", email="user@test.example"))).status_code == 201
@@ -128,7 +153,9 @@ async def test_management(api):
 
 
 @pytest.mark.parametrize("url", ["http://bad.example", "https://localhost", "https://127.0.0.1",
-                                 "https://[::1]", "https://x.local", "https://user:pass@test.example",
+                                 "https://[::1]", "https://x.local",
+                                 # Synthetic userinfo tests rejection and redaction on the reserved example domain.
+                                 urlunsplit(("https", "user:pass@test.example", "", "", "")),
                                  "https://0x7f000001", "https://test.example:9999", "https://x.example\\@evil.example"])
 async def test_urls(api, url):
     r = await api.post(A + "/sources", json=SOURCE | {"url": url})
@@ -169,11 +196,12 @@ async def test_scanner_requires_documentation_even_for_official_sites(db, api):
 
     await create(api, "companies", COMPANY)
     await create(api, "sources", SOURCE | {"kind": "official"})
-    url = "https://work.example/jobs"
+    url = SOURCE["url"]
     await create(api, "career-sites", dict(company_id=1, source_id=1, url=url, enabled=True))
     with pytest.raises(PermissionError):
         preflight()
     await create(api, "permissions", PERMIT)
+    await enable_verified_endpoint(api, existing_site=True)
     assert preflight() == url
     await create(api, "blocks", dict(host="work.example", reason="Withdraw access"))
     with pytest.raises(PermissionError):

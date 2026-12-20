@@ -1,5 +1,13 @@
 # JobFinder Global handover
 
+## Phase 3.1E · 20 December 2026
+
+The [pilot](docs/PHASE_3_1E.md) on base `b11bf09` is finished. Read the current [snapshot](PROJECT_STATUS.md) before the historical notes. Use `./start.sh` and open the [Acquisition Center](http://localhost:3000/admin/acquisition). All 32 requests remain drafts. The next decision is founder review of potential recipients, beginning with employers that have confirmed openings pages. Only contact an employer after separate approval.
+
+Do not rerun the seed file, restart discovery or publish. Files under `data/pilot31e/` and both restore-tested backups stay local. SQLite remains at `c2e4f8a1d309`. The 88-test full suite passed. The private checkpoint contains code, documentation and isolated tests only. Confirm synchronization with Git before resuming.
+
+## Earlier records (historical)
+
 Open this working directory directly in Codex or Google Antigravity. Checkpoint `908f4ba` (Phase 3.1C) on `main` is synchronized with the private GitHub repository `https://github.com/Amarkewat/JobFinder-Global` (`origin/main`), preserving Phase 1 (`cc60fea`), Phase 3 (`d6a381a`), Phase 3.1A (`017de55`), and Phase 3.1B (`f4c3246`). After Antigravity paused for low AI credits during Phase 3.1D (`6` test failures captured under ignored `data/backups/recovery-31d.s2ohmY` and `data/recovery/`), recovery completed cleanly: all Phase 3.1D modules (`datasets.py`, `seed_importer.py`, `onboarding.py`, `acquisition.py`, expanded `adapters.py`/`registry.py`, `acquisition-panel.tsx`, migration `c2e4f8a1d309`, `dataset_sources=15`, `82` passing tests) are implemented and verified locally. Wait for explicit founder approval before Phase 3.1E live dataset downloads, larger discovery batches, live ATS vacancy collection, scheduled automation, or automatic publishing. Git excludes local SQLite data, recovery bundles, backups, dependencies, logs, and private settings. Keep one active editor at a time.
 
 Read AGENTS.md, PROJECT_MASTER.md, PROJECT_STATUS.md, HANDOVER.md, TASKS.md and KNOWN_ISSUES.md in order. Phase 3 is complete locally. Phase 3.1 and later phases await founder approval. Do not enable automation, publishing automation, billing or deployment. Keep data, .env, backups, logs and credentials local. Check the live database revision before restarting, since start.sh applies migrations.
@@ -36,7 +44,7 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Recovered Antigravity interruption and completed Phase 3.1D dataset registry, website seed importer, ATS adapter expansion, 14 point onboarding checklist, permission templates, Data Acquisition UI and migration c2e4f8a1d309. Automation remains off. Awaiting Phase 3.1E approval.
+Phase 3.1E complete locally. The single pilot used 166 of 200 counted requests. No vacancies were collected, published or released. No outreach was sent. Read the pilot report and confirm the private Git checkpoint before continuing.
 
 ### Phase 3.1D completion and handover · 20 December 2026
 
@@ -47,7 +55,7 @@ Checkpoint `908f4badc0c5cc1253c5195d7e713a5529bdddfd` (`Phase 3.1C`) is preserve
 **Next actions awaiting explicit founder approval (Phase 3.1E)** — Obtain approved employer website seed inputs (registered `Data.gov.in` API key / manual OGD download, pre-filtered Wikidata CC0 extract, or written IITM/employer consent using `/admin/acquisition` permission templates), run bounded `<=50`-company candidate verification batch, verify live ATS boards where licensed, and seek separate permission before vacancy collection, scheduling, or publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `908f4badc0c5` · 0 staged · 28 modified · 7 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `b11bf093e7cc` · 0 staged · 43 modified · 3 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 Local migration head `c2e4f8a1d309`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

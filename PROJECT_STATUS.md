@@ -1,5 +1,23 @@
 # Local snapshot · 20 December 2026
 
+## Phase 3.1E · 20 December 2026
+
+[Controlled pilot report](docs/PHASE_3_1E.md) · Local schema `c2e4f8a1d309` unchanged. The pilot has stopped. The following counts supersede all earlier snapshots.
+
+| Measure | Result |
+|---|---|
+| Companies | 10,080 total, 10,027 in India, 10,044 missing seeds, 2 identity conflicts |
+| Seed upload | 32 applied, 5 exact matches, 27 new records |
+| Verified | 32 websites (+30), 24 career pages (+22) at 21 employers |
+| Sources | 99 disabled, 87 permission records, 0 authorized, 32 unsent drafts |
+| Vacancies | 56 pending, 3 quarantined, 5 rejected, 0 eligible, 0 published |
+| External research | 166 of 200 requests, 591.41 seconds, 4 HTTP workers, 0 external browsers |
+| Tests | 88 passed, full local checks and both restores passed |
+
+No active schedules or automatic publication. Obtain founder approval before external contact or another pilot.
+
+## Earlier records (historical)
+
 Phase 3.1D Company Website Acquisition, Dataset Intelligence, ATS Integration Expansion, 14-Point Source Onboarding Checklist, Permission Outreach Templates, Admin Data Acquisition Center, and schema migration `c2e4f8a1d309` are complete locally (recovering and completing the Antigravity-interrupted Phase 3.1D tree on top of `908f4badc0c5cc1253c5195d7e713a5529bdddfd`). All 64 jobs remain non-public (`0` published), `automation_enabled` and `auto_publish` remain `0` (disabled), `56` sources are disabled (`enabled=0`) while `#57/#58` remain fail-closed with `(0,0,0,0)` rights flags (`0` collection/publication authorized), zero external emails/messages are sent, and port `8765` (`KEWAT AI VIDEO ANALYZER PRO`) was left untouched.
 
 | Measure | Observed value |
@@ -28,10 +46,10 @@ Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backu
 - **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Phase 3.1D website acquisition foundation, 15 dataset registry, seed importer, 19 platform ATS matrix, 14 point onboarding checklist and migration c2e4f8a1d309 are complete locally. Phase 3.1E awaits approval.
+Phase 3.1E stopped after the approved India pilot. Schema c2e4f8a1d309 remains current. All 99 sources are disabled and none has sufficient collection rights.
 
 <!-- ai:implemented -->
-The local system supports company discovery and imports, India first priority scoring, offline enrichment, researched dataset licensing, streaming seed imports with matching and rollback, 8 website queues, multi signal verification, career discovery, 12 fixture tested ATS adapters, 14 point source onboarding, manual outreach templates, fail closed review and FTS5 search.
+The Acquisition Center reports 32 applied seeds, five existing company matches, 30 newly verified websites and 22 new career pages. There are 32 verified employer websites, 24 verified career pages and 32 unsent drafts. Collection, verification and publication check source rights and employer identity.
 
 ### Evidence and exceptions
 

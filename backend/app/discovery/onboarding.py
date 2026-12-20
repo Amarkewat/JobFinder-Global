@@ -8,7 +8,7 @@ from sqlalchemy import select
 from ..database import now
 from ..models import CareerSite, Company, EmployerPermissionRequest, Permission, ReviewEvent, Source
 from ..review import log
-from ..safety import is_host_blocked, is_robots_evidence_url
+from ..safety import authorized_source, documented, is_host_blocked, is_robots_evidence_url, verified_endpoint
 
 EMPLOYER_REQUEST_TEMPLATES: dict[str, dict] = {
     "direct_employer_careers": {
@@ -70,7 +70,8 @@ def evaluate_source_onboarding(db, source_id: int) -> dict:
         raise LookupError(f"Source #{source_id} not found")
     perm = db.scalar(select(Permission).where(Permission.source_id == source.id))
     career = db.scalar(
-        select(CareerSite).where(CareerSite.source_id == source.id, CareerSite.discovery_method != "rejected").order_by(CareerSite.id.desc())
+        select(CareerSite).where(CareerSite.source_id == source.id, CareerSite.discovery_method != "rejected").order_by(
+            (CareerSite.url == source.url).desc(), CareerSite.id.desc())
     )
     comp = db.get(Company, career.company_id) if career else None
     if comp is None and source.host:
@@ -78,20 +79,16 @@ def evaluate_source_onboarding(db, source_id: int) -> dict:
 
     host_blocked = is_host_blocked(db, source.host)
     ev_url = perm.evidence_url if perm else None
-    ev_non_robots = bool(ev_url and not is_robots_evidence_url(ev_url))
+    ev_non_robots = bool(ev_url and not is_robots_evidence_url(ev_url)
+                         and perm.evidence_quality not in ("unverified", "robots_only"))
     not_revoked = bool(perm and perm.revoked_at is None)
     unexpired = bool(perm and (perm.expires_on is None or perm.expires_on >= now().date()))
     supported_method = source.permitted_method in ("ats_api", "rss", "api", "html_permitted")
 
     ownership_confirmed = bool(
-        comp
-        and comp.website_status == "verified"
-        and comp.company_status != "quarantined"
-        and career
-        and career.verification_status == "verified"
-        and (
-            career.employer_relationship in ("same_domain", "official_subdomain", "verified_ats_board")
-            or bool(career.board_identifier)
+        db.scalar(
+            select(CareerSite.id).join(Company).join(Source, Source.id == CareerSite.source_id)
+            .where(Source.id == source_id, verified_endpoint())
         )
     )
 
@@ -112,12 +109,10 @@ def evaluate_source_onboarding(db, source_id: int) -> dict:
         {"key": "expiry_and_revocation_clear", "label": "Unexpired, unrevoked & host unblocked", "passed": bool(perm and not_revoked and unexpired and not host_blocked)},
     ]
     missing = [c["label"] for c in checks if not c["passed"]]
-    collection_ready = (
-        not host_blocked
-        and supported_method
-        and bool(perm and perm.collection_allowed and perm.storage_allowed and ev_non_robots and not_revoked and unexpired)
+    collection_ready = bool(db.scalar(select(Source.id).where(Source.id == source_id, authorized_source())))
+    publication_ready = collection_ready and not missing and bool(
+        db.scalar(select(Source.id).where(Source.id == source_id, documented()))
     )
-    publication_ready = len(missing) == 0 and bool(source.enabled and source.status == "approved")
 
     return {
         "source_id": source.id,
@@ -155,7 +150,13 @@ def build_permission_request_draft(
     tpl = EMPLOYER_REQUEST_TEMPLATES.get(template_key)
     if tpl is None:
         raise ValueError(f"Unsupported permission template: {template_key}")
-    career = db.scalar(select(CareerSite).where(CareerSite.company_id == comp.id, CareerSite.discovery_method != "rejected"))
+    targets = select(CareerSite).where(
+        CareerSite.company_id == comp.id, CareerSite.discovery_method != "rejected",
+        CareerSite.verification_status == "verified",
+    )
+    if source_id is not None:
+        targets = targets.where(CareerSite.source_id == source_id)
+    career = db.scalar(targets.order_by(CareerSite.id))
     target_site = (career.url if career else None) or comp.website or comp.official_domain or "(official website pending)"
     attrib = (proposed_attribution or f"Direct attribution & link to {comp.display_name or comp.name}").strip()
 

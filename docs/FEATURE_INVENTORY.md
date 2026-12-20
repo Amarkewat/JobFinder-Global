@@ -33,14 +33,14 @@ Evidence map
 
 | ID | Capability | Status | Evidence or remaining scope |
 |---:|---|---|---|
-| 13 | Indian company database | Implemented | 10,000 GLEIF imports (`33` states/UTs populated; offline enrichment filled `2,195` missing states leaving `445` ambiguous/unmapped; `10,000` LEIs, `10,053` clean `display_name`s). Coverage is not exhaustive. |
+| 13 | Indian company database | Implemented | 10,027 Indian employers including 10,000 GLEIF records. 472 Indian records lack state data. |
 | 14 | Worldwide company database | Partial | Country fields support other countries (`53` non-IN rows). National-scale ingestion covers India only. |
 | 15 | Bulk CSV, XLSX and JSON import | Implemented | Import preview, mapping, chunking, resume, errors and export. |
-| 16 | Official website discovery | Partial | Dataset Source Registry (`15` researched sources with license/website flags), 18-field seed importer with rollback & 8-queue separation (`10,049` missing seed awaiting GODL/CC0/written URL datasets; `2` verified, `1` inactive). |
-| 17 | Company identity verification | Partial | Multi-signal verifier (`website_finder.py`) plus `match_company_seed` (`exact_match`, `strong_match`, `possible_match`, `conflicting_match`, ambiguous queue & verified-data preservation). |
-| 18 | Career website discovery | Partial | Verified-website prerequisite, segment-bounded path/sitemap/subdomain matching excluding stock/mutual-fund noise, `employer_relationship`, and disabled save (`2` verified disabled career pages: `#131`, `#1640`). |
+| 16 | Official website discovery | Partial | 32 applied website seeds, 30 new verified sites, 10,044 remaining missing seeds and two identity conflicts. |
+| 17 | Company identity verification | Partial | Five existing entities matched by registration ID. Conflicting names and domains require review. Seed references survive checks. |
+| 18 | Career website discovery | Partial | 24 verified pages across 21 employers. Eleven verified employers still need recruitment destinations. |
 | 19 | Company directory | Implemented | Paginated public profiles (hiding unverified URLs/inactive labels) and admin discovery filters (`priority_tier`, `industry`, `state`, `city`, duplicate merge). |
-| 20 | Industry classification | Implemented | Eleven evidence-based categories enriched offline across `10,053` records (`3,147` categorized vs `6,906` other). |
+| 20 | Industry classification | Implemented | Existing industry taxonomy covers the 10,080 local company records. Unsupported detail remains unknown. |
 | 21 | Active hiring status | Implemented | Synchronized flag plus `active_vacancies_count` from live published jobs; never displayed without verified active openings. |
 | 22 | Company priority engine | Implemented | Persistent configurable 0–100 (`P0–P4`) scorer (`priority.py`, weights in `settings`, reasons JSON, India-first metro & industry weights, scored all `10,053` records). |
 
@@ -48,11 +48,11 @@ Evidence map
 
 | ID | Capability | Status | Evidence or remaining scope |
 |---:|---|---|---|
-| 23 | Smart website URL scanner | Implemented | Single and multiple target scanning, preview and manual save. |
+| 23 | Smart website URL scanner | Implemented | Exact registered and authorized URLs only. Rechecks grant before preview storage and manual save. |
 | 24 | Bulk website scanner | Implemented | URL file intake, progress, pause, cancel and retry. |
 | 25 | Recruitment website scanner | Partial | Generic parsers only for allowed sources. No blanket support for candidate sites. |
 | 26 | Official career page scanner | Implemented | Career scanner and manual candidate approval. Employer sources remain disabled. |
-| 27 | ATS detection | Implemented | 19-platform 7-dimension matrix (`registry.py`): 12 implemented & fixture-tested adapters (`greenhouse`, `lever`, `ashby`, `smartrecruiters`, `workday`, `recruitee`, `workable`, `teamtailor`, `oracle_recruiting`, `rss_feed`, `api_endpoint`, `json_ld`), plus 7 detection-only platforms; collection & publication remain disabled until licensed. |
+| 27 | ATS detection | Implemented | 19 ATS and format capabilities, 12 fixture-tested adapters. Five live signals including Keka and Darwinbox link hints, zero verified vendor boards. |
 | 28 | RSS and Atom integration | Implemented | RSS and Atom parser. Only RSS has a recorded live pilot. |
 | 29 | Authorized API integration | Implemented | JSON parser and Himalayas sample. |
 | 30 | Sitemap discovery | Implemented | Robots sitemap hints and bounded traversal. |
@@ -60,7 +60,7 @@ Evidence map
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | Separate rights, expiry, `evidence_quality` (`robots_only` rejected for commercial/republication), revocation/restore controls, `permissions_finder.py`, 14-point Source Onboarding Checklist (`onboarding.py`), and manual Permission Request Templates (`zero auto-send`). |
+| 35 | Source permission management | Implemented | 99 disabled sources, 32 unsent requests and no effective collection grants. Endpoint, commercial reuse and expiry checked at activation and use. |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
 | 37 | Scan scheduling | Implemented | Persistent task intervals. Disabled by default. |
 | 38 | Scan history and error logs | Implemented | Scan history, failures, retry queue and task logs. |
@@ -76,12 +76,12 @@ Evidence map
 | 43 | Scam indicators | Implemented | Rule-based flags only. No guarantee against fraud. |
 | 44 | Job freshness verification | Implemented | Posting age, deadline and evidence rules. |
 | 45 | Original job summary generation | Implemented | Original rule-based summary template, no paid AI. |
-| 46 | Manual approval queue | Implemented | Verification actions, publishing queue, non-bypassable manual safety gates, quality filters (`missing_employer`, `missing_permission`, `unknown_location`, `invalid_qualification`) and reversible quarantine/reject/revoke controls. |
+| 46 | Manual approval queue | Implemented | Shared evidence checks for manual transitions, reversible rejection and quarantine, rights and freshness checks on public reads. |
 | 47 | Automatic publishing | Partial | Rule engine and settings exist. Live activation blocked by missing evidence and approval. |
 | 48 | Expired vacancy detection | Implemented | Deadlines, permission removal, direct removal and explicit closure. Outages remain inconclusive. |
 | 49 | Publication rollback | Implemented | Return published jobs to queue or unpublish. No content-version restore. |
 | 50 | Source attribution | Implemented | Source name, references and links in job responses and summaries. |
-| 51 | Data provenance | Partial | LEI metadata and source references exist. Legacy grants lack independent rights evidence. |
+| 51 | Data provenance | Partial | Applied seed evidence and registry IDs retained. No active grant for legacy job records. |
 
 ## User features
 
@@ -166,7 +166,7 @@ Evidence map
 
 | ID | Capability | Status | Evidence or remaining scope |
 |---:|---|---|---|
-| 111 | Solo Founder Control Center | Implemented | Operational snapshot in /admin. |
+| 111 | Solo Founder Control Center | Implemented | Control Center and Acquisition Center with measured import, verification, permission, vacancy and request counts. |
 | 112 | Company management | Implemented | Directory CRUD, import and website review. |
 | 113 | Job management | Implemented | Draft editing and lifecycle transitions. |
 | 114 | Source management | Implemented | Registry and tools in /admin/sources. |

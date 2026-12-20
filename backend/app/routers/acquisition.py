@@ -30,16 +30,23 @@ from ..discovery.seed_importer import (
     submit_manual_website_seed,
 )
 from ..models import (
+    AppSettings,
     CareerSite,
     Company,
     CompanyImportJob,
     CompanySeedMatch,
     CompanyWebsiteCandidate,
     DatasetSource,
+    DiscoveryBatch,
     EmployerPermissionRequest,
+    Job,
+    JobSourceReference,
+    ReviewEvent,
     Permission,
     Source,
 )
+from ..review import checks
+from ..safety import authorized_source, eligible, is_robots_evidence_url
 from ..schemas import (
     DatasetSourceIn,
     ImportMappingIn,
@@ -58,6 +65,66 @@ router = APIRouter(prefix="/api/v1/admin/acquisition", tags=["Data acquisition &
 
 def _ensure_datasets_seeded(db: DB) -> None:
     ensure_datasets_seeded(db)
+
+
+def acquisition_metrics(db: DB) -> dict:
+    # Keep importer outcomes separate from registry totals and legacy scanner previews.
+    seed = CompanySeedMatch
+    applied = (
+        seed.review_status.in_(("approved", "auto_applied"))
+        & seed.raw_website.is_not(None) & seed.matched_company_id.is_not(None)
+        & seed.applied_action.in_(("attached_candidate", "created_company", "preserved_verified"))
+    )
+    imported = db.scalar(select(func.count(seed.id)).where(applied))
+    matched = db.scalar(select(func.count(func.distinct(seed.matched_company_id))).where(
+        applied, seed.created_company_id.is_(None)))
+    newly_verified = db.scalar(select(func.count(func.distinct(Company.id))).join(
+        seed, seed.matched_company_id == Company.id
+    ).where(applied, seed.applied_action != "preserved_verified", Company.website_status == "verified",
+            Company.last_verified_at >= seed.created_at))
+    active_site = (CareerSite.discovery_method != "rejected") & CareerSite.verification_status.in_(("candidate", "verified"))
+    verified_pages = db.scalar(select(func.count(CareerSite.id)).where(
+        active_site, CareerSite.verification_status == "verified", CareerSite.page_type == "career_page"))
+    providers = list(db.scalars(select(CareerSite.ats_provider).distinct().where(
+        active_site, CareerSite.ats_provider.is_not(None)).order_by(CareerSite.ats_provider)))
+    collected = db.scalar(select(func.count(func.distinct(Job.id))).join(
+        seed, seed.matched_company_id == Job.company_id
+    ).join(JobSourceReference, JobSourceReference.job_id == Job.id).where(
+        applied, Job.created_at >= seed.created_at, JobSourceReference.extraction_method != "manual",
+        JobSourceReference.source_id == Job.source_id, Job.state.not_in(("rejected", "quarantined")),
+        Job.rejection_reason.is_(None), Job.quarantine_reason.is_(None)))
+    settings = db.get(AppSettings, 1)
+    publishable = 0
+    if settings.publishing_enabled and not settings.emergency_stop:
+        publishable = sum(not checks(db, job) for job in db.scalars(select(Job).where(
+            Job.state.in_(("verified", "queued")), Job.verified_at.is_not(None), eligible())))
+    latest = db.scalar(select(DiscoveryBatch).order_by(DiscoveryBatch.id.desc()).limit(1))
+    requests = budget = 0
+    if latest:
+        requests, budget = latest.requests_made, latest.max_requests
+        # Seed research may precede batch creation, including failed candidates with no import row.
+        research = db.scalar(select(ReviewEvent).where(
+            ReviewEvent.action == "seed_research", ReviewEvent.after == str(latest.id)
+        ).order_by(ReviewEvent.id.desc()).limit(1))
+        if research:
+            facts = json.loads(research.evidence)
+            requests += facts["requests"]
+            budget = facts["limit"]
+    return {
+        "website_seeds_imported": imported,
+        "companies_matched": matched,
+        "newly_verified_websites": newly_verified,
+        "verified_career_pages": verified_pages,
+        "detected_ats_providers": providers,
+        "authorized_endpoints": db.scalar(select(func.count(Source.id)).where(authorized_source())),
+        "pending_permission_requests": db.scalar(select(func.count(EmployerPermissionRequest.id)).where(
+            EmployerPermissionRequest.status.in_(("draft", "ready_for_operator_send", "sent_manually")))),
+        "genuine_vacancies_collected": collected,
+        "publication_eligible": publishable,
+        "rejected_records": db.scalar(select(func.count(Job.id)).where(Job.state == "rejected")),
+        "external_requests": requests,
+        "request_limit": budget,
+    }
 
 
 @router.get("/overview")
@@ -80,6 +147,7 @@ def acquisition_overview(db: DB):
     )
     perm_reqs = int(db.scalar(select(func.count(EmployerPermissionRequest.id))) or 0)
     return {
+        "metrics": acquisition_metrics(db),
         "datasets_total": len(ds_rows),
         "datasets_with_websites": sum(1 for d in ds_rows if d.includes_websites),
         "datasets_eligibility": elig_counts,
@@ -456,6 +524,8 @@ def create_permission_request_draft(data: PermissionRequestDraftIn, db: DB):
 
 @router.post("/permission-requests/{request_id}/status")
 def set_permission_request_status(request_id: RecordId, data: PermissionRequestStatusIn, db: DB):
+    if data.status == "granted" and is_robots_evidence_url(data.evidence_url):
+        raise HTTPException(422, "A written grant requires a non-robots evidence URL")
     try:
         return update_permission_request_status(
             db,

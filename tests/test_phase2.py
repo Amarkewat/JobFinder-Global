@@ -438,7 +438,7 @@ async def test_55_candidate_sources_permissions_and_external_links(api, db):
         assert src.enabled is False
 
 
-async def test_scanner_preview_dedup_summary_and_public_filters(api, db):
+async def test_scanner_preview_dedup_summary_and_public_filters(api, db, authorized_endpoint):
     def scan_handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if url.endswith("/robots.txt"):
@@ -453,6 +453,7 @@ async def test_scanner_preview_dedup_summary_and_public_filters(api, db):
               "@type": "JobPosting",
               "title": "Software Engineer - Python",
               "identifier": {"value": "REQ-2026-42"},
+              "datePosted": "TODAY", "qualifications": "B.Tech",
               "hiringOrganization": {"name": "TechCorp India"},
               "jobLocation": {"address": {"addressLocality": "Bengaluru", "addressRegion": "Karnataka", "addressCountry": "IN"}},
               "employmentType": "FULL_TIME",
@@ -461,10 +462,11 @@ async def test_scanner_preview_dedup_summary_and_public_filters(api, db):
               "description": "<p>Fresher and 0-2 years Python FastAPI SQL developer needed for 2026 batch. 3 vacancies.</p>"
             }
             </script></head><body>TechCorp Careers</body></html>
-            """,
+            """.replace("TODAY", database.now().date().isoformat()),
         )
 
     with Session(db) as session:
+        authorized_endpoint(session, "TechCorp India", "https://careers.techcorp.example/jobs")
         sj = ScanJob(
             mode="single",
             target_urls_json=json.dumps(["https://careers.techcorp.example/jobs"]),
@@ -512,11 +514,11 @@ async def test_scanner_preview_dedup_summary_and_public_filters(api, db):
     prev2 = (await api.get(A + f"/scanner/jobs/{sj2_id}/extracted")).json()["items"]
     assert prev2[0]["duplicate_of_job_id"] == jobs_list[0]["id"]
 
-    # Enable source + permission, verify, enqueue, publish, check public filters
+    # Recheck the existing grant, verify, enqueue, publish, check public filters
     job_row = jobs_list[0]
-    await api.post(A + f"/sources/{job_row['source_id']}/toggle", json={"enabled": True})
-    await api.post(
-        A + "/permissions",
+    assert (await api.post(A + f"/sources/{job_row['source_id']}/toggle", json={"enabled": True})).status_code == 200
+    updated = await api.put(
+        A + "/permissions/1",
         json={
             "source_id": job_row["source_id"],
             "collection_allowed": True,
@@ -524,9 +526,11 @@ async def test_scanner_preview_dedup_summary_and_public_filters(api, db):
             "reuse_allowed": True,
             "republication_allowed": True,
             "evidence_url": "https://careers.techcorp.example/terms",
-            "notes": "Official employer career page",
+            "notes": "Official employer career page", "commercial_reuse_allowed": True,
+            "attribution_requirements": "Direct link",
         },
     )
+    assert updated.status_code == 200
     assert (await api.post(A + f"/jobs/{job_row['id']}/verify", json={})).status_code == 200
     assert (await api.post(A + f"/jobs/{job_row['id']}/enqueue", json={})).status_code == 200
     assert (await api.post(A + f"/jobs/{job_row['id']}/publish", json={})).status_code == 200

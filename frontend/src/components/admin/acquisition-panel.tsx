@@ -56,6 +56,20 @@ type AcquisitionOverview = {
   datasets_total: number;
   datasets_with_websites: number;
   datasets_eligibility: Record<string, number>;
+  metrics: {
+    website_seeds_imported: number;
+    companies_matched: number;
+    newly_verified_websites: number;
+    verified_career_pages: number;
+    detected_ats_providers: string[];
+    authorized_endpoints: number;
+    pending_permission_requests: number;
+    genuine_vacancies_collected: number;
+    publication_eligible: number;
+    rejected_records: number;
+    external_requests: number;
+    request_limit: number;
+  };
   queue_counts: Record<string, number>;
   seed_jobs_total: number;
   pending_seed_matches: number;
@@ -195,7 +209,7 @@ export function AcquisitionPanel() {
   const [activeSeedJob, setActiveSeedJob] = useState<SeedImportJob | null>(null);
   const [seedPreview, setSeedPreview] = useState<SeedPreview | null>(null);
   const [seedMapping, setSeedMapping] = useState<Record<string, string>>({});
-  const [seedLicense, setSeedLicense] = useState("Creative Commons CC0 1.0 Universal");
+  const [seedLicense, setSeedLicense] = useState("");
   const [seedLicenseVerified, setSeedLicenseVerified] = useState(false);
   const [seedDatasetId, setSeedDatasetId] = useState<string>("");
   const [queueBucket, setQueueBucket] = useState("missing_website_seed");
@@ -208,7 +222,7 @@ export function AcquisitionPanel() {
   const [onboardingRows, setOnboardingRows] = useState<OnboardingSourceReport[]>([]);
   const [templates, setTemplates] = useState<PermissionTemplate[]>([]);
   const [requests, setRequests] = useState<PermissionRequestRow[]>([]);
-  const [reqCompanyId, setReqCompanyId] = useState("131");
+  const [reqCompanyId, setReqCompanyId] = useState("");
   const [reqTemplate, setReqTemplate] = useState<"direct_employer_careers" | "ats_board_owner" | "open_dataset_clarification">("direct_employer_careers");
   const [reqRecipient, setReqRecipient] = useState("Talent & Legal Team");
   const [reqContact, setReqContact] = useState("");
@@ -233,9 +247,9 @@ export function AcquisitionPanel() {
       request<Page<SeedMatchRow>>(
         api + "acquisition/seed-matches?size=20" + (matchCatFilter ? "&match_category=" + encodeURIComponent(matchCatFilter) : ""),
       ),
-      request<Page<OnboardingSourceReport>>(api + "acquisition/onboarding/sources?size=15"),
+      request<Page<OnboardingSourceReport>>(api + "acquisition/onboarding/sources?size=100"),
       request<{ templates: PermissionTemplate[] }>(api + "acquisition/permission-requests/templates"),
-      request<Page<PermissionRequestRow>>(api + "acquisition/permission-requests?size=15"),
+      request<Page<PermissionRequestRow>>(api + "acquisition/permission-requests?size=50"),
     ])
       .then(([ov, ds, sj, qd, mt, ob, tp, pr]) => {
         if (!active) return;
@@ -286,6 +300,10 @@ export function AcquisitionPanel() {
   async function handleSeedUpload(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    setSeedLicenseVerified(false);
+    setSeedLicense("");
+    setSeedDatasetId("");
+    setActiveSeedJob(null);
     setMsg("Streaming seed file & computing 100-row match preview…");
     try {
       const res = await uploadFile<{ job: SeedImportJob; preview: SeedPreview }>(api + "acquisition/seeds/upload", file);
@@ -302,6 +320,10 @@ export function AcquisitionPanel() {
 
   async function runSeedJob(dryRun: boolean) {
     if (!activeSeedJob) return;
+    if (activeSeedJob.dry_run && activeSeedJob.status === "completed") {
+      setMsg("This preview is complete. Upload the reviewed file again to start a live import.");
+      return;
+    }
     setBusy(true);
     try {
       await request(api + `acquisition/seeds/jobs/${activeSeedJob.id}/mapping`, {
@@ -434,9 +456,11 @@ export function AcquisitionPanel() {
   async function updateOutreachStatus(reqId: number, status: string) {
     setBusy(true);
     try {
+      const evidence = status === "granted" ? window.prompt("Enter the HTTPS reference for the written grant.") : null;
+      if (status === "granted" && !evidence) return;
       await request(api + `acquisition/permission-requests/${reqId}/status`, {
         method: "POST",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, evidence_url: evidence }),
       });
       reloadAll(`Permission request #${reqId} updated -> ${status}.`);
     } catch (err) {
@@ -446,6 +470,7 @@ export function AcquisitionPanel() {
     }
   }
 
+  const metrics = overview?.metrics;
   return (
     <div className="fields mt-4">
       {msg && (
@@ -463,7 +488,7 @@ export function AcquisitionPanel() {
                 <RefreshCw size={15} /> Refresh
               </button>
               <button type="button" className="btn" disabled={busy} onClick={refreshRegistry}>
-                <Database size={15} /> Sync 15 Datasets
+                <Database size={15} /> Sync datasets
               </button>
             </div>
           </div>
@@ -471,11 +496,35 @@ export function AcquisitionPanel() {
             <span className="tag">Datasets: {overview.datasets_total}</span>
             <span className="tag">With websites: {overview.datasets_with_websites}</span>
             <span className="tag">Missing seed: {overview.queue_counts.missing_website_seed ?? 0}</span>
+            <span className="tag">Identity review: {overview.queue_counts.awaiting_identity_review ?? 0}</span>
             <span className="tag">Ready to verify: {overview.queue_counts.ready_for_verification ?? 0}</span>
             <span className="tag">Verified web: {overview.queue_counts.website_verified ?? 0}</span>
             <span className="tag">Pending matches: {overview.pending_seed_matches}</span>
-            <span className="tag">Outreach drafts: {overview.permission_requests_total}</span>
           </div>
+          {metrics && (
+            <section className="mt-3" aria-label="Acquisition results">
+              <div className="flex flex-wrap gap-2">
+                <span className="tag">Website seeds imported {metrics.website_seeds_imported}</span>
+                <span className="tag">Companies matched {metrics.companies_matched}</span>
+                <span className="tag">Newly verified websites {metrics.newly_verified_websites}</span>
+                <span className="tag">Verified career pages {metrics.verified_career_pages}</span>
+                <span className="tag">ATS providers detected {metrics.detected_ats_providers.length}</span>
+                <span className="tag">Authorized endpoints {metrics.authorized_endpoints}</span>
+                <span className="tag">Pending permission requests {metrics.pending_permission_requests}</span>
+                <span className="tag">Vacancies collected from seeded employers {metrics.genuine_vacancies_collected}</span>
+                <span className="tag">Eligible to publish {metrics.publication_eligible}</span>
+                <span className="tag">Rejected vacancies {metrics.rejected_records}</span>
+                {metrics.request_limit > 0 && (
+                  <span className="tag">Latest batch requests {metrics.external_requests} / {metrics.request_limit}</span>
+                )}
+              </div>
+              {metrics.detected_ats_providers.length > 0 && (
+                <p className="muted mt-2">
+                  Detected {metrics.detected_ats_providers.map((key) => key === "sap_successfactors" ? "SAP SuccessFactors" : title(key)).join(", ")}. Each endpoint requires separate permission.
+                </p>
+              )}
+            </section>
+          )}
         </div>
       )}
 
@@ -560,11 +609,12 @@ export function AcquisitionPanel() {
       )}
 
       {tab === "seeds" && (
-        <div className="panel record">
-          <strong>Streaming Company Website Seed Importer (Max 500/batch · Keep Candidates Unverified)</strong>
+        <div className="panel record min-w-0" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
+          <strong>Company website seed import</strong>
+          <p className="muted">Import only permitted employer facts. Website links start as unverified candidates.</p>
           <div className="control-bar mt-3">
-            <label className="btn">
-              <Upload size={15} /> Upload CSV / XLSX / JSON Seed File
+            <label className="btn relative overflow-hidden">
+              <Upload size={15} /> Upload CSV, XLSX or JSON
               <input
                 type="file"
                 accept=".csv,.xlsx,.xlsm,.json,.jsonl"
@@ -837,11 +887,11 @@ export function AcquisitionPanel() {
                 <thead>
                   <tr>
                     <th>Platform</th>
-                    <th>Detected</th>
-                    <th>Board ID</th>
+                    <th>Detection supported</th>
+                    <th>Board ID parsing</th>
                     <th>Adapter</th>
                     <th>Fixtures</th>
-                    <th>Live</th>
+                    <th>Verified endpoints</th>
                     <th>Collect Auth</th>
                     <th>Publish Auth</th>
                     <th>Notes</th>
@@ -956,7 +1006,7 @@ export function AcquisitionPanel() {
                 </strong>
                 <span className="tag">{title(r.status)}</span>
               </div>
-              <pre className="muted mt-2 whitespace-pre-wrap text-xs">{r.body_text}</pre>
+              <pre className="muted mt-2 whitespace-pre-wrap break-words text-xs">{r.body_text}</pre>
               <div className="flex flex-wrap gap-2 mt-2">
                 <button type="button" className="btn" disabled={busy} onClick={() => void updateOutreachStatus(r.id, "ready_for_operator_send")}>
                   <FileText size={14} /> Mark ready to send

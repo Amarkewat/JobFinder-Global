@@ -15,3 +15,7 @@ These decisions summarize the current implementation and the founder's constrain
 | Defer the public data projection | Desktop availability cannot support an always-on public website. | [Incremental synchronization](DEPLOYMENT.md) is a proposal. No cloud activation or billing is implied. |
 
 When a decision changes, record the date, reason, affected files, migration impact, risks, approval and verification. Preserve the earlier decision in [history](PROJECT_HISTORY.md).
+
+## 3.1E controlled pilot
+
+An operator-curated fact can seed a website candidate. Website access or platform detection never implies vacancy rights. An operator records a grant separately from the correspondence log. Authorize one exact employer endpoint and recheck permission on every scan and save. Keep seed provenance when verification updates a candidate. Use the existing acquisition view and batch audit. This requires no new service, scheduled task or migration.

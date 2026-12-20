@@ -26,7 +26,7 @@ from backend.app.extraction.normalizer import (
     normalize_extracted_job,
 )
 from backend.app.main import app
-from backend.app.models import Company, Job, Permission, QueueItem, ReviewEvent, ScanExtractedJob, ScanJob, Source
+from backend.app.models import CareerSite, Company, Job, Permission, QueueItem, ReviewEvent, ScanExtractedJob, ScanJob, Source
 from backend.app.net import SafeHttpClient
 from backend.app.remediation import apply_phase31b_remediation
 from backend.app.review import checks, review
@@ -142,7 +142,7 @@ def test_company_hq_separated_from_job_location(db):
         assert job.company.state is None and job.company.city is None
 
 
-async def test_fake_vacancy_html_rejection_and_diagnostics(db):
+async def test_fake_vacancy_html_rejection_and_diagnostics(db, authorized_endpoint):
     fake_html = """
     <html>
       <head><title>Remote Job Board and Free AI Job Search Tools | Explorer</title></head>
@@ -177,6 +177,7 @@ async def test_fake_vacancy_html_rejection_and_diagnostics(db):
         return httpx.Response(200, headers={"content-type": "text/html"}, text=fake_html)
 
     with Session(db) as session:
+        authorized_endpoint(session, "Explorer", "https://explorer.example/")
         sj = ScanJob(mode="single", target_urls_json=json.dumps(["https://explorer.example/"]), status="queued", total_urls=1, operator_confirmed_permission=True)
         session.add(sj)
         session.commit()
@@ -230,8 +231,11 @@ async def test_manual_gates_revocation_quarantine_rss_and_fts(db, api):
         perm = Permission(
             source_id=src.id, collection_allowed=True, reuse_allowed=True, storage_allowed=True,
             republication_allowed=True, evidence_url="https://acme.example/terms", notes="Official RSS feed terms",
-            evidence_quality="official_employer",
+            evidence_quality="official_employer", commercial_reuse_allowed=True, attribution_requirements="Direct link",
         )
+        session.add(CareerSite(company_id=comp.id, source_id=src.id, url=src.url, host=src.host, enabled=True,
+                    page_type="rss_feed", verification_status="verified", employer_relationship="same_domain",
+                    last_verified_at=now()))
         session.add(perm)
         job = Job(
             company_id=comp.id, source_id=src.id, title="Backend Python Engineer", location="Bengaluru",
@@ -349,12 +353,13 @@ async def test_manual_gates_revocation_quarantine_rss_and_fts(db, api):
         f"{A}/permissions/{perm_id}",
         json={
             "source_id": src_id, "collection_allowed": True, "reuse_allowed": True,
-            "storage_allowed": True, "republication_allowed": True, "commercial_reuse_allowed": False,
-            "evidence_url": "https://acme.example/terms", "notes": "Restored terms",
+            "storage_allowed": True, "republication_allowed": True, "commercial_reuse_allowed": True,
+            "attribution_requirements": "Direct link", "evidence_url": "https://acme.example/terms", "notes": "Restored terms",
         },
     )
-    await api.post(f"{A}/permissions/{perm_id}/restore", json={})
-    await api.post(f"{A}/sources/{src_id}/toggle", json={"enabled": True})
+    assert (await api.post(f"{A}/sources/{src_id}/toggle", json={"enabled": True})).status_code == 409
+    assert (await api.post(f"{A}/permissions/{perm_id}/restore", json={})).status_code == 200
+    assert (await api.post(f"{A}/sources/{src_id}/toggle", json={"enabled": True})).status_code == 200
     assert (await api.post(f"{A}/jobs/{job2_id}/verify", json={})).status_code == 409
 
     # Company quarantine hides company publicly and blocks job approval

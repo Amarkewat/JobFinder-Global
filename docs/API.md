@@ -145,7 +145,7 @@ All admin discovery endpoints below are relative to `/api/v1/admin`.
 | POST /companies/enrich-offline | Deterministic offline enrichment (geo states, PINs, industries, LEI/CIN registration IDs, clean display names) |
 | GET, PUT /priority/weights & POST /priority/recompute | Inspect or tune priority weights (`0–100` tiers) and persist batch scores cleanly |
 | GET /companies/{id}/candidates & POST /companies/{id}/candidates | Inspect candidate URL evidence history and add reviewed website candidates (with SSRF checks) |
-| POST /companies/{id}/candidates/{cid}/decision | Approve or reject a specific website candidate with recorded operator evidence |
+| POST /companies/{id}/candidates/{cid}/decide | Approve or reject a specific website candidate with recorded operator evidence |
 | GET /companies/duplicates & POST /companies/{id}/merge | Inspect normalized name/domain duplicate pairs and quarantine/merge duplicate records |
 | GET, POST /discovery/batches & GET /discovery/batches/{id} | List, queue/execute bounded resumable discovery batches (`max_requests`, `max_duration_seconds`) and inspect per-item logs |
 | POST /discovery/batches/{id}/{run\|pause\|resume\|cancel\|retry} & GET /discovery/batches/{id}/export | Cooperative batch execution, failed-item retry queue, and CSV/JSON batch reports |
@@ -174,3 +174,10 @@ All admin acquisition endpoints below are relative to `/api/v1/admin/acquisition
 | GET /seed-matches & POST /seed-matches/{id}/decision | Review `possible_match` / `conflicting_match` seed rows and approve/attach or reject manually without auto-merging ambiguous companies |
 | GET /ats/catalog & GET /onboarding/sources, /onboarding/sources/{id} | Inspect the 19-platform ATS matrix (`12` fixture-tested adapters, `7` detection/HTML-fallback) and 14-point fail-closed source onboarding checklists |
 | GET /permission-requests/templates, GET/POST /permission-requests & POST /permission-requests/{id}/status | Generate and track manual employer permission outreach drafts (`auto_send_enabled=false`; never sends outbound mail or requests) |
+
+## 3.1E contract changes
+
+- `GET /api/v1/admin/acquisition/overview` adds `metrics`. Imported rows and distinct matches exclude dry runs and rollbacks. New website verification is scoped to applied seeds. Career pages, permission requests awaiting a decision, rejected jobs and publication eligibility are registry totals. Provider hints are distinct names. Collected vacancies require canonical scanner references after seeding. Latest batch request use includes the linked research event where present.
+- Create sources disabled. Activate through `POST /api/v1/admin/sources/{id}/toggle` with an enabled, verified employer endpoint and the documented rights. Unauthorized enable and scan requests return 409. The manual confirmation field cannot grant rights. Omitted storage and republication switches default to false. Revoked permissions need explicit restoration.
+- Logging a granted draft requires a non-robots evidence URL. It changes correspondence status only. A draft uses the verified career URL for the selected source or the confirmed employer site.
+- Manual verify, enqueue and publish use the vacancy review findings. Missing, stale or conflicting evidence returns 409. Public reads recheck expiry, posting age, identity, endpoint and grant.

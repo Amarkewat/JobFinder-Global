@@ -1,5 +1,11 @@
 # Change log
 
+## Phase 3.1E · 20 December 2026
+
+Preserved original website seed evidence and blank legal names. Linked discovery distinguishes employer career pages, vendor markers and unverified board links. Rechecked permission, ownership, recency, provenance and application evidence at manual review and public read boundaries. The existing Acquisition Center now shows measured pilot results and all 32 draft requests. Removed the assumed upload license and corrected seed-tab overflow. See [pilot evidence](docs/PHASE_3_1E.md). No new migration.
+
+## Earlier records (historical)
+
 ## Phase 3 · 19 December 2026
 
 Added DNS64 validation and bounded source health reporting, a resumable GLEIF importer, identity review, career page checks, job assessment and expiration, audit history, optional automatic publishing, FTS5 and cursor search, founder metrics, additional local task types, focused tests and a shared handover. Migration c0326b7d3aa1 builds on Phase 2. Scheduling and automatic publishing remain off.

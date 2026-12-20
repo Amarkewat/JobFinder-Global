@@ -33,7 +33,7 @@ _SCRAPE_PROHIBITION_RE = re.compile(
     re.IGNORECASE,
 )
 _OPEN_LICENSE_RE = re.compile(
-    r"\b(?:creative\s+commons\s+(?:cc0|attribution|cc[\s-]?by)|public\s+domain|cc0\s*1\.0)\b",
+    r"\b(?:creative\s+commons\s+(?:cc0|attribution|cc[\s-]?by)|dedicated to the public domain|cc0\s*1\.0)\b",
     re.IGNORECASE,
 )
 _ATTRIBUTION_RE = re.compile(
@@ -49,6 +49,7 @@ async def discover_source_permission_evidence(
     *,
     homepage_html: str | None = None,
     max_policy_pages: int = 2,
+    linked_only: bool = False,
 ) -> dict:
     """Inspect robots.txt and public terms/legal pages to record factual permission evidence without auto-granting reuse."""
     base_url = website(source.url)
@@ -90,7 +91,7 @@ async def discover_source_permission_evidence(
                 continue
             if _POLICY_HREF_RE.search(href) or _POLICY_LINK_RE.search(txt):
                 add_link(href, txt)
-    if not scored_links:
+    if not scored_links and not linked_only:
         for suffix in ("/terms", "/terms-of-use", "/terms-and-conditions", "/legal", "/privacy", "/privacy-policy"):
             add_link(suffix)
 

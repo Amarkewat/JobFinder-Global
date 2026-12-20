@@ -1,5 +1,11 @@
 # Phase 3 work log
 
+## Phase 3.1E · 20 December 2026
+
+Reconciled the clean baseline and operator audit history. Rehearsed the four reversible corrections on a restored copy. The 50-employer screen yielded 32 imports, 30 newly verified websites and 22 newly verified career pages. Closed collection and manual approval gaps. Reviewed five ATS signals, 99 source checks and 32 unsent drafts. No jobs collected or published. The [report](docs/PHASE_3_1E.md) records failed checks, the 166-request ledger and the approval boundary. Full suite passed with 88 tests at the unchanged migration head.
+
+## Earlier records (historical)
+
 - Verified Phase 2 working tree and SQLite revision 0b236a32d828 on 19 Dec 2026. Existing uncommitted changes preserved. Backup integrity OK. Baseline 25 tests, lint, types, webpack production build, Chrome desktop/mobile and live HTTP checks passed.
 - Confirmed 56 sources, 51 companies, no career sites, 120 previews (60 distinct canonical URLs), 58 jobs (55 pending, 1 verified, 2 published). Both pilot feeds point to aggregator application hosts. No automation or scheduled tasks active.
 - Investigated 24 failures. 22 hosts returned matching public A plus well-known DNS64 addresses, one failed name resolution, one failed a follow-up check. Keep only validated native addresses. Health revalidation must preserve grants.

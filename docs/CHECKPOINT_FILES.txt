@@ -84,6 +84,7 @@ docs/DECISIONS.md
 docs/DEPLOYMENT.md
 docs/DEVELOPMENT.md
 docs/FEATURE_INVENTORY.md
+docs/PHASE_3_1E.md
 docs/PHASE_3_1_AUDIT.md
 docs/PHASE_3_1_PLAN.md
 docs/PROGRESS.md
@@ -121,9 +122,12 @@ scripts/project_memory.py
 scripts/source_health.py
 scripts/update-handover.sh
 tests/browser_smoke.py
+tests/conftest.py
+tests/test_api.py
 tests/test_phase2.py
 tests/test_phase3.py
 tests/test_phase31b.py
 tests/test_phase31c.py
 tests/test_phase31d.py
+tests/test_phase31e.py
 tests/test_project_memory.py

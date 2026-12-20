@@ -113,6 +113,7 @@ async def execute_discovery_batch(
     batch_id: int,
     *,
     client: SafeHttpClient | None = None,
+    linked_only: bool = False,
 ) -> DiscoveryBatch:
     """Execute or resume a bounded DiscoveryBatch with incremental commits and hard request/duration caps."""
     batch = db.get(DiscoveryBatch, batch_id)
@@ -238,6 +239,7 @@ async def execute_discovery_batch(
                         company=comp,
                         save=True,
                         max_candidates=6,
+                        linked_only=linked_only,
                     )
                     item.career_pages_found = len(pages)
                     ats_list = sorted({p["ats_provider"] for p in pages if p.get("ats_provider")})
@@ -270,7 +272,8 @@ async def execute_discovery_batch(
                         src,
                         client,
                         homepage_html=ver_res.get("homepage_html"),
-                        max_policy_pages=2,
+                        max_policy_pages=1 if linked_only else 2,
+                        linked_only=linked_only,
                     )
                     item.permission_status = f"{perm_res['robots_status']}/{perm_res['evidence_quality']}"
                     score_single_company(db, comp, commit=False)

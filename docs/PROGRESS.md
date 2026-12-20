@@ -167,3 +167,7 @@ Preserved Phase 3.1A audit (`docs/PHASE_3_1_AUDIT.md`, commit `017de55`) on priv
 ## Later releases
 
 This log preserves Phase 1 observations. The Phase 2 and Phase 3 record is in [project history](PROJECT_HISTORY.md) and the [current work log](../PROGRESS.md). Consult [current status](../PROJECT_STATUS.md) before using old counts or approval boundaries.
+
+## Phase 3.1E · 20 December 2026
+
+See the [employer pilot](PHASE_3_1E.md). Verified 30 new sites and 22 new career pages. Stopped with 32 unsent drafts and zero authorized endpoints. The full 88-test check passed.

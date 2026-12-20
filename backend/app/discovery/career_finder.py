@@ -70,7 +70,9 @@ _CAREER_PATH_SEGMENT_RE = re.compile(
 )
 
 ATS_HOST_PATTERNS: tuple[tuple[str, str], ...] = (
-    ("greenhouse", r"(?:boards|job-boards|boards-api)\.greenhouse\.io"),
+    ("greenhouse", r"(?:boards|job-boards(?:\.eu)?|boards-api)\.greenhouse\.io"),
+    ("keka", r"[a-z0-9-]+\.keka\.com"),
+    ("darwinbox", r"[a-z0-9-]+\.darwinbox\.(?:in|com)"),
     ("lever", r"(?:jobs|api)\.lever\.co"),
     ("ashby", r"(?:jobs|api)\.ashbyhq\.com"),
     ("smartrecruiters", r"(?:jobs|api)\.smartrecruiters\.com"),
@@ -129,6 +131,8 @@ def detect_ats_provider(url: str, html: str = "") -> str | None:
     host = urlsplit(low_url).hostname or ""
     for provider, pattern in ATS_HOST_PATTERNS:
         if re.fullmatch(pattern, host):
+            if provider in ("keka", "darwinbox") and "careers" not in urlsplit(low_url).path.split("/"):
+                continue
             if provider == "oracle_recruiting" and "candidateexperience" not in low_url:
                 continue
             return provider
@@ -187,7 +191,7 @@ def identify_ats_platforms(url: str, html: str = "") -> list[dict]:
                 found.append({"provider": prov, "url": abs_u, "board_identifier": extract_board_identifier(prov, abs_u)})
         for prov, markers in _HTML_ATS_MARKERS:
             if any(m in html[:65536].lower() for m in markers) and not any(x["provider"] == prov for x in found):
-                found.append({"provider": prov, "url": url, "board_identifier": extract_board_identifier(prov, url)})
+                found.append({"provider": prov, "url": url, "board_identifier": None})
     return found
 
 
@@ -302,13 +306,14 @@ async def verify_career_url(
     if _NON_CAREER_PATH_RE.search(urlsplit(final_url).path):
         return None
 
-    ats = detect_ats_provider(final_url, resp.text)
+    board_provider = detect_ats_provider(final_url)
+    ats = board_provider or detect_ats_provider(final_url, resp.text)
     ct = resp.content_type
     if expected_page_type == "rss_feed" or "rss" in ct or "atom" in ct or "<rss" in resp.text[:512].lower() or "<feed" in resp.text[:512].lower():
         page_type = "rss_feed"
     elif "json" in ct:
         page_type = "api_endpoint"
-    elif ats:
+    elif board_provider:
         page_type = "ats_board"
     elif expected_page_type == "sitemap":
         page_type = "sitemap"
@@ -331,8 +336,7 @@ async def verify_career_url(
             sub in host.split(".")[0] for sub in ("career", "careers", "job", "jobs", "talent", "recruit", "hiring")
         )
         if (
-            not final_path.strip("/")
-            or not (career_sub or _CAREER_PATH_SEGMENT_RE.search(final_path))
+            not (career_sub or _CAREER_PATH_SEGMENT_RE.search(final_path))
             or not re.search(
                 r"\b(careers?|jobs?|hiring|join us|join our|vacancies|open roles|open positions|current openings|work with us|recruitment|internships?|apprenticeships?|opportunities)\b",
                 title + " " + headings,
@@ -355,7 +359,7 @@ async def verify_career_url(
             if len(applications) == 25:
                 break
 
-    rel = _classify_employer_relationship(host, origin_host or host, ats)
+    rel = _classify_employer_relationship(host, origin_host or host, board_provider)
     if rel == "unconfirmed_third_party":
         return None
 
@@ -365,8 +369,14 @@ async def verify_career_url(
     if rel in ("same_domain", "official_subdomain"):
         conf += 0.1
     conf = round(min(1.0, conf), 2)
-    v_status = "verified" if (rel in ("same_domain", "official_subdomain") and (has_schema or ats or page_type in ("career_page", "rss_feed", "api_endpoint"))) or (rel == "verified_ats_board" and company_name and company_name.split()[0].lower() in resp.text[:65536].lower()) else "candidate"
-    board_id = extract_board_identifier(ats, final_url)
+    board_id = extract_board_identifier(board_provider, final_url)
+    if rel == "verified_ats_board":
+        # A vendor hostname or a partial name match does not prove tenant ownership.
+        linked = discovery_method.startswith(("html_ats_link:", "html_embed:"))
+        heading = " ".join(el.get_text(" ", strip=True) for el in soup.select("title, h1")) if soup else ""
+        if not (linked and board_id and company_name and company_name.casefold() in heading.casefold()):
+            rel = "unconfirmed_third_party"
+    v_status = "verified" if rel in ("same_domain", "official_subdomain", "verified_ats_board") else "candidate"
     ev = f"HTTP {resp.status_code}; method={discovery_method}; rel={rel}"
     if ats:
         ev += f"; ats={ats}" + (f" ({board_id})" if board_id else "")
@@ -417,6 +427,11 @@ async def discover_career_pages(
             return
         if _NON_CAREER_PATH_RE.search(urlsplit(u).path):
             return
+        if linked_only:
+            # Inspect employer-linked navigation only. No feeds, vendor boards or API probes.
+            host = urlsplit(u).hostname or ""
+            if ptype != "career_page" or _classify_employer_relationship(host, origin_host, None) == "unconfirmed_third_party":
+                return
         if u not in seen_urls:
             seen_urls.add(u)
             candidates.append((u, method, ptype))
@@ -475,8 +490,6 @@ async def discover_career_pages(
     verified: list[DiscoveredCareerPage] = []
     verified_urls: set[str] = set()
     for cand_url, method, ptype in candidates[:max_candidates]:
-        if linked_only and urlsplit(cand_url).hostname != origin_host:
-            continue
         res = await verify_career_url(
             cand_url,
             method,
