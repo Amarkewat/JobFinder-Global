@@ -219,6 +219,7 @@ class SafeHttpClient:
         max_requests: int | None = None,
         on_request=None,
         before_request=None,
+        robots_cache=None,
     ) -> None:
         self._db = db
         self._transport = transport
@@ -226,7 +227,7 @@ class SafeHttpClient:
         self._enforce_rate_limit = enforce_rate_limit
         self._max_bytes = max_bytes
         self._timeout = httpx.Timeout(connect=8.0, read=timeout_seconds, write=10.0, pool=5.0)
-        self._robots_cache: dict[str, tuple[float, RobotsResult, RobotFileParser | None]] = {}
+        self._robots_cache: dict[str, tuple[float, RobotsResult, RobotFileParser | None]] = {} if robots_cache is None else robots_cache
         self._max_requests = max_requests
         self._on_request = on_request
         self._before_request = before_request

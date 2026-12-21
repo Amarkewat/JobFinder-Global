@@ -1,3 +1,4 @@
+import { Collections, type HomeData } from "@/components/collections";
 import { FeedRefresh } from "@/components/feed-refresh";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -6,7 +7,7 @@ import { type Job, type Page, read } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export default async function Home() {
-  const data = await read<Page<Job>>("jobs?size=6");
+  const [data, home] = await Promise.all([read<Page<Job>>("jobs?size=6"), read<HomeData>("home")]);
   return (
     <>
       <FeedRefresh />
@@ -29,6 +30,7 @@ export default async function Home() {
         </div>
         {!data ? <Offline /> : data.items.length ? <Cards jobs={data.items} /> : <Empty />}
       </section>
+      {home && <Collections data={home} />}
     </>
   );
 }

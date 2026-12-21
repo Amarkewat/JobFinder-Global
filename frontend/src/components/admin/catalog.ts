@@ -120,7 +120,7 @@ export const modules: Module[] = [
     icon: Database,
     stat: "companies",
     description:
-      "Researched dataset registry, license gates, website seed importer, matching queues, 19-platform ATS matrix, onboarding checklist & permission outreach templates.",
+      "Researched dataset registry, license gates, website seed importer, matching queues, 21-platform ATS matrix, onboarding checklist & permission outreach templates.",
     customOnly: true,
   },
   {

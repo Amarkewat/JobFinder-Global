@@ -29,3 +29,7 @@ Documented developer APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, 
 The founder approved continuous private scanning and the prior 52-file checkpoint. The commercial scheduler also permits tasks outside job collection, so a separate private queue shares its event loop, memory guard and emergency stop. A database-specific ownership lock prevents two backends from recovering the same queue. The approved API set has persistent per-endpoint cooldowns. A single current window per source bounds memory and traffic. Deduplication is incremental and SQLite triggers index each new record in the same transaction. This can miss very short-lived jobs between windows. No permission to publish, contact employers, pay for APIs or deploy was added.
 
 Use provider posting timestamps for recency and keep discovery and activation independent. Report unknown locations separately. A country-specific result can include multiple eligible countries. Company headquarters and applicant preferences never supply a missing workplace. See [test evidence](TEST_REPORT.md) and [source terms](SOURCE_REGISTRY.md).
+
+## Private source expansion
+
+Prefer fixed public developer endpoints with explicit reuse evidence over unreviewed employer routes. A country query supplies no location evidence by itself. Company sector defaults do not establish private ownership. Stream home totals through the same eligibility rules as search. Keep candidate-only endpoints in review and private jobs out of public projections.

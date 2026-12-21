@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from ..ats.adapters import USAJOBS_URL, usajobs_credentials
 from ..database import now
+from .catalog import GLOBAL, GRANTS, INDIA, JOBICY, REGIONAL, SWEDEN
 from ..models import LocalSchedule, Source
 from ..safety import authorized_feed_or_api_source, local_display_permitted, website
 
@@ -20,9 +21,10 @@ REGIONS = {
     f"{HIMALAYAS}/search?country={country}&exclude_worldwide=true&sort=recent": country
     for country in ("IN", "AE", "SA")
 }
+REGIONS.update(REGIONAL)
 # Local polling floors in minutes. Unknown upstream limits are never treated as unlimited.
 FLOORS = {REMOTIVE: 360, REMOTE_OK: 60, HIMALAYAS: 120, ARBEITNOW: 60, USAJOBS_URL: 360,
-          **dict.fromkeys(REGIONS, 360)}
+          **dict.fromkeys(REGIONS, 360), **{u: g.minutes for u, g in GRANTS.items()}}
 
 
 def day_start(day=None):
@@ -86,6 +88,14 @@ def valid_destination(endpoint, apply_url):
             or re.search(r'(?i)(?:https?:|%2f|%5c|[\x00-\x1f])', path)
             or re.search(r'(?i)(?:https?:|//|(?:^|&)(?:redirect|next|return|url|target|dest)\w*=)', unquote(url.query))):
         return False
+    if endpoint in (INDIA, GLOBAL, SWEDEN, JOBICY):
+        host, pattern = {
+            INDIA: ("devglobaljobs.com", r"/jobs/detail/[a-zA-Z0-9_-]+/?"),
+            GLOBAL: ("devglobaljobs.com", r"/jobs/detail/[a-zA-Z0-9_-]+/?"),
+            JOBICY: ("jobicy.com", r"/jobs/\d+-[^/]+/?"),
+            SWEDEN: ("arbetsformedlingen.se", r"/platsbanken/annonser/\d+/?"),
+        }[endpoint]
+        return url.hostname == host and not url.query and bool(re.fullmatch(pattern, path))
     if endpoint in (REMOTIVE, REMOTE_OK):
         return url.hostname == urlsplit(endpoint).hostname and bool(re.fullmatch(r'/remote-jobs/[^?#]+-\d+/?', path))
     if endpoint == HIMALAYAS or endpoint in REGIONS:

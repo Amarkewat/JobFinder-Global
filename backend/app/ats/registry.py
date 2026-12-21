@@ -13,6 +13,7 @@ from ..models import CareerSite, Permission, Source
 from ..net import SafeHttpClient
 from ..safety import authorized_source, documented, website
 from .adapters import (
+    StructuredBoard,
     AshbyAdapter,
     GreenhouseAdapter,
     LeverAdapter,
@@ -43,6 +44,7 @@ ATS_ADAPTERS = (
     OracleRecruitingAdapter(),
     TeamtailorAdapter(),
     USAJOBSAdapter(),
+    *(StructuredBoard(p) for p in ("keka", "darwinbox", "sap_successfactors")),
 )
 
 
@@ -58,11 +60,11 @@ def supported_adapter_names() -> list[str]:
 
 
 def supported_platform_catalog(db=None) -> list[dict]:
-    """Return 19-platform matrix honestly distinguishing detection, board-ID extraction, adapter, fixture pass, live validation, and authorization."""
+    """Return the platform matrix honestly distinguishing detection, board-ID extraction, adapter, fixture pass, live validation, and authorization."""
     collection_supported = {a.name for a in ATS_ADAPTERS} | {"rss_feed", "api_endpoint", "json_ld"}
     fixture_verified = set(collection_supported)
     board_id_supported = {
-        "greenhouse", "lever", "ashby", "smartrecruiters", "workday",
+        "greenhouse", "lever", "ashby", "smartrecruiters", "workday", "keka", "darwinbox",
         "recruitee", "teamtailor", "bamboohr", "workable", "jazzhr", "zoho_recruit", "icims", "oracle_recruiting",
     }
     detected_platforms = (
@@ -74,12 +76,14 @@ def supported_platform_catalog(db=None) -> list[dict]:
         ("recruitee", "Recruitee", "Public subdomain /api/offers JSON"),
         ("workable", "Workable", "Public widget JSON API v1"),
         ("teamtailor", "Teamtailor", "Public career-site /jobs.rss feed"),
-        ("oracle_recruiting", "Oracle Recruiting", "Public recruitingCEJobRequisitions REST"),
+        ("oracle_recruiting", "Oracle Recruiting", "Authorized structured board only. Oracle internal REST excluded."),
         ("bamboohr", "BambooHR", "Detection + HTML/JSON-LD only (no stable public REST)"),
         ("jazzhr", "JazzHR", "Detection + HTML/JSON-LD only (auth key required for API)"),
         ("zoho_recruit", "Zoho Recruit", "Detection + JSON-LD/embedded page only (auth API)"),
         ("icims", "iCIMS", "Detection + JobPosting JSON-LD only (no open public REST)"),
-        ("sap_successfactors", "SAP SuccessFactors", "Detection + RSS/XML/HTML where permitted"),
+        ("sap_successfactors", "SAP SuccessFactors", "Authorized structured board or feed"),
+        ("keka", "Keka", "Authorized careers JSON-LD or RSS only"),
+        ("darwinbox", "Darwinbox", "Authorized careers JSON-LD or RSS only"),
         ("phenom", "Phenom", "Detection + JobPosting JSON-LD/JS rendering"),
         ("rss_feed", "Official RSS / Atom Feeds", "Standard XML RSS/Atom feed parser"),
         ("api_endpoint", "Official JSON APIs", "Documented open JSON job APIs"),
@@ -164,6 +168,8 @@ async def collect_from_url(
 ) -> dict:
     """Detect ATS / RSS / API / JSON-LD / HTML on a permitted URL and extract factual jobs."""
     clean_url = website(url)
+    if "recruitingcejobrequisitions" in clean_url.lower():
+        raise PermissionError("Oracle internal API excluded")
     adapter = match_ats_adapter(clean_url)
     if adapter is not None:
         jobs = await adapter.collect(clean_url, client, company_name=company_name, rpm=rpm, limit=limit)

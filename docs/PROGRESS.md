@@ -177,3 +177,7 @@ This log preserves Phase 1 observations. The Phase 2 and Phase 3 record is in [p
 ## Phase 3.1E · 20 December 2026
 
 See the [employer pilot](PHASE_3_1E.md). Verified 30 new sites and 22 new career pages. Stopped with 32 unsent drafts and zero authorized endpoints. The full 88-test check passed.
+
+## Phase 3.1H · 21 December 2026
+
+Three new provider integrations and 20 regional searches brought the private scheduler to 31 windows. Verified the 1,000-vacancy target during the first cycle. The [test report](TEST_REPORT.md) separates live counts from isolated 10k, 50k and 100k search benchmarks.

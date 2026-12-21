@@ -1,5 +1,17 @@
 # Local snapshot · 21 December 2026
 
+## Phase 3.1H · Verification and handoff
+
+11:22 IST snapshot during enrollment. 1,427 local active out of 1,428 distinct API links. 288 primary India, 297 eligible India, 1,043 known international and 96 unspecified. 25 total successful schedules, zero failures.
+
+## Phase 3.1H · Expanded private discovery
+
+31 private schedules across seven providers. First four new queries added 718 records. Passed 1,000 active jobs. No new direct tenant rights. Schema remains f31a70c4d982.
+
+## Phase 3.1H · Approved baseline
+
+Private main verified at `196154e5181d12f329e1b0a80843d294cc752f30`. 548 searchable, 549 genuine API records and seven successful schedules at baseline.
+
 ## Phase 3.1G · Verified local release · 21 December 2026
 
 [Test evidence](docs/TEST_REPORT.md) · [Automation](docs/AUTOMATION.md) · [Source terms](docs/SOURCE_REGISTRY.md)
@@ -76,10 +88,10 @@ Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backu
 - **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Phase 3.1G running locally with seven private schedules. General automation and automatic publishing disabled.
+Phase 3.1H local verification passed. Next local roadmap work approved.
 
 <!-- ai:implemented -->
-Seven successful live scans added 194 vacancies. 548 private jobs searchable. Dashboard controls, automatic homepage refresh, separate posting and discovery dates, indexed search and restart recovery verified.
+Private scheduler, seven providers, 31 endpoint schedules, live homepage collections, search, registry and controlled local visibility.
 
 ### Evidence and exceptions
 

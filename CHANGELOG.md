@@ -1,5 +1,17 @@
 # Change log
 
+## Phase 3.1H · Verification and handoff
+
+Improved classification, private company isolation, operator review and rolling feed behavior. Updated all original 144 inventory rows in place where affected.
+
+## Phase 3.1H · Expanded private discovery
+
+Added bounded pagination, explicit Jobicy closure handling, registry diagnostics, employer sector safeguards, wider role filters, structured ATS boards and dynamic home totals.
+
+## Phase 3.1H · Approved baseline
+
+Reviewed manifest and credential exclusions. Synchronized private main. No schema changes.
+
 ## Phase 3.1G · Verified local release · 21 December 2026
 
 Private scanning now runs with the managed API. It covers the original four provider feeds and three licensed regional searches. Added visible source links, local calendar posting and discovery filters, regional eligibility matches and exact degree labels. The current dashboard separates commercial tasks and private controls. Migration `f31a70c4d982` preserves the original index and adds an opt-in durable queue. The prior private checkpoint is `d5512da`.

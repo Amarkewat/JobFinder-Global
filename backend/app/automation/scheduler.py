@@ -48,6 +48,7 @@ class AutomationManager:
         self._owner = None
         self._feed_task = None
         self._expire_after = 0
+        self._feed_robots = {}
         self._loop_task: asyncio.Task | None = None
         self._active_tasks: dict[int, asyncio.Task] = {}
         self._stop_event = asyncio.Event()
@@ -151,7 +152,7 @@ class AutomationManager:
                 return
             claim = local.claim(db)
             if claim:
-                self._feed_task = asyncio.create_task(local.run(*claim), name="private-feed")
+                self._feed_task = asyncio.create_task(local.run(*claim, robots_cache=self._feed_robots), name="private-feed")
 
     async def stop_background_loop(self) -> None:
         self._stop_event.set()

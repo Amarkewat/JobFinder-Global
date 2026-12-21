@@ -83,6 +83,9 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           <a className="btn primary" target="_blank" rel="noopener noreferrer" href={j.apply_url}>
             Apply on {new URL(j.apply_url).hostname} <ArrowUpRight size={18} />
           </a>
+          {j.source_url?.startsWith("https://devglobaljobs.com/") && (
+            <a className="action text-sm" target="_blank" rel="noopener noreferrer" href="https://devglobaljobs.com">Powered by Dev Global Jobs</a>
+          )}
           {j.source_url && j.source_name && (
             <a className="action" target="_blank" rel="noopener noreferrer" href={j.attribution_url || j.source_url}>
               Source attribution: {j.source_name} <ArrowUpRight size={15} />

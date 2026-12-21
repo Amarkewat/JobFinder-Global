@@ -1,5 +1,17 @@
 # JobFinder Global handover
 
+## Phase 3.1H · Verification and handoff
+
+Reviewed acquisition is running locally on schema f31a70c4d982. Checkpoint the H changes. Continue Phase 4 and local account features under the current approval. No production rollout.
+
+## Phase 3.1H · Expanded private discovery
+
+The private scheduler is running. Source onboarding, home collections and broader filters are implemented. Verify the full suite, isolation and backup, then checkpoint H before local account and editorial work.
+
+## Phase 3.1H · Approved baseline
+
+Founder approved G push, private expansion, H checkpoint and continuing local roadmap. Preserve production, commercial, external contact and live payment holds. Review new feed grants next.
+
 ## Phase 3.1G · Verified local release · 21 December 2026
 
 Continue from this checkout and the [current evidence](docs/TEST_REPORT.md). Phase 3.1F is synchronized on private main at `d5512daa47463656123586bf309289c3492baf26`. Phase 3.1G changes remain local and unstaged. Review the manifest before any separately approved checkpoint. Existing six-document startup instructions still apply. Older checkpoints below are historical.
@@ -68,7 +80,7 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Phase 3.1G local verification complete. Previous 52 file private checkpoint synchronized. The new work remains unstaged.
+Checkpoint reviewed changes and continue the approved local roadmap.
 
 ### Phase 3.1D completion and handover · 20 December 2026
 
@@ -79,7 +91,7 @@ Checkpoint `908f4badc0c5cc1253c5195d7e713a5529bdddfd` (`Phase 3.1C`) is preserve
 **Next actions awaiting explicit founder approval (Phase 3.1E)** — Obtain approved employer website seed inputs (registered `Data.gov.in` API key / manual OGD download, pre-filtered Wikidata CC0 extract, or written IITM/employer consent using `/admin/acquisition` permission templates), run bounded `<=50`-company candidate verification batch, verify live ATS boards where licensed, and seek separate permission before vacancy collection, scheduling, or publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `d5512daa4746` · 0 staged · 47 modified · 9 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `196154e5181d` · 0 staged · 38 modified · 5 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 Local migration head `f31a70c4d982`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

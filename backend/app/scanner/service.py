@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 
 from datetime import timedelta
+from ..automation.catalog import SWEDEN, INDIA, GLOBAL, JOBICY
 from ..automation.feeds import FLOORS, earliest
 from ..models import LocalSchedule
 from ..ats.registry import collect_from_url
@@ -45,6 +46,10 @@ def _ensure_url_allowed(db, url: str, *, source_id: int | None, operator_confirm
         raise PermissionError("Register and authorize this endpoint before scanning")
     source = can_collect_locally(db, key)
     target = collection_target(source)
+    if target in (INDIA, GLOBAL, JOBICY, SWEDEN):
+        raise PermissionError("Use Scan eligible feeds for this scheduled provider")
+    if "recruitingcejobrequisitions" in target.lower():
+        raise PermissionError("Internal Oracle API excluded")
     if clean != target and canonicalize_url(clean) != canonicalize_url(target):
         raise PermissionError("Use the exact authorized source endpoint")
     # Never send extra query parameters supplied by a scanner operator.

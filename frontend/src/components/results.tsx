@@ -49,6 +49,7 @@ export async function Results({
     page = pageNumber(params.page);
 
   const filters = new URLSearchParams();
+  if (single(params.closing_soon) === "true") filters.set("closing_soon", "true");
   if (q) filters.set("q", q);
   if (location) filters.set("location", location);
   if (country && /^[A-Za-z]{2}$/.test(country)) filters.set("country", country.toUpperCase());
@@ -117,6 +118,11 @@ export async function Results({
         {(subheading || category === "international") && (
           <p>{subheading || "Openings based outside India"}</p>
         )}
+        {category === "government" && <p className="flex flex-wrap gap-3 text-sm my-3">
+          Indian recruitment notices
+          <a className="action" href="https://www.ncs.gov.in/pages/govt-job-vacancies.aspx" target="_blank" rel="noopener noreferrer">National Career Service ↗</a>
+          <a className="action" href="https://employmentnews.gov.in/NewEmp/AllJobs.aspx?k=All" target="_blank" rel="noopener noreferrer">Employment News ↗</a>
+        </p>}
         <SearchBox key={url} q={q} location={location} category={category} />
         <Categories active={category} query={query} />
         <div className="chips mt-2" aria-label="Quick filters">
@@ -191,7 +197,7 @@ export async function Results({
           </select>
           <select name="employment_type" aria-label="Filter by employment type" className="field" defaultValue={employmentType}>
             <option value="">Any employment type</option>
-            {(taxonomy?.employment_types || ["Full-time", "Part-time", "Contract", "Internship", "Temporary"]).map((et) => (
+            {(taxonomy?.employment_types || ["Full-time", "Part-time", "Contract", "Internship", "Apprenticeship", "Temporary"]).map((et) => (
               <option key={et} value={et}>
                 {et}
               </option>
@@ -224,6 +230,7 @@ export async function Results({
             <option value="private">Private</option>
             <option value="government">Government</option>
           </select>
+          <label className="flex items-center gap-2"><input type="checkbox" name="closing_soon" value="true" defaultChecked={filters.has("closing_soon")} /> Closing within 7 days</label>
           <select name="recent_days" aria-label="Filter by recency" className="field" defaultValue={discovered ? "discovered" : recentDays}>
             <option value="">Any date</option>
             <option value="1">Posted today</option>

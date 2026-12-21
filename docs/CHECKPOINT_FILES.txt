@@ -28,6 +28,7 @@ backend/app/ats/adapters.py
 backend/app/ats/feeds.py
 backend/app/ats/registry.py
 backend/app/automation/__init__.py
+backend/app/automation/catalog.py
 backend/app/automation/feeds.py
 backend/app/automation/local.py
 backend/app/automation/scheduler.py
@@ -120,9 +121,11 @@ frontend/src/components/admin/duplicates-panel.tsx
 frontend/src/components/admin/editor.tsx
 frontend/src/components/admin/job-imports-panel.tsx
 frontend/src/components/admin/local-scans.tsx
+frontend/src/components/admin/registry.tsx
 frontend/src/components/admin/scan-now-panel.tsx
 frontend/src/components/admin/scanner-panel.tsx
 frontend/src/components/admin/sources-controls.tsx
+frontend/src/components/collections.tsx
 frontend/src/components/discovery.tsx
 frontend/src/components/feed-refresh.tsx
 frontend/src/components/header.tsx
@@ -134,6 +137,7 @@ scripts/benchmark_search.py
 scripts/check-project.sh
 scripts/check_site.py
 scripts/configure-usajobs.sh
+scripts/expand_feeds.py
 scripts/export-ai-context.sh
 scripts/india_directory.py
 scripts/local_feeds.py
@@ -154,4 +158,5 @@ tests/test_phase31d.py
 tests/test_phase31e.py
 tests/test_phase31f.py
 tests/test_phase31g.py
+tests/test_phase31h.py
 tests/test_project_memory.py

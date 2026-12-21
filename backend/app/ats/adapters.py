@@ -558,73 +558,39 @@ class WorkableAdapter:
         return results
 
 
-class OracleRecruitingAdapter:
-    name = "oracle_recruiting"
+class StructuredBoard:
+    """Collect only the authorized board itself, without probing tenant APIs."""
+    def __init__(self, name):
+        self.name = name
 
-    def matches(self, url: str) -> bool:
-        low = url.lower()
-        host = (urlsplit(low).hostname or "").lower()
-        return bool(re.fullmatch(r"[a-z0-9.-]+\.fa\.[a-z0-9-]+\.oraclecloud\.com", host)) and (
-            "candidateexperience" in low or "recruitingcej" in low
-        )
+    def matches(self, url):
+        from ..discovery.career_finder import detect_ats_provider
+        return detect_ats_provider(url) == self.name
 
-    async def collect(
-        self,
-        url: str,
-        client: SafeHttpClient,
-        *,
-        company_name: str | None = None,
-        rpm: int = 8,
-        limit: int = 25,
-    ) -> list[ExtractedJobData]:
-        parts = urlsplit(url)
-        host = (parts.hostname or "").lower()
-        tenant = host.split(".")[0]
-        segs = [s for s in parts.path.strip("/").split("/") if s]
-        site_id = "CX"
-        for i, s in enumerate(segs):
-            if s.lower() == "sites" and i + 1 < len(segs):
-                site_id = segs[i + 1]
-                break
-        api_url = (
-            f"https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
-            f"?onlyData=true&expand=requisitionList&finder=findReqs;siteNumber={site_id},limit={min(limit, 25)}"
-        )
-        robots = await client.check_robots(api_url, rpm=rpm)
-        if not robots.allowed:
-            raise PermissionError(f"Oracle Recruiting CE API disallowed by robots.txt ({robots.notes})")
-        resp = await client.fetch(api_url, rpm=rpm)
-        data = json.loads(resp.text)
-        items_outer = data.get("items", []) if isinstance(data, dict) else []
-        reqs = items_outer[0].get("requisitionList", []) if items_outer and isinstance(items_outer[0], dict) else []
-        inferred_company = company_name or tenant.replace("-", " ").title()
-        results: list[ExtractedJobData] = []
-        for item in reqs[:limit]:
-            if not isinstance(item, dict):
-                continue
-            title = str(item.get("Title") or "").strip()
-            rid = str(item.get("Id") or "").strip()
-            if not title or not rid:
-                continue
-            loc = str(item.get("PrimaryLocation") or "Not specified")
-            apply_url = f"https://{host}/hcmUI/CandidateExperience/en/sites/{site_id}/job/{rid}"
-            results.append(
-                normalize_extracted_job(
-                    company_name=inferred_company,
-                    title=title,
-                    apply_url=apply_url,
-                    source_url=url,
-                    location=loc,
-                    work_mode=str(item.get("WorkplaceType") or ""),
-                    requisition_id=rid,
-                    description=clean_html_text(item.get("ShortDescriptionStr") or title),
-                    posted_at=item.get("PostedDate"),
-                    page_type="ats_board",
-                    ats_provider=self.name,
-                    raw_data=item,
-                )
-            )
-        return results
+    async def collect(self, url, client, *, company_name=None, rpm=2, limit=25):
+        from .feeds import extract_jsonld_jobs, extract_rss_jobs
+        if not self.matches(url) or "recruitingcejobrequisitions" in url.lower():
+            raise PermissionError("Use an explicitly authorized board or feed")
+        if not (await client.check_robots(url, rpm=rpm)).allowed:
+            raise PermissionError("Employer board blocked")
+        response = await client.fetch(url, rpm=rpm)
+        if response.final_url != url:
+            raise PermissionError("Employer endpoint changed")
+        parse = extract_rss_jobs if re.match(r"\s*<(?:\?xml|rss|feed)", response.text, re.I) else extract_jsonld_jobs
+        rows = parse(response.text, url, default_company=company_name, limit=min(limit, 100))
+        result = []
+        for row in rows:
+            if (urlsplit(row.apply_url).hostname == urlsplit(url).hostname
+                    and row.apply_url != url and row.posted_at
+                    and (not company_name or company_name.casefold() == row.company_name.casefold())):
+                row.ats_provider = self.name
+                result.append(row)
+        return result
+
+
+class OracleRecruitingAdapter(StructuredBoard):
+    def __init__(self):
+        super().__init__("oracle_recruiting")
 
 
 class TeamtailorAdapter:

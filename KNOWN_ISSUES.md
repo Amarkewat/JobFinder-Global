@@ -1,5 +1,17 @@
 # Limits and open evidence
 
+## Phase 3.1H · Verification and handoff
+
+No new direct employer, government or USAJOBS grants. Aggregated listings are source-reported, with no individual employer confirmation. Five thousand and higher targets remain open.
+
+## Phase 3.1H · Expanded private discovery
+
+The feed windows are deliberately bounded. Government and private sector counts exclude unclassified employers. Country eligibility can overlap. New direct employer and Indian government rights are outstanding.
+
+## Phase 3.1H · Approved baseline
+
+India government vacancy-level rights and tenant-specific grants remain unresolved. Geographic queries alone do not establish coverage.
+
 ## Phase 3.1G · Verified local release · 21 December 2026
 
 The scheduler depends on the local services and an awake Mac. It consumes bounded current windows. The initial 50 rejected rows have aggregate diagnostics only. 72 searchable vacancies lack a reliable primary country. Feed origin, route, freshness and eligibility checks do not certify each employer or guarantee an external application is still live. There are zero domestic government roles in local search. USAJOBS registration and more Indian source rights remain open. The two employer identity conflicts, unsent outreach, commercial rights and multi-user authentication risks remain unchanged.
@@ -44,7 +56,7 @@ No commercial vacancy grant exists for any of the 99 disabled sources. The publi
 ## Handover limits
 
 <!-- ai:issues -->
-Bounded result windows and incomplete country data limit coverage. Keep services local and all public, outreach and payment actions off.
+Unverified employer sectors are excluded from sector totals. No new direct employer or Indian government approval.
 
 - Git history alone does not preserve later local changes, ignored runtime data or operating approvals. Review exported diffs locally before any commit or push.
 - Installed Antigravity conventions and skill files were verified locally and Antigravity read-only handover succeeded; interactive IDE command menu execution remains manual.

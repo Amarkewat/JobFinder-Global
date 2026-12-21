@@ -204,3 +204,7 @@ Use the existing loopback JSON guards. All paths below are under `/api/v1`. UTC 
 | GET | /jobs | `country` is the primary code. `eligible_in` also includes explicitly listed eligibility codes and powers the region selector. The international category excludes IN and ZZ. Experienced requires a positive recorded minimum and excludes freshers. Qualification filters match normalized degree tokens. |
 
 A listing includes `posted_at`, `discovered_at`, `attribution_url`, required and preferred qualifications, remote scope and eligibility evidence. The public export and public-scope detail endpoints retain the stricter publication predicate.
+
+### Phase 3.1H
+
+GET `/api/v1/home` returns rights-filtered totals and country, industry, role, degree and company facets. GET `/api/v1/jobs?closing_soon=true` includes the current UTC date through six days ahead. Company lists and detail also accept `scope=public`. GET `/api/v1/admin/automation/registry` evaluates enrolled grants, observed coverage, additional career candidates and recent scan history locally. The registry sends no outbound requests.

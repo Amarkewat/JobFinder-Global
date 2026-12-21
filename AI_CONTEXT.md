@@ -12,35 +12,35 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1G running locally with seven private schedules. General automation and automatic publishing disabled.
+Phase 3.1H local verification passed. Next local roadmap work approved.
 
 ## Implemented modules
 
-Seven successful live scans added 194 vacancies. 548 private jobs searchable. Dashboard controls, automatic homepage refresh, separate posting and discovery dates, indexed search and restart recovery verified.
+Private scheduler, seven providers, 31 endpoint schedules, live homepage collections, search, registry and controlled local visibility.
 
 ## Pending modules
 
-USAJOBS registration, direct Indian job feed grants, employer identity review, commercial rights and later phases remain outstanding.
+Direct tenant grants, India public recruitment feeds, local account and editorial tools.
 
 ## Current task
 
-Phase 3.1G local verification complete. Previous 52 file private checkpoint synchronized. The new work remains unstaged.
+Checkpoint reviewed changes and continue the approved local roadmap.
 
 ## Last recorded checks
 
-Passed 99 isolated Python tests, lint, TypeScript, production build, browser checks and 46 HTTP checks. Seven live scans added 194 local jobs. Both backup restores passed.
+Passed 104 isolated tests, lint, types, production build, mobile and desktop, live routes, isolation, FTS benchmarks and two backup restores.
 
 ## Known issues
 
-Bounded result windows and incomplete country data limit coverage. Keep services local and all public, outreach and payment actions off.
+Unverified employer sectors are excluded from sector totals. No new direct employer or Indian government approval.
 
 ## Next action
 
-Review the local Phase 3.1G checkpoint before any new Git action. Optional USAJOBS setup stays local.
+Develop and verify local editorial review, member access, career tools and sandbox flows.
 
 ## Git and changed files
 
-Git at export · main · base `d5512daa4746` · 0 staged · 47 modified · 9 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `196154e5181d` · 0 staged · 38 modified · 5 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
@@ -51,58 +51,45 @@ Git at export · main · base `d5512daa4746` · 0 staged · 47 modified · 9 unt
 - `PROGRESS.md`
 - `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
-- `README.md`
 - `TASKS.md`
 - `backend/app/ats/adapters.py`
-- `backend/app/ats/feeds.py`
+- `backend/app/ats/registry.py`
+- `backend/app/automation/feeds.py`
+- `backend/app/automation/local.py`
 - `backend/app/automation/scheduler.py`
-- `backend/app/discovery/job_importer.py`
+- `backend/app/discovery/career_finder.py`
 - `backend/app/extraction/dedup.py`
 - `backend/app/extraction/normalizer.py`
-- `backend/app/main.py`
-- `backend/app/models.py`
 - `backend/app/net.py`
 - `backend/app/public.py`
 - `backend/app/routers/automation.py`
-- `backend/app/routers/control.py`
-- `backend/app/safety.py`
 - `backend/app/scanner/service.py`
 - `docs/API.md`
 - `docs/AUTOMATION.md`
 - `docs/CHECKPOINT_FILES.txt`
-- `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
 - `docs/PROGRESS.md`
-- `docs/SECURITY.md`
 - `docs/SOURCE_REGISTRY.md`
-- `docs/STARTUP.md`
 - `docs/TEST_REPORT.md`
 - `frontend/src/app/jobs/[id]/page.tsx`
 - `frontend/src/app/page.tsx`
-- `frontend/src/components/admin/automation-panel.tsx`
+- `frontend/src/components/admin/acquisition-panel.tsx`
+- `frontend/src/components/admin/catalog.ts`
+- `frontend/src/components/admin/local-scans.tsx`
 - `frontend/src/components/discovery.tsx`
-- `frontend/src/components/header.tsx`
 - `frontend/src/components/results.tsx`
-- `frontend/src/lib/data.ts`
-- `frontend/src/proxy.ts`
-- `scripts/check_site.py`
-- `scripts/project_memory.py`
-- `scripts/services.py`
+- `scripts/local_feeds.py`
 - `tests/browser_smoke.py`
-- `tests/test_phase31f.py`
+- `tests/test_phase31d.py`
 
 ### Untracked
 
-- `backend/app/automation/feeds.py`
-- `backend/app/automation/local.py`
-- `backend/migrations/versions/f31a70c4d982_local_schedules.py`
-- `frontend/src/components/admin/local-scans.tsx`
-- `frontend/src/components/feed-refresh.tsx`
-- `scripts/configure-usajobs.sh`
-- `scripts/local_feeds.py`
-- `tests/browser_feed.py`
-- `tests/test_phase31g.py`
+- `backend/app/automation/catalog.py`
+- `frontend/src/components/admin/registry.tsx`
+- `frontend/src/components/collections.tsx`
+- `scripts/expand_feeds.py`
+- `tests/test_phase31h.py`
 
 ## Start from the existing repository root
 

@@ -306,8 +306,12 @@ async def test_expanded_ats_adapters_and_fixtures(db, api):
             return httpx.Response(200, json={"offers": [{"id": 77, "title": "Python Data Engineer", "company_name": "AcmeSoft India", "careers_apply_url": "https://acmesoft.recruitee.com/o/python-data-engineer", "location": "Bengaluru, India", "city": "Bengaluru", "country_code": "IN", "remote": "false", "employment_type": "Full-time", "description": "<p>Build pipelines for BE / BTech graduates</p>", "published_at": "2026-12-10T09:00:00Z"}]})
         if "apply.workable.com/api/v1/widget/accounts/indiaminds" in u:
             return httpx.Response(200, json={"name": "IndiaMinds Corp", "jobs": [{"shortcode": "WK-10", "title": "Frontend Engineer", "apply_url": "https://apply.workable.com/indiaminds/j/WK-10/apply/", "city": "Pune", "state": "Maharashtra", "country_code": "IN", "telecommuting": False, "employment_type": "Full-time", "published_on": "2026-12-12T10:00:00Z", "description": "Next.js & TypeScript engineering"}]})
-        if "globex.fa.us2.oraclecloud.com/hcmRestApi/" in u:
-            return httpx.Response(200, json={"items": [{"requisitionList": [{"Id": "OR-42", "Title": "Cloud Security Specialist", "PrimaryLocation": "Hyderabad, India", "WorkplaceType": "Hybrid", "PostedDate": "2026-12-11", "ShortDescriptionStr": "Protect cloud workloads"}]}]})
+        if "globex.fa.us2.oraclecloud.com/hcmUI/" in u:
+            return httpx.Response(200, text="""<script type="application/ld+json">
+              {"@type":"JobPosting", "title":"Cloud Security Specialist", "datePosted":"2026-12-11",
+               "hiringOrganization":{"name":"Globex"}, "jobLocation":{"address":{"addressLocality":"Hyderabad","addressCountry":"IN"}},
+               "url":"https://globex.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/OR-42"}
+            </script>""")
         if "novacorp.teamtailor.com/jobs.rss" in u:
             return httpx.Response(200, headers={"content-type": "application/rss+xml"}, text="""<?xml version="1.0"?><rss version="2.0"><channel><title>NovaCorp Jobs</title><item><title>Backend Developer</title><link>https://novacorp.teamtailor.com/jobs/901-backend-developer</link><guid>901</guid><pubDate>Thu, 10 Dec 2026 10:00:00 GMT</pubDate><description>Mumbai India BTech preferred</description></item></channel></rss>""")
         return httpx.Response(404)
@@ -329,7 +333,7 @@ async def test_expanded_ats_adapters_and_fixtures(db, api):
 
     with Session(db) as session:
         cat = supported_platform_catalog(session)
-        assert len(cat) == 19
+        assert len(cat) == 21
         by_key = {p["key"]: p for p in cat}
         assert by_key["recruitee"]["adapter_implemented"] is True and by_key["recruitee"]["fixture_tests_passed"] is True
         assert by_key["bamboohr"]["adapter_implemented"] is False and by_key["bamboohr"]["platform_detected"] is True

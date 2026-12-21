@@ -229,7 +229,7 @@ def exercise(page, web, api, fixture_db):
     expect(page.get_by_text("Data Acquisition Metrics", exact=False)).to_be_visible()
     expect(page.get_by_text("IIT Madras Research Park", exact=False).first).to_be_visible()
     click("ATS Matrix & Onboarding")
-    expect(page.get_by_text("19-Platform ATS Integration", exact=False)).to_be_visible()
+    expect(page.get_by_text("21-Platform ATS Integration", exact=False)).to_be_visible()
     expect(page.get_by_text("Recruitee", exact=False)).to_be_visible()
     click("Permission Templates")
     expect(page.get_by_text("Zero Auto-Send", exact=False)).to_be_visible()

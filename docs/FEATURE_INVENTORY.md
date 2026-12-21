@@ -2,7 +2,7 @@
 
 The founder’s 144 requirements are indexed below in their original order. Counts refer to capabilities, not activation or live source coverage. See [specification](../PROJECT_MASTER.md), [phase plan](../PROJECT_ROADMAP.md) and [verification](TEST_REPORT.md).
 
-**22 partial** · **51 implemented** · **67 planned** · **4 blocked**
+**21 partial** · **52 implemented** · **67 planned** · **4 blocked**
 
 Implemented means a local code path exists. Partial means part of the requested scope or live acceptance is missing. Planned means no working end-to-end path exists. Blocked marks an external dependency or explicit activation gate. A pricing card or an installed dependency provides no entitlement.
 
@@ -20,12 +20,12 @@ Evidence map
 | 2 | Indian state-wise and city-wise job search | Partial | State selector and location search work. City filtering is also available in the jobs API. |
 | 3 | Government jobs | Implemented | Government category and sector filter. |
 | 4 | Private jobs | Implemented | Private category and sector filter. |
-| 5 | Fresher jobs | Implemented | 20 active fresher roles in the 21 December snapshot. Positive minimum experience excludes fresher status. |
-| 6 | Experienced jobs | Implemented | 202 active roles with documented positive experience minimum. No fresher overlap. Unknown requirements stay unclassified. |
-| 7 | IT and non-IT jobs | Implemented | Structured `job_category` classifier (`engineering_it`, `data_ai`, `product_design`, `sales_marketing`, `finance_hr`, `operations_support`, `healthcare_science`, `general`), public filter, and FTS5 coverage. |
-| 8 | Remote and hybrid jobs | Implemented | Remote and hybrid filters. 233 remote and 12 hybrid in the 21 December snapshot. |
-| 9 | Internships and apprenticeships | Partial | 14 active internships. Separate apprenticeship workflow remains open. |
-| 10 | International and visa sponsorship jobs | Partial | 458 primary non-IN job codes. Unknown countries are separate. Visa sponsorship verification is still open. |
+| 5 | Fresher jobs | Implemented | Explicit or inferred entry-level eligibility without a positive experience minimum. |
+| 6 | Experienced jobs | Implemented | Positive minimum experience only. Unknown requirements stay unclassified. |
+| 7 | IT and non-IT jobs | Implemented | Title-first role grouping includes education, manufacturing, logistics, retail, engineering, finance and healthcare. |
+| 8 | Remote and hybrid jobs | Implemented | Remote and hybrid filters and live remote totals. |
+| 9 | Internships and apprenticeships | Implemented | Separate internship and apprenticeship classification and filters. Zero results are possible. |
+| 10 | International and visa sponsorship jobs | Partial | Primary foreign countries and explicit eligibility filters. Visa sponsorship verification remains open. |
 | 11 | Walk-in interviews | Planned | Requires event dates, attendance details and expiry rules. |
 | 12 | Official application links | Partial | Direct HTTPS provider posting links, credit and destination validation. Individual employer confirmation remains separate. |
 
@@ -52,18 +52,18 @@ Evidence map
 | 24 | Bulk website scanner | Implemented | URL file intake, progress, pause, cancel and retry. |
 | 25 | Recruitment website scanner | Partial | Generic parsers only for allowed sources. No blanket support for candidate sites. |
 | 26 | Official career page scanner | Implemented | Career scanner and manual candidate approval. Employer sources remain disabled. |
-| 27 | ATS detection | Implemented | 19 ATS and format capabilities, 12 fixture-tested adapters. Five live signals including Keka and Darwinbox link hints, zero verified vendor boards. |
+| 27 | ATS detection | Implemented | 21 platforms and formats. Structured feeds only on authorized Keka, Darwinbox, SuccessFactors and Oracle boards. No direct tenant grants inferred. |
 | 28 | RSS and Atom integration | Implemented | RSS and Atom parser. Only RSS has a recorded live pilot. |
-| 29 | Authorized API integration | Implemented | Seven scheduled windows across four providers. USAJOBS uses server-only registered credentials and is disabled pending setup. |
+| 29 | Authorized API integration | Implemented | 31 reviewed scheduled windows across seven providers including three new API providers. USAJOBS remains disabled. |
 | 30 | Sitemap discovery | Implemented | Robots sitemap hints and bounded traversal. |
 | 31 | JSON-LD JobPosting extraction | Implemented | Schema.org parser with test coverage. |
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | 107 registered endpoints. Seven reviewed private schedules, 99 legacy holds and one registered-key hold. No scheduled feed has commercial or publication rights. |
+| 35 | Source permission management | Implemented | 131 registered endpoints. Review queue, identity checks, permission digest and local dashboard safeguards. |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
 | 37 | Scan scheduling | Implemented | Separate private queue, provider cooldowns, retry, recovery, single worker and start, pause, resume and stop controls. |
-| 38 | Scan history and error logs | Implemented | Persistent scan jobs and task executions. Dashboard includes timestamps, retry and duplicate totals. |
+| 38 | Scan history and error logs | Implemented | Persistent scan history and latest 50 private runs in the automation registry. |
 
 ## Data processing
 
@@ -78,7 +78,7 @@ Evidence map
 | 45 | Original job summary generation | Implemented | Original rule-based summary template, no paid AI. |
 | 46 | Manual approval queue | Implemented | Shared evidence checks for manual transitions, reversible rejection and quarantine, rights and freshness checks on public reads. |
 | 47 | Automatic publishing | Partial | Automatic local activation for eligible private jobs. Public automatic release remains off and requires independent evidence. |
-| 48 | Expired vacancy detection | Implemented | Eligibility checked on read plus minute-by-minute local expiry while running. Feed omissions alone never prove closure. |
+| 48 | Expired vacancy detection | Implemented | Eligibility at read time, local expiry and explicit Jobicy status synchronization. |
 | 49 | Publication rollback | Implemented | Return published jobs to queue or unpublish. No content-version restore. |
 | 50 | Source attribution | Implemented | Credited direct links on listing cards and details. Himalayas application links remain unchanged. |
 | 51 | Data provenance | Partial | Applied seed evidence and registry IDs retained. No active grant for legacy job records. |

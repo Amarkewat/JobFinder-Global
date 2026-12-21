@@ -1,5 +1,17 @@
 # Phase 3 work log
 
+## Phase 3.1H · Verification and handoff
+
+Passed 104 isolated tests, lint, types, production build, desktop and mobile workflow, 46 live route checks and separate Chrome checks. See [report](docs/TEST_REPORT.md).
+
+## Phase 3.1H · Expanded private discovery
+
+104 isolated tests passed after replacing the internal Oracle path. Live Chrome observed a new card after 16 seconds without a reload and public detail remained unavailable. Restored all 33 tables again.
+
+## Phase 3.1H · Approved baseline
+
+Restored 33 tables and verified existing head f31a70c4d982. Baseline full run passed 99 tests, lint, types, production build, mobile and desktop smoke and live routes.
+
 ## Phase 3.1G · Verified local release · 21 December 2026
 
 Seven controlled scans finished on 21 December. The private worker added 194 jobs to the 354 baseline. After the first integration, tightened the pre-send guard, link and quality checks, regional eligibility and degree filters, and added status and scan history integration. Rechecked all stored private URLs and indicators. Verified `./stop.sh`, `./start.sh` twice, unchanged queue state, 99 passing tests via `./scripts/check-project.sh --full`, 46 successful HTTP checks and seven live routes in Chrome at desktop and mobile widths. The post-scan online backup ending 052626807178Z restored all 33 tables. See [results](docs/TEST_REPORT.md).

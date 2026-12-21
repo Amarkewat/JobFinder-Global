@@ -881,7 +881,7 @@ export function AcquisitionPanel() {
       {tab === "ats" && overview && (
         <div className="fields">
           <div className="panel record">
-            <strong>19-Platform ATS Integration &amp; Authorization Matrix</strong>
+            <strong>21-Platform ATS Integration &amp; Authorization Matrix</strong>
             <div className="table-wrap mt-3">
               <table className="mini-table">
                 <thead>

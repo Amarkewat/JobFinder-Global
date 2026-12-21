@@ -9,6 +9,7 @@ from sqlalchemy import select
 from backend.app.ats.adapters import USAJOBS_URL, usajobs_credentials
 from backend.app.automation.feeds import FLOORS, REGIONS, HIMALAYAS, enroll, valid_destination
 from backend.app.automation.local import expire
+from backend.app.automation.catalog import GRANTS
 from backend.app.database import now, open_session
 from backend.app.discovery.job_importer import try_activate_local_job
 from backend.app.extraction.normalizer import classify_location, extract_qualifications_structured, parse_datetime_safe
@@ -85,7 +86,7 @@ def repair(db):
 def setup(db, usa=False):
     if db.get(AppSettings, 1).local_automation != "stopped":
         raise ValueError("Stop the private queue before enrollment")
-    for endpoint in ([USAJOBS_URL] if usa else [url for url in FLOORS if url != USAJOBS_URL]):
+    for endpoint in ([USAJOBS_URL] if usa else [url for url in FLOORS if url != USAJOBS_URL and url not in GRANTS]):
         src = db.scalar(select(Source).where(Source.url == endpoint))
         if not src and endpoint in REGIONS:
             src = add_region(db, endpoint)

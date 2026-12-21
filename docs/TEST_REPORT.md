@@ -1,3 +1,11 @@
+# Phase 3.1H verification · 21 December 2026
+
+- Verified the exact 56-file private 3.1G checkpoint `196154e`. Two restored SQLite backups matched all 33 tables with integrity and foreign keys intact. No migration for H.
+- Alembic check, 104 isolated tests, ESLint, TypeScript and production webpack build passed. The first browser run expected the previous 19-item ATS heading. Updated it to 21 and reran the desktop and mobile workflow successfully. All 46 HTTP checks returned 200. Corrected the separate manual Chrome harness to inspect pause on the automation route. Nine live routes passed at 1366 and 390 pixels including India attribution and the review registry.
+- A managed scheduled scan changed the top card of an already open Chrome homepage after 16 seconds. The document stayed in place. Local detail returned 200 and two public detail reads returned 404. Public search, home facets, export and admin public report were empty. No overlapping fresher and experienced matches.
+- 11:22 IST checkpoint sample during the rolling first cycle. 25 total successes including seven baseline, no failures, 1,428 distinct private API links, 1,427 searchable, 288 primary IN, 297 explicitly IN-eligible, 1,043 primary international and 96 unspecified. Zero government and zero apprenticeship matches. 703 posted today and 1,073 first discovered today. All 1,492 database rows, including 64 legacy review records, matched FTS5 titles and countries.
+- Isolated `.venv/bin/python -m scripts.benchmark_search` with synthetic pending records, two warm-ups and 30 measured FTS5 lookups with filters and 25 results. Median and p95 in milliseconds were 1.50 and 1.79 at 10k, 11.04 and 16.60 at 50k, 22.46 and 31.53 at 100k. This excludes HTTP, visibility joins and rendering. No fixtures entered the workspace database.
+
 # Phase 3.1G verification · 21 December 2026
 
 | Check | Evidence |
@@ -62,7 +70,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Passed 99 isolated Python tests, lint, TypeScript, production build, browser checks and 46 HTTP checks. Seven live scans added 194 local jobs. Both backup restores passed.
+Passed 104 isolated tests, lint, types, production build, mobile and desktop, live routes, isolation, FTS benchmarks and two backup restores.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 

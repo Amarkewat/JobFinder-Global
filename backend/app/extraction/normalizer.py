@@ -117,7 +117,7 @@ _COUNTRY_NAME_PATTERNS: tuple[tuple[str, str], ...] = (
     ("nepal", "NP"),
     ("sri lanka", "LK"),
     ("israel", "IL"),
-    ("south africa", "ZA"),
+    ("south africa", "ZA"), ("nigeria", "NG"), ("kenya", "KE"), ("sverige", "SE"),
     ("argentina", "AR"),
     ("colombia", "CO"),
     ("chile", "CL"),
@@ -520,7 +520,9 @@ def normalize_work_mode(raw: str | None, text: str = "") -> str:
 
 def normalize_employment_type(raw: str | None) -> str:
     low = (raw or "").lower()
-    if "intern" in low or "apprentice" in low or "trainee" in low:
+    if re.search(r"\bapprentice(?:ships?|s)?\b", low):
+        return "Apprenticeship"
+    if re.search(r"\b(?:intern(?:ships?|s)?|trainees?)\b", low):
         return "Internship"
     if "part" in low:
         return "Part-time"
@@ -861,15 +863,21 @@ JOB_CATEGORIES = (
     "operations_support",
     "finance_hr",
     "healthcare_science",
+    "education", "manufacturing", "logistics", "retail", "civil_engineering",
     "general",
 )
 
 _CATEGORY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("education", ("teacher", "professor", "lecturer", "teaching", "educator")),
+    ("manufacturing", ("manufacturing", "machinist", "production operator", "factory", "welder")),
+    ("logistics", ("delivery driver", "supply chain", "warehouse", "logistics", "freight")),
+    ("retail", ("cashier", "retail", "store manager", "store associate")),
+    ("civil_engineering", ("civil engineer", "structural engineer", "site engineer", "construction engineer")),
     ("data_ai", ("data scientist", "data analyst", "data engineer", "machine learning", "ai engineer", "llm", "mlops", "analytics", "bi engineer")),
     ("engineering_it", ("software", "developer", "engineer", "backend", "frontend", "full stack", "fullstack", "devops", "sre", "cloud", "qa", "test", "security", "android", "ios", "embedded", "firmware", "sysadmin", "it support")),
     ("product_design", ("product manager", "product owner", "designer", "ui/ux", "ux ", "ui ", "graphic design", "figma")),
     ("sales_marketing", ("sales", "marketing", "seo", "growth", "business development", "account executive", "sdr", "bdr", "content writer", "copywriter")),
-    ("finance_hr", ("accountant", "finance", "financial", "audit", "payroll", "hr ", "human resources", "recruiter", "talent acquisition", "people ops", "legal")),
+    ("finance_hr", ("banking", "banker", "credit officer", "accountant", "finance", "financial", "audit", "payroll", "hr ", "human resources", "recruiter", "talent acquisition", "people ops", "legal")),
     ("healthcare_science", ("nurse", "doctor", "medical", "pharma", "clinical", "biotech", "chemist", "biology", "healthcare")),
     ("operations_support", ("customer support", "customer success", "support specialist", "operations", "supply chain", "logistics", "coordinator", "executive assistant", "admin")),
 )
@@ -885,9 +893,10 @@ def classify_job_category(
     if api_category and api_category.strip().lower() in JOB_CATEGORIES:
         return api_category.strip().lower()
     hay = " ".join([title or "", api_category or "", " ".join(skills or []), (description or "")[:600]]).lower()
-    for cat, terms in _CATEGORY_RULES:
-        if any(term in hay for term in terms):
-            return cat
+    for text in (title.lower(), hay):
+        for cat, terms in _CATEGORY_RULES:
+            if any(re.search(r"(?<!\w)" + re.escape(term.strip()) + r"(?!\w)", text) for term in terms):
+                return cat
     return "general"
 
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { RegistryPanel } from "./registry";
 import { useState } from "react";
 import { Pause, Play, RefreshCw, Square } from "lucide-react";
 import { request, title } from "@/lib/data";
@@ -99,6 +100,7 @@ export function PrivateScans({ data, emergency, running, busy, refresh }: {
           <div key={label}><dt className="muted text-sm">{label}</dt><dd className="text-xl font-bold">{value.toLocaleString()}</dd></div>
         ))}
       </dl>
+      <RegistryPanel />
       <h4 className="font-semibold">Source schedules</h4>
       <p className="muted text-sm">Times use your local clock. Next scan shows the earliest queue time. Scans run one at a time.</p>
       {data.sources.map((feed) => (

@@ -1,5 +1,21 @@
 # Task register
 
+## Phase 3.1H · Verification and handoff
+
+- [x] Complete Phase 3.1H checks.
+- [ ] Continue the approved local roadmap starting with editorial tools and public projections.
+
+## Phase 3.1H · Expanded private discovery
+
+- [x] Expand reviewed feeds and add live homepage collections.
+- [x] Benchmark isolated FTS5.
+- [ ] Complete integrated checks and H checkpoint.
+
+## Phase 3.1H · Approved baseline
+
+- [x] Verify and push 56 reviewed Phase 3.1G paths.
+- [ ] Validate official permissions and implement expansion.
+
 ## Phase 3.1G · Verified local release · 21 December 2026
 
 - [x] Push the authorized 52-file 3.1F checkpoint to verified private main.
@@ -64,10 +80,10 @@ Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketi
 ## Approval queue
 
 <!-- ai:pending -->
-USAJOBS registration, direct Indian job feed grants, employer identity review, commercial rights and later phases remain outstanding.
+Direct tenant grants, India public recruitment feeds, local account and editorial tools.
 
 <!-- ai:next -->
-Review the local Phase 3.1G checkpoint before any new Git action. Optional USAJOBS setup stays local.
+Develop and verify local editorial review, member access, career tools and sandbox flows.
 
 - [x] **3.1B data remediation, schema & extraction engine upgrades (completed cleanly on live DB after isolated verification)** — Verified online backup (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migrated live SQLite to `f3b19c4d2e10`, quarantined `#1, #3, #4` (removing `#3, #4` from public listings and FTS), rejected `#60–64` HTML nav-page false positives, quarantined `#53`, demoted unsupported `actively_hiring` on `#2, #3`, revoked/paused `#32, #37` (`robots_only`) and disabled/restricted `#56`, fixed bounded required/preferred qualification extraction and country/remote classification without implicit `IN` defaults (`#5->BR`, `#8->FR`, `#16->US`, 46 remote -> `ZZ`), hardened HTML false-job rejection + diagnostics, fixed `review.py` RSS & manual gate enforcement, and added admin quality filters + reversible quarantine/revoke/restore UI controls with audit history (`review_events`).
 - [x] **3.1C intelligent company discovery, priority & verification engine + controlled pilot (completed cleanly locally)** — Migrated live SQLite to `a4c8d1e2b709` (`CompanyWebsiteCandidate`, `DiscoveryBatch`, `DiscoveryBatchItem`, company priority/identity/cooldown/duplicate fields, `CareerSite` relationship/evidence/board-ID fields, `Permission` terms/attribution fields); offline-enriched all `10,053` records (`2,195` missing Indian states filled across `33` states/UTs leaving `445` ambiguous/unmapped; `3,147` industry classifications); scored all `10,053` companies (`P0–P4`); upgraded multi-signal website verifier, 19-platform ATS identifier, segment-bounded career filter, fail-closed terms/privacy discovery, and admin/public UI; executed controlled Batch #1 (`25` companies, `37/100` external HTTP requests -> `2` verified `#131` & `#1640`, `1` `inactive` `#6087` Perceptyne, `22` skipped unknown because Wikidata disallows `/w/api.php` in `robots.txt`).

@@ -186,3 +186,43 @@ The private scheduler has seven endpoint grants across four providers. Every sca
 | 104 [USAJOBS access](https://developer.usajobs.gov/guides/authentication), [limits](https://developer.usajobs.gov/guides/rate-limiting) and [terms](https://developer.usajobs.gov/guides/terms-of-service) | Disabled pending registration. Public Search results have an open data license subject to exceptions. Limit here to one page of 100 public announcements, below 500 per page and 10,000 per query. Show source and link. JobFinder is independent of OPM. | 360 min if enrolled |
 
 No Indian employer or government job portal acquired a new collection grant. NCS and Employment News remain reference or manual paths. [Adzuna](https://developer.adzuna.com/docs/terms_of_service) has separate registration, attribution and commercial trial conditions. Do not assume ongoing rights. The country searches use provider eligibility, including multi-country roles. A country filter does not establish company nationality or an in-country workplace.
+
+## Phase 3.1H · 21 December 2026
+
+| ID | Reviewed endpoint | Scope | Minimum |
+|---|---|---|---|
+| 108 | Dev Global Jobs · India · `https://devglobaljobs.com/api/v1/jobs?limit=100&country=in` | Local only | 180 min |
+| 109 | Jobicy · `https://jobicy.com/api/jobs?count=100` | Local only | 120 min |
+| 110 | Dev Global Jobs · `https://devglobaljobs.com/api/v1/jobs?limit=100` | Local only | 180 min |
+| 111 | Arbetsförmedlingen · JobSearch · `https://jobsearch.api.jobtechdev.se/search?limit=100&offset=0` | Local only | 180 min |
+| 112 | Himalayas remote · JP · `https://himalayas.app/jobs/api/search?country=JP&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 113 | Himalayas remote · SG · `https://himalayas.app/jobs/api/search?country=SG&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 114 | Himalayas remote · QA · `https://himalayas.app/jobs/api/search?country=QA&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 115 | Himalayas remote · ZA · `https://himalayas.app/jobs/api/search?country=ZA&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 116 | Himalayas remote · NG · `https://himalayas.app/jobs/api/search?country=NG&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 117 | Himalayas remote · KE · `https://himalayas.app/jobs/api/search?country=KE&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 118 | Himalayas remote · BR · `https://himalayas.app/jobs/api/search?country=BR&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 119 | Himalayas remote · US · `https://himalayas.app/jobs/api/search?country=US&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 120 | Himalayas remote · GB · `https://himalayas.app/jobs/api/search?country=GB&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 121 | Himalayas remote · CA · `https://himalayas.app/jobs/api/search?country=CA&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 122 | Himalayas remote · AU · `https://himalayas.app/jobs/api/search?country=AU&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 123 | Himalayas remote · DE · `https://himalayas.app/jobs/api/search?country=DE&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 124 | Himalayas remote · FR · `https://himalayas.app/jobs/api/search?country=FR&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 125 | Himalayas remote · AR · `https://himalayas.app/jobs/api/search?country=AR&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 126 | Himalayas remote · CO · `https://himalayas.app/jobs/api/search?country=CO&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 127 | Himalayas remote · PH · `https://himalayas.app/jobs/api/search?country=PH&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 128 | Himalayas remote · ID · `https://himalayas.app/jobs/api/search?country=ID&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 129 | Himalayas remote · MX · `https://himalayas.app/jobs/api/search?country=MX&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 130 | Himalayas remote · NL · `https://himalayas.app/jobs/api/search?country=NL&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 131 | Himalayas remote · ES · `https://himalayas.app/jobs/api/search?country=ES&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+
+- [Dev Global Jobs developer terms](https://devglobaljobs.com/developers) permit free internal and research use. Show [Powered by Dev Global Jobs](https://devglobaljobs.com) alongside direct posting links. Limit to six requests per minute across both queries, below the published 120. First three India pages and first two global pages at most, 100 rows each. No commercial redistribution.
+- [Jobicy API and fair use](https://jobicy.com/jobs-rss-feed) allow internal caching and display with credit and the returned posting link. Public delayed seven-day window, up to two pages via opaque cursor. Six requests per minute here. Synchronize up to four batches of 100 active IDs per cycle with the free `/api/jobs/status` path. Confirmed closures expire, unknown IDs are rechecked. Never request paid ATS URLs.
+- [Swedish Public Employment Service JobSearch](https://data.jobtechdev.se/dataservice/jobsearch/) is CC0. Allow up to two pages per interval, four requests per minute locally, official Platsbanken links only. No higher entitlement assumed. Skip removed advertisements and convert Stockholm timestamps to UTC. Employer contact objects are discarded.
+- [Himalayas search](https://himalayas.app/docs/remote-jobs-api) follows [the existing API agreement](https://himalayas.app/terms). Two requests per minute shared across the host, one recent window per country every six hours. Filter parameters never supply missing location evidence.
+
+### Reviews held
+
+[National Career Service](https://www.ncs.gov.in/pages/govt-job-vacancies.aspx) and [Employment News](https://employmentnews.gov.in/NewEmp/AllJobs.aspx?k=All) remain external references. No verified active Indian government vacancy feed with both scheduled collection and local reuse rights was located. Do not turn aggregate open data into jobs. [Youth4work](https://blogs.youth4work.com/knowledgebase/free-jobs-api-india/) documents search but ongoing storage rights require clarification.
+
+[Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [SmartRecruiters](https://developers.smartrecruiters.com/docs/posting-api) expose employer publishing interfaces. No new independent employer grant was established. Workday, SAP, [Keka](https://developers.keka.com/reference/get_v1-hire-jobs), Darwinbox and other ATS tenants still require identity and use evidence. [Oracle](https://docs.oracle.com/en/cloud/saas/human-resources/farws/api-recruiting-ce-job-requisitions.html) marks its Recruiting CE REST resource internal. JobFinder excludes that resource and accepts only expressly authorized structured boards. Existing [Arbeitnow](https://www.arbeitnow.com/blog/job-board-api) coverage includes ATS-origin listings without any direct tenant entitlement.

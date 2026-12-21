@@ -17,6 +17,7 @@ from ..models import AppSettings, Job, LocalSchedule, Scan, ScanJob, Source
 from ..net import SafeHttpClient
 from ..review import CLOSED, SCAM, log
 from ..safety import is_host_blocked, local_visible, visible
+from .catalog import GLOBAL, GRANTS, INDIA, JOBICY, STATUS, SWEDEN, extract, next_page
 from .feeds import (ARBEITNOW, FLOORS, HIMALAYAS, REGIONS, REMOTE_OK, day_start,
                     earliest, require_feed, valid_destination)
 
@@ -112,17 +113,43 @@ def checked(db, source_id, scan_id):
     return item, require_feed(db, item), scan
 
 
-async def read_feed(endpoint, rpm, client):
-    if endpoint == USAJOBS_URL:
-        return await USAJOBSAdapter().collect(endpoint, client, rpm=rpm, limit=100)
-    robots = await client.check_robots(endpoint, rpm=rpm)
+async def fetch_page(url, rpm, client, allowed):
+    allowed.clear()
+    allowed.update((url, f"https://{urlsplit(url).hostname}/robots.txt"))
+    robots = await client.check_robots(url, rpm=rpm)
     if not robots.allowed:
         if robots.status == "unreachable":
             raise RuntimeError("Robots unavailable")
         raise PermissionError("Blocked by robots")
-    response = await client.fetch(endpoint, rpm=rpm)
-    if response.final_url != endpoint:
+    response = await client.fetch(url, rpm=rpm)
+    if response.final_url != url:
         raise PermissionError("Unexpected endpoint")
+    return response
+
+
+async def read_feed(endpoint, rpm, client, allowed, known, outcome):
+    if endpoint == USAJOBS_URL:
+        return await USAJOBSAdapter().collect(endpoint, client, rpm=rpm, limit=100)
+    if endpoint in (INDIA, GLOBAL, JOBICY, SWEDEN):
+        results, url = [], endpoint
+        while url:
+            response = await fetch_page(url, rpm, client, allowed)
+            payload = json.loads(response.text)
+            rows = payload["hits" if endpoint == SWEDEN else "jobs"]
+            if not isinstance(rows, list) or len(rows) > 100:
+                raise ValueError("Invalid jobs page")
+            page = list(extract(endpoint, rows))
+            if rows and not page:
+                raise ValueError("Unrecognized provider schema")
+            results.extend(page)
+            outcome["pages"] += 1
+            outcome["rejected"] += len(rows) - len(page)
+            # Newest-first. Recheck the head and stop on a fully known page.
+            if page and all(x.requisition_id in known for x in page):
+                break
+            url = next_page(endpoint, outcome["pages"], payload)
+        return results
+    response = await fetch_page(endpoint, rpm, client, allowed)
     payload = json.loads(response.text)
     if endpoint == REMOTE_OK:
         if not isinstance(payload, list) or not payload or not payload[0].get("legal"):
@@ -146,6 +173,13 @@ def ingest(db, source, scan, jobs):
             if link != raw.get("applicationLink") or (raw.get("expiryDate") and not expiry):
                 scan.jobs_rejected += 1
                 continue
+        if source.url in (JOBICY, SWEDEN, GLOBAL, INDIA) and raw["expiryDate"]:
+            expiry = parse_datetime_safe(raw["expiryDate"])
+            if not expiry:
+                scan.jobs_rejected += 1
+                continue
+            if len(str(raw["expiryDate"])) == 10:
+                expiry += timedelta(days=1)
         signals = f"{data.title} {data.description}"
         if (SCAM.search(signals) or CLOSED.search(signals)
                 or data.source_url != source.url or not valid_destination(source.url, link)
@@ -203,33 +237,65 @@ def retry_time(value):
     return now()
 
 
-async def run(source_id, scan_id, *, client_factory=None):
+async def run(source_id, scan_id, *, client_factory=None, robots_cache=None):
     client = None
     try:
         with open_session() as db:
             _, src, _ = checked(db, source_id, scan_id)
-            endpoint, rpm = src.url, min(src.permission.rate_limit_rpm, 2)
+            endpoint = src.url
+            grant = GRANTS.get(endpoint)
+            rpm = min(src.permission.rate_limit_rpm, grant.rpm if grant else 2)
+            known = list(db.scalars(select(Job.requisition_id).where(
+                Job.source_id == source_id, Job.state == "verified", Job.visibility_scope == "private_local"
+            ).order_by(Job.last_checked_at, Job.id).limit(1500))) if grant else []
+            allowed = {endpoint + "?ResultsPerPage=100", f"https://{src.host}/robots.txt"}
+
             def guard(url):
                 # Recheck revocation and stop state after any per-host rate wait.
                 with open_session() as fresh:
                     checked(fresh, source_id, scan_id)
-                expected = endpoint + "?ResultsPerPage=100" if endpoint == USAJOBS_URL else endpoint
-                if url not in (expected, f"https://{urlsplit(endpoint).hostname}/robots.txt"):
+                if url not in allowed:
                     raise PermissionError("Unexpected feed redirect")
 
             client = client_factory() if client_factory else SafeHttpClient(
-                db=db, max_requests=2, before_request=guard)
-        jobs = await read_feed(endpoint, rpm, client)
+                db=db, max_requests=7 if grant else 2, before_request=guard, robots_cache=robots_cache)
+        outcome = {"rejected": 0, "pages": 0}
+        closed = set()
+        if endpoint == JOBICY:
+            ids = [i for i in known if i and i.isascii() and i.isdigit()][:400]
+            for start in range(0, len(ids), 100):
+                batch = ids[start:start+100]
+                res = await fetch_page(STATUS + ",".join(batch), rpm, client, allowed)
+                for row in json.loads(res.text)["jobs"]:
+                    if str(row["id"]) in batch and row["status"] == "closed":
+                        closed.add(str(row["id"]))
+            with open_session() as db:
+                checked(db, source_id, scan_id)
+                for job in db.scalars(select(Job).where(Job.source_id == source_id,
+                        Job.requisition_id.in_(ids), Job.visibility_scope == "private_local",
+                        Job.state == "verified")):
+                    job.last_checked_at = now()
+                    if job.requisition_id in closed:
+                        job.state = "expired"
+                        log(db, "job", job.id, "provider_closed", "verified", "expired")
+                db.commit()
+        jobs = await read_feed(endpoint, rpm, client, allowed, set(known), outcome)
         with open_session() as db:
             item, src, scan = checked(db, source_id, scan_id)
+            scan.jobs_rejected += outcome["rejected"]
             ingest(db, src, scan, jobs)
+            pages = outcome["pages"] or 1
+            if jobs and scan.jobs_saved == scan.jobs_duplicates == 0:
+                raise ValueError("No recognized vacancies")
             src.last_scanned_at = now()
             src.availability_status = "reachable"
             db.add(Scan(source_id=source_id, scan_job_id=scan_id, result="success",
                         found=scan.jobs_extracted, extracted_count=scan.jobs_extracted,
                         duplicates_count=scan.jobs_duplicates, saved_count=scan.jobs_saved,
                         notes="Private scheduled API scan"))
-            scan.status, scan.processed_urls, scan.cursor_index = "completed", 1, 1
+            scan.status = "completed"
+            scan.total_urls = scan.processed_urls = scan.cursor_index = pages
+            scan.notes = f"Private scheduled API scan · {pages} pages · {len(closed)} closed"
             item.successes += 1
             item.duplicates += scan.jobs_duplicates
             item.retry_count, item.last_error = 0, None
@@ -245,6 +311,8 @@ async def run(source_id, scan_id, *, client_factory=None):
                 else:
                     # Never persist an exception message, payload, or request headers.
                     scan.status, scan.error_count = "failed", 1
+                    source = db.get(Source, source_id)
+                    source.availability_status = "restricted" if isinstance(exc, PermissionError) else "error"
                     item.failures += 1
                     item.retry_count += 1
                     limited = any(x["status_code"] == 429 for x in getattr(client, "request_log", []))

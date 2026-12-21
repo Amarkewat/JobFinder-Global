@@ -209,3 +209,60 @@ async def control_feeds(action: Literal["start", "stop", "pause", "resume", "sca
     if action in ("pause", "stop"):
         await automation_manager.cancel_feed()
     return automation_manager.status_snapshot(db)
+
+
+@router.get("/registry")
+def registry(db: DB):
+    """Discover candidates from existing evidence without requesting any candidate URL."""
+    from sqlalchemy import func
+    from ..models import CareerSite, Job, Scan, ScanJob
+    from ..discovery.career_finder import detect_ats_provider, extract_board_identifier
+    from ..safety import local_collection_ready, local_display_permitted, local_visible
+
+    collection = set(db.scalars(select(Source.id).where(Source.enabled, Source.status == "approved",
+                                                       local_collection_ready())))
+    display = set(db.scalars(select(Source.id).where(Source.id.in_(collection), local_display_permitted())))
+    observed = {row.source_id: dict(active=row.n, countries=row.countries, categories=row.categories,
+                                    newest=row.latest) for row in db.execute(
+        select(Job.source_id, func.count().label("n"), func.max(Job.posted_at).label("latest"),
+               func.group_concat(Job.country.distinct()).label("countries"),
+               func.group_concat(Job.job_category.distinct()).label("categories"))
+        .where(local_visible()).group_by(Job.source_id))}
+    schedules = {s.source_id: s for s in db.scalars(select(LocalSchedule))}
+    sources = []
+    urls = set()
+    for source in db.scalars(select(Source).order_by(Source.id.desc())):
+        urls.add(source.url)
+        p, schedule = source.permission, schedules.get(source.id)
+        decision = "Review"
+        reason = "No approved private schedule"
+        if schedule:
+            try:
+                require_feed(db, schedule)
+                decision, reason = "Scheduled", schedule.last_error
+            except PermissionError as exc:
+                reason = str(exc)
+        sources.append(dict(id=source.id, name=source.name, host=source.host, kind=source.kind,
+                            decision=decision, reason=reason, evidence=p.evidence_quality if p else None,
+                            collection=source.id in collection, display=source.id in display,
+                            api=bool(p and p.api_available), rss=bool(p and p.rss_available),
+                            credit=p.attribution_requirements if p else None, rpm=p.rate_limit_rpm if p else None,
+                            successes=schedule.successes if schedule else 0, failures=schedule.failures if schedule else 0,
+                            **observed.get(source.id, {})))
+    candidates = []
+    for site in db.scalars(select(CareerSite).where(CareerSite.discovery_method != "rejected")
+                           .order_by(CareerSite.id.desc()).limit(500)):
+        if site.url in urls:
+            continue
+        provider = site.ats_provider or detect_ats_provider(site.url)
+        candidates.append(dict(host=site.host, provider=provider or site.page_type,
+                               identity=site.verification_status, source=site.source_id,
+                               tenant=extract_board_identifier(provider, site.url), decision="Review"))
+    history = [dict(source=row.source_id, time=row.created_at, result=row.result, added=row.saved_count,
+                    duplicates=row.duplicates_count, rejected=row.jobs_rejected, pages=row.processed_urls)
+               for row in db.execute(select(Scan.source_id, Scan.created_at, Scan.result, Scan.saved_count,
+                                            Scan.duplicates_count, ScanJob.jobs_rejected, ScanJob.processed_urls)
+                                     .join(ScanJob, ScanJob.id == Scan.scan_job_id)
+                                     .where(Scan.notes == "Private scheduled API scan")
+                                     .order_by(Scan.id.desc()).limit(50))]
+    return dict(sources=sources, candidates=candidates, history=history)

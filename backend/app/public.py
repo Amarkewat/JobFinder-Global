@@ -1,10 +1,11 @@
 from datetime import date, datetime, timedelta
+from collections import Counter
 import ipaddress
 import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlalchemy import func, literal, or_, select, text, tuple_
+from sqlalchemy import case, func, literal, or_, select, text, tuple_
 from sqlalchemy.orm import joinedload
 
 from .automation.feeds import day_start
@@ -83,6 +84,31 @@ def _visibility_filter(request: Request, scope: str = "auto"):
     return visible()
 
 
+# Company.sector historically defaults to private even when an aggregator provides no sector.
+# Show an unclassified employer unless we have independent evidence or an explicit legal form.
+_CORPORATE = r"(?i)\b(?:gmbh|ltd|inc|llc|limited|pvt|plc|corp|aktiebolag|sarl|pty)\b"
+
+
+def sector_label(company):
+    if (company.discovery_source == "job_extraction" and company.company_status == "discovered"
+            and company.sector == "private" and not re.search(_CORPORATE, company.name)):
+        return "unclassified"
+    return company.sector
+
+
+def sector_field():
+    return case(((Company.discovery_source == "job_extraction") & (Company.company_status == "discovered")
+                 & (Company.sector == "private") & ~Company.name.regexp_match(_CORPORATE), "unclassified"),
+                else_=Company.sector)
+
+
+def company_visibility(request, scope):
+    if scope != "public" and _is_localhost_request(request):
+        return literal(True)
+    return or_(Company.discovery_source.is_(None), Company.discovery_source != "job_extraction",
+               Company.id.in_(select(Job.company_id).where(visible())))
+
+
 def listing(job: Job) -> dict:
     return {
         **{
@@ -134,7 +160,7 @@ def listing(job: Job) -> dict:
         "attribution_url": job.apply_url if job.ingestion_method in ("public_api", "scheduled_api") else job.source_url,
         "is_local_only": job.visibility_scope == "private_local",
         "company_name": job.company.name,
-        "sector": job.company.sector,
+        "sector": sector_label(job.company),
         "source_name": job.source.name if job.source else None,
     }
 
@@ -167,6 +193,7 @@ def _query_jobs(
     posted_since: date | None = None,
     date_basis: Literal["posted", "discovered"] = "posted",
     industry: Industry | None = None,
+    closing_soon: bool = False,
     recent_days: int | None = None,
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
@@ -232,15 +259,15 @@ def _query_jobs(
     if category:
         query = query.where(
             {
-                "government": Company.sector == "government",
-                "private": Company.sector == "private",
+                "government": sector_field() == "government",
+                "private": sector_field() == "private",
                 "remote": Job.work_mode == "remote",
                 "fresher": Job.is_fresher,
                 "international": Job.country.not_in(("IN", "ZZ")),
             }[category]
         )
     if sector:
-        query = query.where(Company.sector == sector)
+        query = query.where(sector_field() == sector)
     if work_mode:
         query = query.where(Job.work_mode == work_mode)
     if employment_type.strip():
@@ -264,6 +291,8 @@ def _query_jobs(
         query = query.where(Job.experience_min_years >= exp_min)
     if exp_max is not None:
         query = query.where(or_(Job.is_fresher & (exp_max >= 0), Job.experience_min_years <= exp_max))
+    if closing_soon:
+        query = query.where(Job.deadline.between(now().date(), now().date() + timedelta(days=6)))
     if recent_days is not None:
         cutoff = day_start() if recent_days == 1 else now() - timedelta(days=recent_days)
         date_column = Job.created_at if date_basis == "discovered" else Job.posted_at
@@ -294,6 +323,48 @@ def _query_jobs(
     return {"items": [listing(j) for j in rows[:size]], "size": size, "next_cursor": next_cursor}
 
 
+@router.get("/home")
+def home(request: Request, db: DB, scope: Literal["auto", "local", "public"] = "auto"):
+    """Stream one rights-filtered projection. No stored response survives a permission change."""
+    start, current = day_start(), now()
+    query = select(
+        Job.country, Job.eligibility_countries, Job.is_fresher, Job.experience_min_years,
+        Job.work_mode, Job.employment_type, Job.deadline, Job.posted_at, Job.created_at,
+        Job.qualification, Job.required_qualification, Job.preferred_qualification,
+        Job.company_id, Company.name, sector_field().label("sector"), Company.industry, Job.job_category
+    ).join(Company).where(_visibility_filter(request, scope)).execution_options(yield_per=256)
+    totals = Counter()
+    groups = {key: Counter() for key in ("country", "industry", "qualification", "company_id", "job_category")}
+    for job in db.execute(query):
+        totals["latest"] += 1
+        countries = {job.country, *(job.eligibility_countries or "").replace(" ", "").split(",")}
+        for country in countries - {"", "ZZ", None}:
+            groups["country"][country, country] += 1
+        totals["india"] += int("IN" in countries)
+        totals["international"] += int(job.country not in ("IN", "ZZ"))
+        totals[job.sector] += 1
+        totals["remote"] += int(job.work_mode == "remote")
+        totals["fresher"] += int(job.is_fresher)
+        totals["experienced"] += int(not job.is_fresher and (job.experience_min_years or 0) >= 1)
+        totals["internships"] += int("internship" in job.employment_type.lower())
+        totals["apprentice"] += int("apprentice" in job.employment_type.lower())
+        totals["posted"] += int(bool(job.posted_at and start <= job.posted_at <= current))
+        totals["discovered"] += int(start <= job.created_at <= current)
+        totals["closing"] += int(bool(job.deadline and 0 <= (job.deadline - current.date()).days < 7))
+        degrees = {value.strip() for field in (job.qualification, job.required_qualification, job.preferred_qualification)
+                   for value in (field or "").split(",") if value.strip()}
+        for degree in degrees:
+            groups["qualification"][degree, degree] += 1
+        if job.industry:
+            groups["industry"][job.industry, job.industry] += 1
+        if job.job_category:
+            groups["job_category"][job.job_category, job.job_category] += 1
+        groups["company_id"][job.company_id, job.name] += 1
+    return {"counts": dict(totals), "facets": {
+        key: [dict(value=value, label=name, count=count) for (value, name), count in
+              group.most_common(12 if key == "company_id" else 250)] for key, group in groups.items()}}
+
+
 @router.get("/jobs")
 def jobs(
     request: Request,
@@ -322,6 +393,7 @@ def jobs(
     posted_since: date | None = None,
     date_basis: Literal["posted", "discovered"] = "posted",
     industry: Industry | None = None,
+    closing_soon: bool = False,
     recent_days: int | None = Query(None, ge=1, le=365),
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
@@ -334,7 +406,7 @@ def jobs(
         fresher_only=fresher_only, experienced_only=experienced_only,
         employment_type=employment_type, job_category=job_category, qualification=qualification,
         cursor=cursor, salary_min=salary_min, salary_max=salary_max, currency=currency,
-        date_basis=date_basis, posted_since=posted_since, industry=industry, recent_days=recent_days,
+        closing_soon=closing_soon, date_basis=date_basis, posted_since=posted_since, industry=industry, recent_days=recent_days,
         sector=sector, work_mode=work_mode,
     )
 
@@ -378,6 +450,7 @@ def public_export_job_detail(job_id: RecordId, db: DB):
 
 @router.get("/companies")
 def companies(
+    request: Request,
     db: DB,
     pages: Pages,
     q: Search = "",
@@ -385,9 +458,10 @@ def companies(
     state: Search = "",
     industry: Industry | None = None,
     sector: Literal["government", "private"] | None = None,
+    scope: Literal["auto", "local", "public"] = "auto",
     company_status: Literal["discovered", "verified", "actively_hiring"] | None = None,
 ):
-    query = select(Company).where(Company.company_status != "quarantined").order_by(Company.name)
+    query = select(Company).where(Company.company_status != "quarantined", company_visibility(request, scope)).order_by(Company.name)
     if q.strip():
         query = query.where(Company.name.icontains(q.strip(), autoescape=True))
     if country:
@@ -397,18 +471,25 @@ def companies(
     if industry:
         query = query.where(Company.industry == industry)
     if sector:
-        query = query.where(Company.sector == sector)
+        query = query.where(sector_field() == sector)
     if company_status:
         query = query.where(Company.company_status == company_status)
-    return paginate(db, query, pages)
+    return paginate(db, query, pages, lambda c: {
+        "id": c.id, "name": c.name, "display_name": c.display_name, "country": c.country,
+        "state": c.state, "city": c.city, "industry": c.industry, "sector": sector_label(c),
+        "company_status": c.company_status, "description": c.description,
+        "website": c.website if c.website_status == "verified" else None,
+        "website_status": c.website_status,
+    })
 
 
 @router.get("/companies/{company_id}")
-def company_detail(company_id: RecordId, request: Request, db: DB):
+def company_detail(company_id: RecordId, request: Request, db: DB, scope: Literal["auto", "local", "public"] = "auto"):
     company = require(db, Company, company_id)
-    if company.company_status == "quarantined":
+    if company.company_status == "quarantined" or not db.scalar(select(Company.id).where(
+            Company.id == company_id, company_visibility(request, scope))):
         raise HTTPException(404, "Company record is unavailable")
-    vis = _visibility_filter(request, "auto")
+    vis = _visibility_filter(request, scope)
     active_count = int(db.scalar(select(func.count(Job.id)).where(Job.company_id == company.id, vis)) or 0)
     career_pages = []
     if company.website_status == "verified":
@@ -438,7 +519,7 @@ def company_detail(company_id: RecordId, request: Request, db: DB):
         "id": company.id,
         "name": company.name,
         "display_name": company.display_name or company.name,
-        "sector": company.sector,
+        "sector": sector_label(company),
         "country": company.country,
         "state": company.state,
         "district": company.district,
@@ -489,7 +570,7 @@ def public_taxonomy():
             "MBA", "BCom", "MCom", "ITI", "Diploma", "PhD", "Graduate", "Postgraduate", "12th Pass", "10th Pass",
         ],
         "work_modes": ["onsite", "hybrid", "remote"],
-        "employment_types": ["Full-time", "Part-time", "Contract", "Internship", "Temporary"],
+        "employment_types": ["Full-time", "Part-time", "Contract", "Internship", "Apprenticeship", "Temporary"],
     }
 
 

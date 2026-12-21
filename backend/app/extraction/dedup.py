@@ -171,13 +171,14 @@ def resolve_or_create_company(
     existing = db.scalar(select(Company).where(Company.name == clean))
     if existing is not None:
         return existing
+    from ..discovery.india_geo import infer_industry_from_evidence
     comp = Company(
         name=clean,
         sector=sector if sector in ("government", "private") else "private",
         country=(headquarters_country or UNKNOWN_COUNTRY)[:2].upper(),
         state=headquarters_state,
         city=headquarters_city,
-        industry="other",
+        industry=infer_industry_from_evidence(clean, sector=sector)[0],
         company_status="discovered",
         website=None,
         official_domain=None,

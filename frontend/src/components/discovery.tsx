@@ -206,6 +206,9 @@ export function Cards({ jobs }: { jobs: Job[] }) {
             {j.experience_text && <span className="tag">{j.experience_text}</span>}
             {j.salary_text && <span className="tag">{j.salary_text}</span>}
           </div>
+          {j.source_url?.startsWith("https://devglobaljobs.com/") && (
+            <a className="action text-sm" target="_blank" rel="noopener noreferrer" href="https://devglobaljobs.com">Powered by Dev Global Jobs</a>
+          )}
           {j.attribution_url && j.source_name && (
             <a className="muted mb-2 text-sm" target="_blank" rel="noopener noreferrer" href={j.attribution_url}>
               {j.source_name} ↗
