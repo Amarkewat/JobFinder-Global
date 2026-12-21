@@ -356,11 +356,12 @@ def local_eligible():
         .correlate(Job)
         .exists()
     )
-    posted_or_created = func.coalesce(Job.posted_at, Job.local_published_at, Job.created_at)
+    posted_or_created = func.coalesce(Job.posted_at, Job.created_at)
     return (
         unblocked(Job.apply_host)
         & company_ok
         & (employer_endpoint_ok | api_or_feed_ok | manual_ok)
+        & (Job.expires_at.is_(None) | (Job.expires_at > current))
         & (posted_or_created <= current)
         & (func.julianday(posted_or_created) >= func.julianday(current) - days)
         & (func.length(func.trim(Job.location)) > 0)

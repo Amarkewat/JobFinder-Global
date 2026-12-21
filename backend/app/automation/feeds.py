@@ -1,0 +1,98 @@
+"""Reviewed, exact JSON feeds. An API grant and a private schedule are independent."""
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+import json
+import re
+from urllib.parse import unquote, urlsplit
+
+from sqlalchemy import select
+
+from ..ats.adapters import USAJOBS_URL, usajobs_credentials
+from ..database import now
+from ..models import LocalSchedule, Source
+from ..safety import authorized_feed_or_api_source, local_display_permitted, website
+
+REMOTIVE = "https://remotive.com/api/remote-jobs"
+REMOTE_OK = "https://remoteok.com/api"
+HIMALAYAS = "https://himalayas.app/jobs/api"
+ARBEITNOW = "https://www.arbeitnow.com/api/job-board-api"
+REGIONS = {
+    f"{HIMALAYAS}/search?country={country}&exclude_worldwide=true&sort=recent": country
+    for country in ("IN", "AE", "SA")
+}
+# Local polling floors in minutes. Unknown upstream limits are never treated as unlimited.
+FLOORS = {REMOTIVE: 360, REMOTE_OK: 60, HIMALAYAS: 120, ARBEITNOW: 60, USAJOBS_URL: 360,
+          **dict.fromkeys(REGIONS, 360)}
+
+
+def day_start(day=None):
+    """The operator's calendar day, expressed as naive UTC like SQLite timestamps."""
+    local = day or datetime.now().date()
+    return datetime.combine(local, datetime.min.time()).astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def digest(permission):
+    values = {c.name: getattr(permission, c.name) for c in permission.__table__.columns}
+    return sha256(json.dumps(values, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def enroll(db, source):
+    if source.url not in FLOORS or db.get(LocalSchedule, source.id):
+        raise ValueError("Unknown or already enrolled endpoint")
+    minutes = FLOORS[source.url]
+    item = LocalSchedule(source_id=source.id, permission_id=source.permission.id,
+                         endpoint=source.url, grant_digest=digest(source.permission),
+                         interval_minutes=minutes, next_run_at=now())
+    db.add(item)
+    db.flush()
+    require_feed(db, item)
+    item.next_run_at = max(now(), earliest(item, source))
+    return item
+
+
+def require_feed(db, item):
+    if item.suspended or item.endpoint not in FLOORS:
+        raise PermissionError("Schedule requires review")
+    source = db.scalar(select(Source).where(
+        Source.id == item.source_id, Source.url == item.endpoint,
+        Source.host == urlsplit(item.endpoint).hostname, Source.enabled, Source.status == "approved",
+        Source.kind == "api", Source.permitted_method == "api",
+        authorized_feed_or_api_source(), local_display_permitted()))
+    if not source or not source.permission.api_available:
+        raise PermissionError("Source disabled or missing current local API rights")
+    p = source.permission
+    if (p.id != item.permission_id or digest(p) != item.grant_digest
+            or p.robots_status not in ("allowed", "partial") or not p.attribution_requirements):
+        raise PermissionError("Source grant changed. Review before rescheduling")
+    if source.url == USAJOBS_URL and not usajobs_credentials():
+        raise PermissionError("USAJOBS credentials missing")
+    return source
+
+
+def earliest(item, source):
+    last = source.last_scanned_at
+    prior = last + timedelta(minutes=FLOORS[item.endpoint]) if last else datetime.min
+    return max(prior, item.blocked_until or datetime.min)
+
+
+def valid_destination(endpoint, apply_url):
+    """Verify feed-owned canonical job routes without following third-party links."""
+    try:
+        url = urlsplit(website(apply_url))
+    except ValueError:
+        return False
+    path = unquote(url.path)
+    if (len(apply_url) > 2048 or '\\' in path or '//' in path or '..' in path
+            or re.search(r'(?i)(?:https?:|%2f|%5c|[\x00-\x1f])', path)
+            or re.search(r'(?i)(?:https?:|//|(?:^|&)(?:redirect|next|return|url|target|dest)\w*=)', unquote(url.query))):
+        return False
+    if endpoint in (REMOTIVE, REMOTE_OK):
+        return url.hostname == urlsplit(endpoint).hostname and bool(re.fullmatch(r'/remote-jobs/[^?#]+-\d+/?', path))
+    if endpoint == HIMALAYAS or endpoint in REGIONS:
+        return url.hostname == "himalayas.app" and bool(re.fullmatch(r'/companies/[^/]+/jobs/[^/]+/?', path))
+    if endpoint == ARBEITNOW:
+        return url.hostname in {"www.arbeitnow.com", "www.arbeitnow.ch", "www.arbeitnow.fr", "www.arbeitnow.co.uk"} and bool(
+            re.fullmatch(r'/jobs/companies/[^/]+/[^/]+/?', path))
+    if endpoint == USAJOBS_URL:
+        return url.hostname == "www.usajobs.gov" and bool(re.fullmatch(r'/job/\d+/?', path, re.I))
+    return False

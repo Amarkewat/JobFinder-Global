@@ -1,4 +1,6 @@
-# Source registry · 20 December 2026
+# Source registry · 21 December 2026
+
+Phase 3.1G has 107 registered endpoints and seven enrolled private schedules across four providers. The final section lists regional search definitions, rate policies and credit requirements. The earlier registry follows for provenance.
 
 Phase 3.1F update against the local registry (`e7b2c9a4d510`). All 55 original candidate URLs remain present (`#1`–`#55`), alongside the Phase 3.1C–E employer/ATS registry rows (`#56`–`#99`) and five Phase 3.1F API endpoint records (`#100`–`#104`). Ninety-nine legacy/candidate rows plus `#104` USAJOBS Search API (awaiting free local credentials) remain disabled (`enabled=0`). Four documented public developer GET APIs (`#100`–`#103`) are approved strictly for **private localhost search and direct attribution (`private_local`)** with `republication_allowed=0` and `commercial_reuse_allowed=0`. See the [Phase 3.1E pilot report](PHASE_3_1E.md) and [Phase 3.1F local search report](PHASE_3_1F.md).
 
@@ -164,3 +166,23 @@ Rights below extend the display tuple to **collect / store / local_display / reu
 | 104 | USAJOBS Search API · `https://data.usajobs.gov/api/search` | api · api | validated · off | 0 / 1 / 1 / 1 / 0 / 0 | `https://developer.usajobs.gov/API-Reference/GET-api-Search` (`terms_documented`) | partial · API | unchecked · never |
 
 For updates, read current public URLs and structured flags in local read-only mode. Verify catalog membership by normalized URL. Review any new host, path, evidence or restriction for privacy before documenting it. Do not export raw permission notes, internal records, personal contacts or query strings. Keep historical probe evidence separate from later health checks. See [the Phase 3.1 read-only audit](PHASE_3_1_AUDIT.md) for the per-source rights and verification gap assessment of `#32`, `#37`, `#56`, `#57`, and `#58`, and [the Phase 3.1F report](PHASE_3_1F.md) for `#100`–`#104`.
+
+## Phase 3.1G · 21 December 2026
+
+| ID | Search endpoint | Scope | Local poll minimum |
+|---|---|---|---|
+| 105 | Himalayas India · `https://himalayas.app/jobs/api/search?country=IN&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 106 | Himalayas UAE · `https://himalayas.app/jobs/api/search?country=AE&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+| 107 | Himalayas Saudi Arabia · `https://himalayas.app/jobs/api/search?country=SA&exclude_worldwide=true&sort=recent` | Local only | 360 min |
+
+The private scheduler has seven endpoint grants across four providers. Every scan rechecks the live source, permission fingerprint, expiry, revocation, host, block list, robots rules and private reuse. Only official API endpoints are in scope. A published numerical quota and a local polling interval have different meanings.
+
+| Feed | Conditions checked | Local minimum |
+|---|---|---|
+| 100 [Remotive](https://github.com/remotive-com/remote-jobs-api) | Up to four daily reads recommended. More than two requests per minute can be blocked. Maintain the direct job link and credit. Respect the 24-hour delay. No third-party submission or signup wall. | 360 min |
+| 101 [Remote OK](https://remoteok.com/faq) and [JSON notice](https://remoteok.com/api) | Official unauthenticated aggregation feed. Credit Remote OK visibly and link directly to the original posting without nofollow. No numerical poll quota found in the FAQ. | 60 min |
+| 102 and 105–107 [Himalayas](https://himalayas.app/api) and [clause 30A](https://himalayas.app/terms) | Public API for automation and private dashboards. Preserve applicationLink, link and credit Himalayas, remove expired jobs and exclude onward feeds and structured-data export. Unkeyed limits are lower than keyed quotas and unspecified. Respect 429 and cached results. Up to 20 rows per window. | 120 min browse, 360 min per regional query |
+| 103 [Arbeitnow](https://www.arbeitnow.com/blog/job-board-api) and [API metadata](https://www.arbeitnow.com/api/job-board-api) | Developer aggregation, hourly updates, up to 300 jobs per page, including UK and European listings. Direct attributed links. No numerical request quota found in the guide. Commercial use requires a separate arrangement. | 60 min |
+| 104 [USAJOBS access](https://developer.usajobs.gov/guides/authentication), [limits](https://developer.usajobs.gov/guides/rate-limiting) and [terms](https://developer.usajobs.gov/guides/terms-of-service) | Disabled pending registration. Public Search results have an open data license subject to exceptions. Limit here to one page of 100 public announcements, below 500 per page and 10,000 per query. Show source and link. JobFinder is independent of OPM. | 360 min if enrolled |
+
+No Indian employer or government job portal acquired a new collection grant. NCS and Employment News remain reference or manual paths. [Adzuna](https://developer.adzuna.com/docs/terms_of_service) has separate registration, attribution and commercial trial conditions. Do not assume ongoing rights. The country searches use provider eligibility, including multi-country roles. A country filter does not establish company nationality or an in-country workplace.

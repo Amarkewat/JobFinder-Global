@@ -23,3 +23,9 @@ An operator-curated fact can seed a website candidate. Website access or platfor
 ## 3.1F private localhost vs public commercial export split
 
 Documented developer APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) grant free non-commercial GET access with attribution and direct backlinks while prohibiting third-party commercial syndication. Coupling localhost display to `commercial_reuse_allowed` blocked every useful vacancy feed. Phase 3.1F introduces explicit SQL-enforced visibility separation (`Permission.local_display_allowed` + `Job.visibility_scope='private_local'` vs `'public_export'`), allowing localhost research and browsing without exposing non-commercial jobs on public APIs, exports, or future cloud sync (`e7b2c9a4d510`).
+
+## 21 December 2026 · Phase 3.1G
+
+The founder approved continuous private scanning and the prior 52-file checkpoint. The commercial scheduler also permits tasks outside job collection, so a separate private queue shares its event loop, memory guard and emergency stop. A database-specific ownership lock prevents two backends from recovering the same queue. The approved API set has persistent per-endpoint cooldowns. A single current window per source bounds memory and traffic. Deduplication is incremental and SQLite triggers index each new record in the same transaction. This can miss very short-lived jobs between windows. No permission to publish, contact employers, pay for APIs or deploy was added.
+
+Use provider posting timestamps for recency and keep discovery and activation independent. Report unknown locations separately. A country-specific result can include multiple eligible countries. Company headquarters and applicant preferences never supply a missing workplace. See [test evidence](TEST_REPORT.md) and [source terms](SOURCE_REGISTRY.md).

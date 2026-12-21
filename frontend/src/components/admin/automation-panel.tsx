@@ -2,9 +2,12 @@
 import { useEffect, useState } from "react";
 import { AlertOctagon, Pause, Play, Plus, RefreshCw, RotateCcw, Trash2, XCircle } from "lucide-react";
 import { request, type Page } from "@/lib/data";
+import { PrivateScans, type PrivateStatus } from "./local-scans";
 import { api } from "./catalog";
 
 type AutomationStatus = {
+  local: PrivateStatus;
+  feed_worker_busy: boolean;
   automation_enabled: boolean;
   emergency_stop: boolean;
   http_worker_limit: number;
@@ -90,6 +93,13 @@ export function AutomationPanel() {
     };
   }, [version]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setVersion((v) => v + 1);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   async function toggleGlobal(enable: boolean) {
     setBusy(true);
     try {
@@ -102,7 +112,7 @@ export function AutomationPanel() {
         }),
       });
       setStatus(s);
-      setNotice(enable ? "Local automation scheduler enabled." : "Local automation scheduler disabled.");
+      setNotice(enable ? "General tasks enabled." : "General tasks disabled.");
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Toggle failed.");
     } finally {
@@ -189,12 +199,14 @@ export function AutomationPanel() {
     <div className="fields mt-4">
       {notice && <p className="notice">{notice}</p>}
 
+      {status && <PrivateScans data={status.local} running={status.scheduler_running}
+        busy={status.feed_worker_busy} emergency={status.emergency_stop} refresh={refresh} />}
       {status && (
         <div className="panel record">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3>
-                Scheduler: {status.automation_enabled ? "Enabled" : "Disabled (Default)"}
+                General tasks · Scheduler: {status.automation_enabled ? "Enabled" : "Disabled (Default)"}
                 {status.emergency_stop ? " · EMERGENCY STOP ACTIVE" : ""}
               </h3>
               <p className="mt-1">
@@ -210,7 +222,7 @@ export function AutomationPanel() {
                 disabled={busy}
                 onClick={() => toggleGlobal(!status.automation_enabled)}
               >
-                {status.automation_enabled ? "Disable automation" : "Enable automation"}
+                {status.automation_enabled ? "Disable general tasks" : "Enable general tasks"}
               </button>
               <button type="button" className="btn" disabled={busy} onClick={recoverCrashed}>
                 <RotateCcw size={15} /> Crash recovery

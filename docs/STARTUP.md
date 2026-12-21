@@ -9,6 +9,8 @@ cd /Users/amar/Downloads/JobFinder
 
 Open [JobFinder Global](http://localhost:3000/), [local admin](http://localhost:3000/admin) or the [API documentation](http://127.0.0.1:8000/docs). The services run in the background. To shut down both services, run `./stop.sh` from the same directory.
 
+The backend owns one private scan worker. Starting services resumes saved running schedules after cooldown. Stopping services shuts down that worker. Use [Admin → Automation](http://localhost:3000/admin/automation) to pause or stop scanning while keeping the website available. Check `/health` for `scheduler_running` and `private_scanning`. The general automation flag is independent.
+
 ## VS Code
 
 - **F5** with **JobFinder Global** selected starts both services and opens Chrome.

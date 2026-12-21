@@ -20,21 +20,21 @@ Evidence map
 | 2 | Indian state-wise and city-wise job search | Partial | State selector and location search work. City filtering is also available in the jobs API. |
 | 3 | Government jobs | Implemented | Government category and sector filter. |
 | 4 | Private jobs | Implemented | Private category and sector filter. |
-| 5 | Fresher jobs | Implemented | Fresher category, flags and experience controls. |
-| 6 | Experienced jobs | Implemented | Dedicated `/experienced-jobs` route, `experienced_only=true`, and min/max experience range filters (`341` live local roles). |
+| 5 | Fresher jobs | Implemented | 20 active fresher roles in the 21 December snapshot. Positive minimum experience excludes fresher status. |
+| 6 | Experienced jobs | Implemented | 202 active roles with documented positive experience minimum. No fresher overlap. Unknown requirements stay unclassified. |
 | 7 | IT and non-IT jobs | Implemented | Structured `job_category` classifier (`engineering_it`, `data_ai`, `product_design`, `sales_marketing`, `finance_hr`, `operations_support`, `healthcare_science`, `general`), public filter, and FTS5 coverage. |
-| 8 | Remote and hybrid jobs | Implemented | Work mode field, remote category (`158` live remote roles) and hybrid filter (`8` live hybrid roles). |
-| 9 | Internships and apprenticeships | Partial | Dedicated `/internships` route (`9` live internships) plus API `employment_type=Internship`; separate apprenticeship workflow remains open. |
-| 10 | International and visa sponsorship jobs | Partial | Outside-India view exists. No sponsorship field or verification. |
+| 8 | Remote and hybrid jobs | Implemented | Remote and hybrid filters. 233 remote and 12 hybrid in the 21 December snapshot. |
+| 9 | Internships and apprenticeships | Partial | 14 active internships. Separate apprenticeship workflow remains open. |
+| 10 | International and visa sponsorship jobs | Partial | 458 primary non-IN job codes. Unknown countries are separate. Visa sponsorship verification is still open. |
 | 11 | Walk-in interviews | Planned | Requires event dates, attendance details and expiry rules. |
-| 12 | Official application links | Partial | Links render. The historical pilot destinations still need employer evidence. |
+| 12 | Official application links | Partial | Direct HTTPS provider posting links, credit and destination validation. Individual employer confirmation remains separate. |
 
 ## Company discovery
 
 | ID | Capability | Status | Evidence or remaining scope |
 |---:|---|---|---|
 | 13 | Indian company database | Implemented | 10,027 Indian employers including 10,000 GLEIF records. 472 Indian records lack state data. |
-| 14 | Worldwide company database | Partial | Country fields support other countries (`53` non-IN rows). National-scale ingestion covers India only. |
+| 14 | Worldwide company database | Partial | Multi-country sourcing and explicit eligibility. Worldwide registry coverage remains incomplete. |
 | 15 | Bulk CSV, XLSX and JSON import | Implemented | Import preview, mapping, chunking, resume, errors and export. |
 | 16 | Official website discovery | Partial | 32 applied website seeds, 30 new verified sites, 10,044 remaining missing seeds and two identity conflicts. |
 | 17 | Company identity verification | Partial | Five existing entities matched by registration ID. Conflicting names and domains require review. Seed references survive checks. |
@@ -54,16 +54,16 @@ Evidence map
 | 26 | Official career page scanner | Implemented | Career scanner and manual candidate approval. Employer sources remain disabled. |
 | 27 | ATS detection | Implemented | 19 ATS and format capabilities, 12 fixture-tested adapters. Five live signals including Keka and Darwinbox link hints, zero verified vendor boards. |
 | 28 | RSS and Atom integration | Implemented | RSS and Atom parser. Only RSS has a recorded live pilot. |
-| 29 | Authorized API integration | Implemented | Documented local-only GET APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) live under `private_local` scope plus key-gated `USAJOBSAdapter` (`#104`) and ATS JSON/RSS parsers. |
+| 29 | Authorized API integration | Implemented | Seven scheduled windows across four providers. USAJOBS uses server-only registered credentials and is disabled pending setup. |
 | 30 | Sitemap discovery | Implemented | Robots sitemap hints and bounded traversal. |
 | 31 | JSON-LD JobPosting extraction | Implemented | Schema.org parser with test coverage. |
 | 32 | Permitted HTML extraction | Implemented | HTTPX and BeautifulSoup for permitted HTML. |
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
-| 35 | Source permission management | Implemented | `104` registered sources: `4` local-only public APIs (`1/1/1/1/0/0`), `#104` USAJOBS (`0/1/1/1/0/0` pending env keys), `99` disabled legacy/employer sources (`32` unsent drafts); `local_display_allowed` enforced cleanly separately from commercial reuse and republication. |
+| 35 | Source permission management | Implemented | 107 registered endpoints. Seven reviewed private schedules, 99 legacy holds and one registered-key hold. No scheduled feed has commercial or publication rights. |
 | 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
-| 37 | Scan scheduling | Implemented | Persistent task intervals. Disabled by default. |
-| 38 | Scan history and error logs | Implemented | Scan history, failures, retry queue and task logs. |
+| 37 | Scan scheduling | Implemented | Separate private queue, provider cooldowns, retry, recovery, single worker and start, pause, resume and stop controls. |
+| 38 | Scan history and error logs | Implemented | Persistent scan jobs and task executions. Dashboard includes timestamps, retry and duplicate totals. |
 
 ## Data processing
 
@@ -72,15 +72,15 @@ Evidence map
 | 39 | Job normalization | Implemented | Bounded required/preferred qualification parser, explicit country/remote-scope normalization (`UNKNOWN_COUNTRY='ZZ'` removes `"IN"` fallback) and HTML false-vacancy filters with diagnostics. |
 | 40 | Duplicate detection | Implemented | Canonical URLs, fingerprints, requisition checks and source references. |
 | 41 | Employer verification | Partial | Identity evidence checked. Grant and application ownership still require operator judgment. |
-| 42 | Official application verification | Partial | Exact employer or ATS link checks. No qualifying pilot records. |
+| 42 | Official application verification | Partial | Provider-specific destination checks and employer evidence controls. No claim of end-to-end employer validation for aggregator feeds. |
 | 43 | Scam indicators | Implemented | Rule-based flags only. No guarantee against fraud. |
-| 44 | Job freshness verification | Implemented | Posting age, deadline and evidence rules. |
+| 44 | Job freshness verification | Implemented | Provider posting and first discovery dates, deadline and exact expiry gates. Local calendar-day filters. |
 | 45 | Original job summary generation | Implemented | Original rule-based summary template, no paid AI. |
 | 46 | Manual approval queue | Implemented | Shared evidence checks for manual transitions, reversible rejection and quarantine, rights and freshness checks on public reads. |
-| 47 | Automatic publishing | Partial | Rule engine and settings exist. Live activation blocked by missing evidence and approval. |
-| 48 | Expired vacancy detection | Implemented | Deadlines, permission removal, direct removal and explicit closure. Outages remain inconclusive. |
+| 47 | Automatic publishing | Partial | Automatic local activation for eligible private jobs. Public automatic release remains off and requires independent evidence. |
+| 48 | Expired vacancy detection | Implemented | Eligibility checked on read plus minute-by-minute local expiry while running. Feed omissions alone never prove closure. |
 | 49 | Publication rollback | Implemented | Return published jobs to queue or unpublish. No content-version restore. |
-| 50 | Source attribution | Implemented | Source name, references and links in job responses and summaries. |
+| 50 | Source attribution | Implemented | Credited direct links on listing cards and details. Himalayas application links remain unchanged. |
 | 51 | Data provenance | Partial | Applied seed evidence and registry IDs retained. No active grant for legacy job records. |
 
 ## User features
@@ -91,7 +91,7 @@ Evidence map
 | 53 | Email authentication | Planned | Proposed identity provider flow. |
 | 54 | User profile | Planned | Needs authenticated identity and privacy controls. |
 | 55 | Saved jobs | Implemented | Browser-local bookmarks, no account synchronization. |
-| 56 | Advanced job filters | Implemented | FTS5, work mode, recency (`1d/7d/30d`), fresher/experienced, internship/employment type, 8 `job_category` role buckets, qualification, salary, industry, country/state/city, and cursor pagination across `354` live local jobs. |
+| 56 | Advanced job filters | Implemented | FTS5, location and eligibility, work mode, posted or discovered recency, distinct experience filters, exact normalized qualification matches and cursor pagination. |
 | 57 | Personalized recommendations | Planned | Needs consent and evaluated ranking. |
 | 58 | Application tracker | Planned | Private per-user records. |
 | 59 | Interview calendar | Planned | Candidate-controlled event calendar. |
@@ -180,11 +180,11 @@ Evidence map
 | 122 | Advertisement management | Planned | Ad inventory and placement controls pending. |
 | 123 | CMS management | Planned | CMS roles and review queue pending. |
 | 124 | Customer support | Partial | Local contact inbox only. No ticketing or outbound replies. |
-| 125 | System health monitoring | Implemented | Local readiness, API and worker metrics. |
+| 125 | System health monitoring | Implemented | Local service readiness, queue status, host limits, live worker activity and process memory. |
 | 126 | Security monitoring | Partial | Local safeguards and failures. No central security alerting. |
 | 127 | Database backups | Implemented | Verified SQLite backup script and optional task. |
 | 128 | Audit logs | Partial | Review history and task executions. No full operator audit trail. |
-| 129 | Emergency automation stop | Implemented | Global stop and task cancellation controls. |
+| 129 | Emergency automation stop | Implemented | Global emergency latch cancels private and general work and turns off automatic publishing. |
 | 130 | Cloud synchronization dashboard | Blocked | No linked cloud or sync infrastructure. |
 
 ## Website design

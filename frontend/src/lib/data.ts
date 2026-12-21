@@ -60,6 +60,8 @@ export type Job = {
   skills?: string | null;
   graduation_batch?: string | null;
   vacancy_count?: number | null;
+  attribution_url?: string | null;
+  discovered_at?: string | null;
   posted_at?: string | null;
   source_url?: string | null;
   source_name?: string | null;
@@ -97,7 +99,7 @@ export const title = (value: string) =>
 export const label = (category: Category) => title(category) + " jobs";
 export const categoriesPath = (category: Category) => "/" + category + "-jobs";
 export const countryName = (code: string) => {
-  if (!code || code === "ZZ") return "Global / Unspecified";
+  if (!code || code === "ZZ") return "Country unspecified";
   try {
     return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code;
   } catch {

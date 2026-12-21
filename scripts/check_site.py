@@ -49,7 +49,8 @@ def check_site(client):
         if results["items"]:
             page(f"/{resource}/{results['items'][0]['id']}")
     for path in ("pricing", "saved", "contact", "about", "remote-jobs", "government-jobs",
-                 "fresher-jobs", "private-jobs", "international-jobs"):
+                 "fresher-jobs", "private-jobs", "international-jobs", "internships", "experienced-jobs",
+                 "external-search", "jobs?recent_days=1", "jobs?recent_days=1&date_basis=discovered"):
         page("/" + path)
     get("/api/v1/admin/stats")
     dashboard = page("/admin")

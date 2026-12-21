@@ -189,3 +189,18 @@ All admin acquisition endpoints below are relative to `/api/v1/admin/acquisition
 - `GET /api/v1/external-search-links` returns dynamically parameterized search links across 16 platforms (LinkedIn, Naukri, Indeed, foundit, Glassdoor, Wellfound, Internshala, Cutshort, Hirist, Instahyre, TimesJobs, Freshersworld, GulfTalent, Bayt, NaukriGulf, FreshersNow) for `q`, `location`, `work_mode`, and `fresher_only` without scraping restricted hosts.
 - `GET /api/v1/admin/sources/scan-summary` and `POST /api/v1/admin/sources/{id}/scan-now?auto_activate_local=...` surface permission readiness (`can_scan_locally`, `collection_allowed`, `local_display_allowed`, `commercial_reuse_allowed`), run permitted local collection, and keep `GET /api/v1/admin/reports/export?kind=jobs&scope=public|all` safely partitioned (`scope=public` hides `private_local` rows).
 - `POST /api/v1/admin/job-imports/{manual|urls|upload|batches/{id}/execute}`, `GET /api/v1/admin/job-imports/{batches|fields}` & `POST /api/v1/admin/jobs/{id}/{activate-local|deactivate-local}` support manual factual entry, zero-scrape URL references, streaming CSV/XLSX/JSON batch imports with expiry checks (`max_rows=500`), and `.gov`/`.gov.in` sector inference.
+
+## Phase 3.1G · local scheduling and dates
+
+Use the existing loopback JSON guards. All paths below are under `/api/v1`. UTC timestamps have no suffix in SQLite and the FastAPI output. Frontend date labels use local time.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | /admin/automation/status | General scheduler flags and PID, `feed_worker_busy`, and `local` with state, counts, sources, intervals, errors, last attempts, next runs and a boolean USAJOBS check. |
+| POST | /admin/automation/local/{action} | Send an empty JSON object. The allowed actions are start, stop, pause, resume, scan and reset. Reset clears the emergency latch only. Scan requires running mode. |
+| PUT | /admin/automation/local/interval/{source_id} | Send an integer `minutes` at least the source minimum and at most 43200. Cannot shorten cooldowns. |
+| POST | /admin/automation/emergency-stop | Stop both queues, cancel work and turn off automatic publishing. |
+| GET | /jobs | The default order is newest activation. `posted_since` always uses the original posting date. `recent_days=1` defaults to posted today. Add `date_basis=discovered` for first discovery today. Other durations are rolling periods. |
+| GET | /jobs | `country` is the primary code. `eligible_in` also includes explicitly listed eligibility codes and powers the region selector. The international category excludes IN and ZZ. Experienced requires a positive recorded minimum and excludes freshers. Qualification filters match normalized degree tokens. |
+
+A listing includes `posted_at`, `discovered_at`, `attribution_url`, required and preferred qualifications, remote scope and eligibility evidence. The public export and public-scope detail endpoints retain the stricter publication predicate.

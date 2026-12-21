@@ -91,7 +91,7 @@ async def test_local_vs_public_separation_and_permission_decoupling(api):
         with pytest.raises(PermissionError):
             can_automate_source(session, sid)  # Commercial automation remains blocked!
 
-    today_iso = now().date().isoformat()
+    posted = now().isoformat()
     sample_payload = {
         "0-legal-notice": "Remotive API attribution terms",
         "jobs": [
@@ -103,7 +103,7 @@ async def test_local_vs_public_separation_and_permission_decoupling(api):
                 "category": "Software Development",
                 "tags": ["Python", "FastAPI", "SQL"],
                 "job_type": "full_time",
-                "publication_date": f"{today_iso}T08:00:00",
+                "publication_date": posted,
                 "candidate_required_location": "Worldwide, India",
                 "description": "<p>Build scalable REST APIs in Python and SQL. B.Tech preferred. 4+ years experience.</p>",
             },
@@ -115,7 +115,7 @@ async def test_local_vs_public_separation_and_permission_decoupling(api):
                 "category": "Data",
                 "tags": ["Python", "Machine Learning"],
                 "job_type": "internship",
-                "publication_date": f"{today_iso}T09:00:00",
+                "publication_date": posted,
                 "candidate_required_location": "Bengaluru, India",
                 "description": "<p>Open to freshers and final year graduates in BCA or BSc.</p>",
             },
@@ -427,6 +427,7 @@ def test_migration_c2e4_to_e7b2_roundtrip_and_backup_restore(tmp_path, monkeypat
         conn.execute(text("INSERT INTO jobs (id, company_id, source_id, title, location, country, work_mode, employment_type, is_fresher, description, apply_url, apply_host, state, created_at) VALUES (1,1,1,'Existing Role','Mumbai','IN','onsite','Full-time',0,'Existing desc','https://seed.example/jobs/1','seed.example','pending',CURRENT_TIMESTAMP)"))
 
     command.upgrade(cfg, "e7b2c9a4d510")
+    command.upgrade(cfg, "head")
     command.check(cfg)
     with engine.connect() as conn:
         assert conn.execute(text("SELECT visibility_scope FROM jobs WHERE id=1")).scalar() == "public_export"
@@ -439,5 +440,6 @@ def test_migration_c2e4_to_e7b2_roundtrip_and_backup_restore(tmp_path, monkeypat
 
     command.downgrade(cfg, "c2e4f8a1d309")
     command.upgrade(cfg, "e7b2c9a4d510")
+    command.upgrade(cfg, "head")
     command.check(cfg)
     engine.dispose()

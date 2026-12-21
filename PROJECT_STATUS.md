@@ -1,4 +1,20 @@
-# Local snapshot · 20 December 2026
+# Local snapshot · 21 December 2026
+
+## Phase 3.1G · Verified local release · 21 December 2026
+
+[Test evidence](docs/TEST_REPORT.md) · [Automation](docs/AUTOMATION.md) · [Source terms](docs/SOURCE_REGISTRY.md)
+
+The local application is running on schema `f31a70c4d982`. Seven private schedules across four providers completed their first cycle with zero failures. 493 parsed, 194 new, 249 duplicate and 50 rejected. The 549 unique API jobs comprise **548 locally searchable** and one older pending record. All 64 legacy audit records remain separate. SQLite and FTS5 each contain 613 rows. General automation and automatic publishing are off. Public export is zero. The pre-existing manual publishing switch remains on with all publication gates intact.
+
+Primary location totals are 18 India, 458 other known countries and 72 unspecified. 21 jobs explicitly include India in location or eligibility. 158 active jobs were posted today and 194 first discovered today. Experience results are 20 fresher, 202 with a positive minimum and zero overlap. All 144 original features remain tracked. Checks passed including 99 tests, build, 46 HTTP checks, live private acceptance, restart and both restores.
+
+## Phase 3.1G · Worker verification · 21 December 2026
+
+Upgraded to f31a70c4d982 after a disposable round trip. Private scanning started from /admin/automation with seven enrolled feeds. General tasks and publishing remain off.
+
+## Phase 3.1G · Checkpoint and review
+
+Private main verified at `d5512daa47463656123586bf309289c3492baf26`. Phase 3.1F baseline has 355 API records and 354 active local jobs. Schema e7b2c9a4d510.
 
 ## Phase 3.1F · 20 December 2026
 
@@ -60,10 +76,10 @@ Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backu
 - **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Phase 3.1F complete locally with schema e7b2c9a4d510. Four attributed public APIs feed 354 genuine jobs exclusively in localhost search while zero private jobs leak into public exports.
+Phase 3.1G running locally with seven private schedules. General automation and automatic publishing disabled.
 
 <!-- ai:implemented -->
-Added Permission local display rights, separate localhost visibility scope, Remotive Remote OK Himalayas and Arbeitnow public API activation, manual CSV XLSX JSON URL job importer, Scan Now panel, 16 external job board links, and dedicated internships and experienced views.
+Seven successful live scans added 194 vacancies. 548 private jobs searchable. Dashboard controls, automatic homepage refresh, separate posting and discovery dates, indexed search and restart recovery verified.
 
 ### Evidence and exceptions
 

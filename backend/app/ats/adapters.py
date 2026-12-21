@@ -662,6 +662,17 @@ class TeamtailorAdapter:
         return jobs
 
 
+USAJOBS_URL = "https://data.usajobs.gov/api/search"
+
+
+def usajobs_credentials():
+    key = os.getenv("USAJOBS_API_KEY", "").strip()
+    agent = os.getenv("USAJOBS_USER_AGENT", "").strip()
+    if re.fullmatch(r"[!-~]{1,512}", key) and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", agent) and agent.isascii():
+        return key, agent
+    return None
+
+
 class USAJOBSAdapter:
     """Official US Federal OPM USAJOBS API adapter (17 U.S.C. 105 public domain data, requires free local API key)."""
 
@@ -682,16 +693,13 @@ class USAJOBSAdapter:
     ) -> list[ExtractedJobData]:
         from .feeds import extract_public_api_jobs
 
-        api_key = os.environ.get("USAJOBS_API_KEY", "").strip()
-        user_agent = os.environ.get("USAJOBS_USER_AGENT", "").strip()
-        if not api_key or not user_agent:
-            raise PermissionError(
-                "USAJOBS Search API requires free local credentials (USAJOBS_API_KEY and USAJOBS_USER_AGENT) in environment"
-            )
-        api_url = url if "data.usajobs.gov/api/" in url.lower() else f"https://data.usajobs.gov/api/search?ResultsPerPage={max(1, min(limit, 100))}"
-        if "ResultsPerPage=" not in api_url and "/api/search" in api_url.lower():
-            sep = "&" if "?" in api_url else "?"
-            api_url = f"{api_url}{sep}ResultsPerPage={max(1, min(limit, 100))}"
+        credentials = usajobs_credentials()
+        if not credentials:
+            raise PermissionError("Configure USAJOBS_API_KEY and USAJOBS_USER_AGENT in the local backend")
+        if url != USAJOBS_URL:
+            raise PermissionError("USAJOBS credentials are restricted to the official Search API")
+        api_key, user_agent = credentials
+        api_url = f"{url}?ResultsPerPage={max(1, min(limit, 100))}"
         robots = await client.check_robots(api_url, rpm=rpm)
         if not robots.allowed:
             raise PermissionError(f"USAJOBS API disallowed by robots.txt ({robots.notes})")
@@ -704,4 +712,4 @@ class USAJOBSAdapter:
                 "Authorization-Key": api_key,
             },
         )
-        return extract_public_api_jobs(resp.text, api_url, default_company=company_name, limit=limit)
+        return extract_public_api_jobs(resp.text, url, default_company=company_name, limit=limit)

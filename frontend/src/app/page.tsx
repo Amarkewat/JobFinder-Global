@@ -1,3 +1,4 @@
+import { FeedRefresh } from "@/components/feed-refresh";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Cards, Categories, Empty, Offline, SearchBox } from "@/components/discovery";
@@ -8,6 +9,7 @@ export default async function Home() {
   const data = await read<Page<Job>>("jobs?size=6");
   return (
     <>
+      <FeedRefresh />
       <section className="hero">
         <div className="hero-content wrap">
           <h1>

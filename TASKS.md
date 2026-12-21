@@ -1,5 +1,24 @@
 # Task register
 
+## Phase 3.1G · Verified local release · 21 December 2026
+
+- [x] Push the authorized 52-file 3.1F checkpoint to verified private main.
+- [x] Finish private schedules, admin controls and recovery, source restrictions, attribution, automatic activation, FTS, date and quality fixes.
+- [x] Complete seven scheduled live windows, prove same-document refresh and isolation, verify post-run backup, restart and full suite.
+- [ ] Optional founder review of the Phase 3.1G local checkpoint. No separate authorization to push this new work.
+- [ ] Optional USAJOBS credentials through the local terminal. Direct Indian government and employer feed grants remain outstanding. Preserve existing outreach holds.
+
+## Phase 3.1G · Worker verification · 21 December 2026
+
+- [x] Separate scheduled feed rights and persistent queue. Connect admin controls, local date filters, link validation, expiry and homepage refresh.
+- [x] Observe a real vacancy appear automatically in the open page, search and private scope.
+- [ ] Finish full checks and record final counts.
+
+## Phase 3.1G · Checkpoint and review
+
+- [x] Verify manifest, exclusions, private remote and 52-file commit.
+- [ ] Implement and test separate private scheduling and local activation.
+
 ## Phase 3.1F · 20 December 2026
 
 - [x] Audit `safety.py`, decouple `local_display_allowed` + `Job.visibility_scope='private_local'` from `public_export` / `commercial_reuse_allowed`, and upgrade SQLite to `e7b2c9a4d510`.
@@ -45,10 +64,10 @@ Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketi
 ## Approval queue
 
 <!-- ai:pending -->
-Direct Indian employer written consents, optional free USAJOBS developer registration, commercial republication permissions, and all Phase 4 to 13 features remain unapproved.
+USAJOBS registration, direct Indian job feed grants, employer identity review, commercial rights and later phases remain outstanding.
 
 <!-- ai:next -->
-Founder review of Phase 3.1F local search at localhost port 3000, optional free USAJOBS credential setup, or next approved employer outreach and Phase 4 planning.
+Review the local Phase 3.1G checkpoint before any new Git action. Optional USAJOBS setup stays local.
 
 - [x] **3.1B data remediation, schema & extraction engine upgrades (completed cleanly on live DB after isolated verification)** — Verified online backup (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migrated live SQLite to `f3b19c4d2e10`, quarantined `#1, #3, #4` (removing `#3, #4` from public listings and FTS), rejected `#60–64` HTML nav-page false positives, quarantined `#53`, demoted unsupported `actively_hiring` on `#2, #3`, revoked/paused `#32, #37` (`robots_only`) and disabled/restricted `#56`, fixed bounded required/preferred qualification extraction and country/remote classification without implicit `IN` defaults (`#5->BR`, `#8->FR`, `#16->US`, 46 remote -> `ZZ`), hardened HTML false-job rejection + diagnostics, fixed `review.py` RSS & manual gate enforcement, and added admin quality filters + reversible quarantine/revoke/restore UI controls with audit history (`review_events`).
 - [x] **3.1C intelligent company discovery, priority & verification engine + controlled pilot (completed cleanly locally)** — Migrated live SQLite to `a4c8d1e2b709` (`CompanyWebsiteCandidate`, `DiscoveryBatch`, `DiscoveryBatchItem`, company priority/identity/cooldown/duplicate fields, `CareerSite` relationship/evidence/board-ID fields, `Permission` terms/attribution fields); offline-enriched all `10,053` records (`2,195` missing Indian states filled across `33` states/UTs leaving `445` ambiguous/unmapped; `3,147` industry classifications); scored all `10,053` companies (`P0–P4`); upgraded multi-signal website verifier, 19-platform ATS identifier, segment-bounded career filter, fail-closed terms/privacy discovery, and admin/public UI; executed controlled Batch #1 (`25` companies, `37/100` external HTTP requests -> `2` verified `#131` & `#1640`, `1` `inactive` `#6087` Perceptyne, `22` skipped unknown because Wikidata disallows `/w/api.php` in `robots.txt`).

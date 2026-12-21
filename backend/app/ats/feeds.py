@@ -224,10 +224,16 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
             desc_obj = entry.get("MatchedObjectDescriptor") or {}
             title = str(desc_obj.get("PositionTitle") or "").strip()
             apply_uris = desc_obj.get("ApplyURI") or []
-            apply_url = str(apply_uris[0] if apply_uris else desc_obj.get("PositionURI") or "").strip()
+            apply_url = str(desc_obj.get("PositionURI") or (apply_uris[0] if apply_uris else None) or "").strip()
             if not title or not apply_url:
                 continue
-            org = str(desc_obj.get("OrganizationName") or default_company or "U.S. Government").strip()
+            org = str(desc_obj.get("OrganizationName") or default_company or "").strip()
+            if not org:
+                continue
+            try:
+                apply_url = website(apply_url)
+            except ValueError:
+                continue
             loc_str = str(desc_obj.get("PositionLocationDisplay") or "United States")
             rem = desc_obj.get("PositionRemuneration") or []
             s_min = float(rem[0]["MinimumRange"]) if rem and rem[0].get("MinimumRange") else None
@@ -271,12 +277,15 @@ def extract_public_api_jobs(json_text: str, source_url: str, *, default_company:
         is_himalayas = "himalayas.app" in host or "applicationLink" in item
         raw_url = str(
             (item.get("applicationLink") if is_himalayas else None)
+            or (item.get("url") if host == "remoteok.com" else None)
             or item.get("apply_url")
             or item.get("url")
             or item.get("applicationLink")
             or item.get("guid")
             or ""
         ).strip()
+        if host == "himalayas.app" and raw_url != item.get("applicationLink"):
+            continue
         if not title or not raw_url:
             continue
         try:

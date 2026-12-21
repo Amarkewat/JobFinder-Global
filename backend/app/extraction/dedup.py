@@ -199,6 +199,7 @@ def save_candidate_to_drafts(
     extraction_method: str = "scanner",
     visibility_scope: str = "private_local",
     source_evidence: str | None = None,
+    commit: bool = True,
 ) -> tuple[Job, bool]:
     """Save extracted job as a pending draft or attach source reference to existing canonical job.
 
@@ -244,6 +245,9 @@ def save_candidate_to_drafts(
     )
     if dup is not None:
         job = dup.job
+        # Never enrich public records or a different source from a private feed.
+        if visibility_scope == "private_local" and (job.visibility_scope != visibility_scope or job.source_id != source_id):
+            return job, False
         # Enrich only missing factual metadata without overwriting verified copy
         if not job.requisition_id and data.requisition_id:
             job.requisition_id = data.requisition_id
@@ -267,7 +271,10 @@ def save_candidate_to_drafts(
             extraction_method=extraction_method,
             raw_payload=data.raw_data,
         )
-        db.commit()
+        if commit:
+            db.commit()
+        else:
+            db.flush()
         return job, False
 
     skills_str = ", ".join(data.skills) if data.skills else None
@@ -358,5 +365,8 @@ def save_candidate_to_drafts(
         extraction_method=extraction_method,
         raw_payload=data.raw_data,
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return job, True

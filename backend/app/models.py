@@ -241,6 +241,7 @@ class Job(Record):
     skills: Mapped[str | None] = mapped_column(Text, default=None)
     graduation_batch: Mapped[str | None] = mapped_column(String(80), default=None)
     vacancy_count: Mapped[int | None] = mapped_column(default=None)
+    expires_at: Mapped[datetime | None]
     posted_at: Mapped[datetime | None] = mapped_column(index=True, default=None)
     source_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     canonical_apply_url: Mapped[str | None] = mapped_column(String(2048), index=True, default=None)
@@ -506,6 +507,7 @@ class AppSettings(Base):
         CheckConstraint("browser_worker_limit BETWEEN 0 AND 1"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
+    local_automation: Mapped[str] = mapped_column(default="stopped", server_default=text("'stopped'"))
     auto_publish: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     freshness_days: Mapped[int] = mapped_column(default=30, server_default=text("30"))
     publishing_enabled: Mapped[bool]
@@ -749,3 +751,24 @@ class JobImportBatch(Record):
     rejected_rows: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     errors_json: Mapped[str | None] = mapped_column(Text, default=None)
     status: Mapped[str] = mapped_column(String(24), default="uploaded", server_default=text("'uploaded'"))
+
+
+class LocalSchedule(Base):
+    """A grant for a single reviewed feed. It has no authority over general tasks."""
+    __tablename__ = "local_schedules"
+    __table_args__ = (CheckConstraint("interval_minutes >= 5"),)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True)
+    permission_id: Mapped[int] = mapped_column(ForeignKey("permissions.id", ondelete="CASCADE"))
+    endpoint: Mapped[str]
+    grant_digest: Mapped[str]
+    interval_minutes: Mapped[int]
+    next_run_at: Mapped[datetime] = mapped_column(default=now, index=True)
+    blocked_until: Mapped[datetime | None]
+    last_attempt_at: Mapped[datetime | None]
+    scan_id: Mapped[int | None] = mapped_column(ForeignKey("scan_jobs.id", ondelete="SET NULL"))
+    failures: Mapped[int] = mapped_column(default=0)
+    successes: Mapped[int] = mapped_column(default=0)
+    duplicates: Mapped[int] = mapped_column(default=0)
+    retry_count: Mapped[int] = mapped_column(default=0)
+    last_error: Mapped[str | None]
+    suspended: Mapped[bool] = mapped_column(default=False)

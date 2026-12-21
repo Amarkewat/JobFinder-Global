@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
+from pydantic import Field
 from sqlalchemy import select
 
+from ..automation.feeds import FLOORS, earliest, require_feed
 from ..automation.scheduler import automation_manager
 from ..common import DB, Pages, paginate, require
 from ..database import now
-from ..models import AppSettings, ScheduledTask, Source, TaskExecution
+from ..models import AppSettings, LocalSchedule, ScheduledTask, Source, TaskExecution
 from ..schemas import AutomationToggleIn, Input, RecordId, ScheduledTaskIn
 
 router = APIRouter(prefix="/api/v1/admin/automation", tags=["Local automation"])
@@ -39,6 +43,8 @@ async def trigger_emergency_stop(db: DB, _: Input | None = None):
 
 @router.post("/recover")
 def run_crash_recovery(_: Input | None = None):
+    if automation_manager._active_tasks or (automation_manager._feed_task and not automation_manager._feed_task.done()):
+        raise HTTPException(409, "Wait for active workers to finish")
     return automation_manager.recover_crashed_tasks()
 
 
@@ -150,3 +156,56 @@ def list_executions(db: DB, pages: Pages, status: str | None = None):
     if status:
         query = query.where(TaskExecution.status == status)
     return paginate(db, query, pages)
+
+
+class FeedInterval(Input):
+    minutes: int = Field(ge=5, le=43200)
+
+
+@router.put("/local/interval/{key}")
+def set_interval(key: RecordId, data: FeedInterval, db: DB):
+    item = require(db, LocalSchedule, key)
+    if item.endpoint not in FLOORS or data.minutes < FLOORS[item.endpoint]:
+        raise HTTPException(422, "Interval below the private feed minimum")
+    src = require(db, Source, key)
+    item.interval_minutes = data.minutes
+    base = src.last_scanned_at or item.last_attempt_at
+    if base:
+        item.next_run_at = max(earliest(item, src), base + timedelta(minutes=data.minutes))
+    db.commit()
+    return automation_manager.status_snapshot(db)
+
+
+@router.post("/local/{action}")
+async def control_feeds(action: Literal["start", "stop", "pause", "resume", "scan", "reset"], db: DB,
+                        _: Input | None = None):
+    cfg = require(db, AppSettings, 1)
+    if action == "reset":
+        cfg.emergency_stop = False
+    elif action in ("pause", "stop"):
+        if action == "pause" and cfg.local_automation != "running":
+            raise HTTPException(409, "Start private automation first")
+        cfg.local_automation = "paused" if action == "pause" else "stopped"
+    else:
+        if cfg.emergency_stop:
+            raise HTTPException(409, "Clear the emergency stop first")
+        if action == "resume" and cfg.local_automation != "paused":
+            raise HTTPException(409, "Private scans are not paused")
+        if action == "scan" and cfg.local_automation != "running":
+            raise HTTPException(409, "Start private scanning first")
+        eligible = 0
+        for item in db.scalars(select(LocalSchedule)):
+            try:
+                src = require_feed(db, item)
+            except PermissionError:
+                continue
+            eligible += 1
+            if action == "scan":
+                item.next_run_at = max(now(), earliest(item, src))
+        if not eligible:
+            raise HTTPException(409, "No reviewed private schedules available")
+        cfg.local_automation = "running"
+    db.commit()
+    if action in ("pause", "stop"):
+        await automation_manager.cancel_feed()
+    return automation_manager.status_snapshot(db)

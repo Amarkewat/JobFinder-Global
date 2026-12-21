@@ -6,6 +6,8 @@ On the existing installation, verify the migration head with `./scripts/project-
 
 See [the project guide](PROJECT_MASTER.md), [current snapshot](PROJECT_STATUS.md), [handover](HANDOVER.md) and [test report](docs/TEST_REPORT.md) for Phase 3. Startup applies reviewed migrations. Back up an existing database before starting after schema changes.
 
+[Automation](http://localhost:3000/admin/automation) controls the private feed queue. Its state persists across service restarts. Read the [schedule rules and USAJOBS setup](docs/AUTOMATION.md) before enabling new sources.
+
 ## Current local application · Phase 3
 
 JobFinder Global is a local vacancy directory with an operator-reviewed publishing workflow. It uses Next.js App Router, TypeScript, Tailwind CSS, FastAPI, Pydantic, SQLAlchemy, Alembic and SQLite. A fresh database starts with **no companies or job listings**. The current workspace already contains data. Discovery, scanning, verification, FTS5, audit and local controls are implemented. Add only real, authorized records.

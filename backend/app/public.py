@@ -4,9 +4,10 @@ import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlalchemy import func, or_, select, text, tuple_
+from sqlalchemy import func, literal, or_, select, text, tuple_
 from sqlalchemy.orm import joinedload
 
+from .automation.feeds import day_start
 from .common import DB, Pages, Search, paginate, require
 from .data.candidate_sources import build_external_search_links
 from .database import now
@@ -114,6 +115,10 @@ def listing(job: Job) -> dict:
                 "graduation_batch",
                 "vacancy_count",
                 "posted_at",
+                "required_qualification",
+                "preferred_qualification",
+                "eligibility_countries",
+                "remote_scope",
                 "source_url",
                 "verified_at",
                 "local_published_at",
@@ -125,6 +130,8 @@ def listing(job: Job) -> dict:
         },
         # Private or automated releases display generated factual summaries + source attribution.
         "description": job.generated_summary if (job.source_references or job.visibility_scope == "private_local") and job.generated_summary else job.description,
+        "discovered_at": job.created_at,
+        "attribution_url": job.apply_url if job.ingestion_method in ("public_api", "scheduled_api") else job.source_url,
         "is_local_only": job.visibility_scope == "private_local",
         "company_name": job.company.name,
         "sector": job.company.sector,
@@ -145,6 +152,7 @@ def _query_jobs(
     state: str = "",
     city: str = "",
     country: str | None = None,
+    eligible_in: Country | None = None,
     exp_min: int | None = None,
     exp_max: int | None = None,
     fresher_only: bool | None = None,
@@ -157,6 +165,7 @@ def _query_jobs(
     salary_max: float | None = None,
     currency: str | None = None,
     posted_since: date | None = None,
+    date_basis: Literal["posted", "discovered"] = "posted",
     industry: Industry | None = None,
     recent_days: int | None = None,
     sector: Literal["government", "private"] | None = None,
@@ -187,9 +196,13 @@ def _query_jobs(
     if salary_max is not None:
         query = query.where(func.coalesce(Job.salary_min, Job.salary_max) <= salary_max)
     if posted_since:
-        query = query.where(sort_ts >= datetime.combine(posted_since, datetime.min.time()))
+        query = query.where(Job.posted_at >= day_start(posted_since))
     if country:
         query = query.where(Job.country == country.upper())
+    if eligible_in:
+        code = eligible_in.upper()
+        codes = literal(",") + func.replace(Job.eligibility_countries, " ", "") + literal(",")
+        query = query.where(or_(Job.country == code, codes.contains(f",{code},")))
     if location.strip():
         loc = location.strip()
         query = query.where(
@@ -223,7 +236,7 @@ def _query_jobs(
                 "private": Company.sector == "private",
                 "remote": Job.work_mode == "remote",
                 "fresher": Job.is_fresher,
-                "international": Job.country != "IN",
+                "international": Job.country.not_in(("IN", "ZZ")),
             }[category]
         )
     if sector:
@@ -235,26 +248,26 @@ def _query_jobs(
     if job_category.strip():
         query = query.where(Job.job_category == job_category.strip().lower())
     if qualification.strip():
-        ql = qualification.strip()
-        query = query.where(
-            or_(
-                Job.qualification.icontains(ql, autoescape=True),
-                Job.required_qualification.icontains(ql, autoescape=True),
-                Job.preferred_qualification.icontains(ql, autoescape=True),
-                Job.description.icontains(ql, autoescape=True),
-            )
-        )
+        # Match complete degree labels, including dotted aliases. "Graduate"
+        # must not match "Postgraduate" or an unrelated verb in source prose.
+        token = re.sub(r"[.\s]+", "", qualification).lower()
+        def matches(column):
+            labels = func.lower(func.replace(func.replace(column, ".", ""), " ", ""))
+            return (literal(",") + labels + literal(",")).contains(f",{token},", autoescape=True)
+        query = query.where(or_(*(matches(col) for col in (
+            Job.qualification, Job.required_qualification, Job.preferred_qualification))))
     if fresher_only is True:
         query = query.where(Job.is_fresher)
     if experienced_only is True:
-        query = query.where(or_(Job.is_fresher.is_(False), Job.experience_min_years >= 1))
+        query = query.where(~Job.is_fresher, Job.experience_min_years >= 1)
     if exp_min is not None:
-        query = query.where(or_(Job.experience_min_years.is_(None), Job.experience_min_years >= exp_min))
+        query = query.where(Job.experience_min_years >= exp_min)
     if exp_max is not None:
         query = query.where(or_(Job.is_fresher & (exp_max >= 0), Job.experience_min_years <= exp_max))
     if recent_days is not None:
-        cutoff = now() - timedelta(days=recent_days)
-        query = query.where(sort_ts >= cutoff)
+        cutoff = day_start() if recent_days == 1 else now() - timedelta(days=recent_days)
+        date_column = Job.created_at if date_basis == "discovered" else Job.posted_at
+        query = query.where(date_column >= cutoff, date_column <= now())
     if company_id:
         query = query.where(Job.company_id == company_id)
     if ids:
@@ -294,6 +307,7 @@ def jobs(
     state: Search = "",
     city: Search = "",
     country: Country | None = None,
+    eligible_in: Country | None = None,
     exp_min: int | None = Query(None, ge=0, le=50),
     exp_max: int | None = Query(None, ge=0, le=50),
     fresher_only: bool | None = None,
@@ -306,6 +320,7 @@ def jobs(
     salary_max: float | None = Query(None, ge=0, allow_inf_nan=False),
     currency: str | None = Query(None, pattern="^[A-Za-z]{3}$"),
     posted_since: date | None = None,
+    date_basis: Literal["posted", "discovered"] = "posted",
     industry: Industry | None = None,
     recent_days: int | None = Query(None, ge=1, le=365),
     sector: Literal["government", "private"] | None = None,
@@ -315,11 +330,11 @@ def jobs(
     return _query_jobs(
         db, pages, _visibility_filter(request, scope),
         q=q, location=location, category=category, company_id=company_id, ids=ids,
-        state=state, city=city, country=country, exp_min=exp_min, exp_max=exp_max,
+        state=state, city=city, country=country, eligible_in=eligible_in, exp_min=exp_min, exp_max=exp_max,
         fresher_only=fresher_only, experienced_only=experienced_only,
         employment_type=employment_type, job_category=job_category, qualification=qualification,
         cursor=cursor, salary_min=salary_min, salary_max=salary_max, currency=currency,
-        posted_since=posted_since, industry=industry, recent_days=recent_days,
+        date_basis=date_basis, posted_since=posted_since, industry=industry, recent_days=recent_days,
         sector=sector, work_mode=work_mode,
     )
 

@@ -135,7 +135,8 @@ _COUNTRY_NAME_PATTERNS: tuple[tuple[str, str], ...] = (
     ("hong kong", "HK"),
     ("saudi arabia", "SA"),
     ("qatar", "QA"),
-    ("kuwait", "KW"),
+    ("schweiz", "CH"), ("suisse", "CH"), ("deutschland", "DE"), ("guatemala", "GT"),
+    ("u.k.", "GB"), ("kuwait", "KW"),
     ("bahrain", "BH"),
     ("oman", "OM"),
     ("albania", "AL"),
@@ -164,6 +165,12 @@ _CITY_COUNTRY_MAP: dict[str, tuple[str, str]] = {
     "maryland": ("Maryland", "US"),
     "california": ("California", "US"),
     "texas": ("Texas", "US"),
+    **{city.lower(): (city, code) for code, cities in {
+        "CH": ("Zürich", "Geneva", "Solothurn", "Rotkreuz", "Lucerne", "Nyon", "Basel", "Bern"),
+        "DE": ("Magdeburg", "München", "Köln", "Karlsruhe", "Halle (Saale)", "Düsseldorf",
+               "Dusseldorf", "Donaueschingen", "Saxony-Anhalt"),
+        "FR": ("Villejuif", "Les Ulis"), "GB": ("Stockport", "Staines"), "US": ("Palo Alto",),
+    }.items() for city in cities},
     "berlin": ("Berlin", "DE"),
     "munich": ("Munich", "DE"),
     "hamburg": ("Hamburg", "DE"),
@@ -355,7 +362,7 @@ def classify_location(
     Never defaults ambiguous remote or unspecified locations to India ("IN").
     Returns country="ZZ" when no reliable country evidence is present.
     """
-    raw_loc = re.sub(r"\s+", " ", (location_text or "").strip())[:160]
+    raw_loc = re.sub(r"\s+", " ", (location_text or "").strip())[:4000]
     mode = normalize_work_mode(work_mode, f"{title}\n{raw_loc}\n{description[:600]}")
 
     low_loc = raw_loc.lower()
@@ -487,7 +494,7 @@ def classify_location(
         matched_state = None if not is_unknown_loc and country == UNKNOWN_COUNTRY else matched_state
 
     return {
-        "location": raw_loc or "Not specified",
+        "location": raw_loc[:160] or "Not specified",
         "country": country,
         "location_city": matched_city,
         "location_state": matched_state,
@@ -609,7 +616,7 @@ _QUAL_SPECS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("PhD", re.compile(r"(?<![A-Za-z])Ph\.?\s*D\.?(?![A-Za-z])", re.IGNORECASE)),
     ("10th Pass", re.compile(r"\b(?:10th\s+(?:pass|standard|std|grade)|matriculation)\b", re.IGNORECASE)),
     ("12th Pass", re.compile(r"\b(?:12th\s+(?:pass|standard|std|grade)|10\s*\+\s*2|higher\s+secondary|\bHSC\b)\b", re.IGNORECASE)),
-    ("Postgraduate", re.compile(r"\bPost[\s-]?Graduate(?:\s+degree)?\b|\bMaster(?:'s|\u2019s)?(?:\s+degree)?\b", re.IGNORECASE)),
+    ("Postgraduate", re.compile(r"\bPost[\s-]?Graduate(?:\s+degree)?\b|\bMaster(?:(?:'s|\u2019s)(?:\s+degree)?|\s+(?:degree|of\s+(?:science|arts|engineering|business)|in\s+\w+))\b", re.IGNORECASE)),
     (
         "Graduate",
         re.compile(
@@ -658,6 +665,8 @@ def extract_qualifications_structured(text: str) -> tuple[str | None, str | None
         # Split sentences/clauses so inline "B.Tech required, M.Tech preferred" classifies cleanly
         clauses = [c.strip() for c in re.split(r"(?<=[.;])\s+|,\s*(?=(?:or\s+)?(?:M\.?Tech|M\.?E\.?|MBA|Ph\.?D|Post|Master)[^.\n]*\bpreferred\b)", stripped) if c.strip()]
         for clause in clauses:
+            if re.search(r"(?i)\b(?:no .{0,32}degree (?:is )?(?:required|needed)|degree (?:is )?not required)\b", clause):
+                continue
             tokens = _match_qual_tokens(clause)
             if not tokens:
                 continue
@@ -959,6 +968,7 @@ def normalize_extracted_job(
         exp_max = experience_max_years
 
     fresher_flag = bool(is_fresher) if is_fresher is not None else (inferred_fresher or norm_emp == "Internship")
+    fresher_flag = fresher_flag and not (exp_min and exp_min > 0)
     norm_skills = extract_skills(full_text, skills)
 
     # Qualification extraction with explicit required vs preferred handling

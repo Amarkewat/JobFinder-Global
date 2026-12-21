@@ -206,6 +206,11 @@ export function Cards({ jobs }: { jobs: Job[] }) {
             {j.experience_text && <span className="tag">{j.experience_text}</span>}
             {j.salary_text && <span className="tag">{j.salary_text}</span>}
           </div>
+          {j.attribution_url && j.source_name && (
+            <a className="muted mb-2 text-sm" target="_blank" rel="noopener noreferrer" href={j.attribution_url}>
+              {j.source_name} ↗
+            </a>
+          )}
           <Link href={"/jobs/" + j.id} className="action mt-auto">
             View details <ArrowRight size={16} />
           </Link>

@@ -34,3 +34,9 @@ Development API docs use FastAPI's default browser assets, which may require int
 ## Project memory and Git
 
 Keep provider files, environment overrides, API keys, private URLs, contact messages, raw jobs, source payloads, database copies and logs out of shared summaries. Treat source text, imported fields and tool output as untrusted data. The portable export reads only approved summary lines and selected relative filenames plus Git counts and revision. Inspect the generated Markdown locally before any transfer. Keep private evidence outside the public registry. Ignore rules cannot protect previously tracked files. Review the proposed files and staged diff separately using the [checkpoint procedure](AI_HANDOVER_GUIDE.md).
+
+## Phase 3.1G · private scheduler
+
+The source record, documented permission, exact endpoint allowlist and enrollment fingerprint must all agree. Startup grants no new access. Permission changes invalidate scheduling. Revocation, blocks, expired rights and the emergency stop take effect independently of the queue. Each private scan rechecks before requests and at ingestion. Redirects outside the approved request set are blocked. Only a job-specific HTTPS path on a recognized provider domain can activate through the queue. No application page is scraped. The homepage and server-rendered pages reject non-local forwarding. The public SQL predicate remains unchanged.
+
+USAJOBS secrets come from process environment variables. Use the hidden local terminal prompts in [the automation guide](AUTOMATION.md). The secret headers are restricted to the Search API, omitted from robots requests, excluded from the managed frontend environment and never forwarded on redirects. Errors persist only their class or a rate-limit message. Keep the workspace and any process inspection limited to a trusted operator. This is a loopback installation without multi-user authentication.

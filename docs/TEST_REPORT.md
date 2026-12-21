@@ -1,3 +1,38 @@
+# Phase 3.1G verification · 21 December 2026
+
+| Check | Evidence |
+|---|---|
+| Phase 3.1F checkpoint | Verified private origin and base, 52 exact changes, credential exclusion and unchanged live data. The remote and local SHA matched `d5512daa47463656123586bf309289c3492baf26`. |
+| Database | Before upgrade, the restored online backup matched all 32 tables. Disposable upgrade, drift check, downgrade to e7b2c9a4d510 and second upgrade passed. Only the forward migration ran live. The post-run backup restored all 33 tables with matching contents, successful integrity and zero foreign key errors. |
+| Development checks | The initial run had 91 passes and an outdated migration-head assertion. Kept the explicit historical upgrade and added the current head before drift checking. The targeted suite and 98-test run passed. A further qualification and eligibility regression brought the final count to 99 passed. |
+| Full suite | `./scripts/check-project.sh --full` passed with Alembic drift, 99 pytest cases, ESLint at zero warnings, Next route generation, TypeScript, production webpack build, Chrome desktop/mobile and 46 local HTTP 200 responses. The production browser test uses temporary SQLite and intercepted provider HTTP. It observed a scheduled fixture on the same open homepage and in FTS search, verified public isolation and exercised pause, resume and stop. |
+| Controlled integration | Opened a six-card homepage in Chrome, started the private worker from Admin → Automation and observed a new Remote OK card without replacing the document. The job had scheduled ingestion, matched a keyword query in the API and browser, and returned 404 in both public detail paths. The four providers were live. No manual publish action was used. |
+| Additional safeguards | Added an immediate pre-send rights check, restricted redirects, closure and scam indicators, and scan history writes after the first live requests. Isolated checks passed. A read-only audit of all 549 provider records found zero invalid route patterns, closure or scam pattern hits. No extra live polling to repeat the initial batch. |
+| Isolation | Public job list, export and public admin report all returned zero. The API suppressed private listings for an external forwarded host. Next returned 403 for foreign forwarding on HTML and API requests. All seven grants have commercial and republication rights off. |
+| Restart | Stopped and restarted managed services, then started again. The PID did not change on the second start. Queue IDs, next times, scan IDs, mode and totals matched across restart. Live Chrome checks on seven routes at 1366 and 390 pixels passed without page exceptions or horizontal overflow. |
+| Index | 613 jobs, 613 FTS5 entries and zero title or country discrepancies. All 549 private source records have distinct canonical application links. The 64 previous audit records remain separate. |
+
+### Controlled first cycle
+
+| Source | Parsed | New active | Duplicates | Other rejected |
+|---|---:|---:|---:|---:|
+| Remotive | 14 | 0 | 14 | 0 |
+| Remote OK | 99 | 12 | 87 | 0 |
+| Himalayas browse | 20 | 0 | 20 | 0 |
+| Arbeitnow | 300 | 137 | 113 | 50 |
+| Himalayas India | 20 | 19 | 1 | 0 |
+| Himalayas UAE | 20 | 18 | 2 | 0 |
+| Himalayas Saudi Arabia | 20 | 8 | 12 | 0 |
+| Total | 493 | 194 | 249 | 50 |
+
+The counts describe one window per endpoint. The first cycle retained only aggregate rejection counts. A precise explanation per rejected row is unavailable. New activation can reflect both newly posted and previously unseen openings. The source window for Arbeitnow increased from 250 to 300. At the snapshot 158 active records were posted today and 194 were first discovered today. The two sets can overlap.
+
+The 548 visible vacancies include 18 with primary code IN, 458 with another known primary country and 72 with unknown or regional location. India appears in the explicit location or eligibility fields of 21 jobs. The equivalents are 21 for UAE and 17 for Saudi Arabia. These eligibility totals can overlap. 20 fresher and 202 positive-experience matches have zero intersection. Other roles may omit numeric experience. The 354 previously active jobs remained visible at the snapshot. One old provider listing remains pending.
+
+No live USAJOBS call with credentials, employer outreach, Indian government crawling, commercial automation, new publication, deployment, paid services or payments were performed.
+
+---
+
 # Phase 3 verification · 19 December 2026
 
 Python 3.12.16, Node 22.23.5, Next.js 16.5.3, local SQLite, Chrome and Playwright on macOS. All generated test fixtures used private temporary databases.
@@ -27,7 +62,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Passed 92 Python tests, lint, TypeScript, Next webpack build, migration drift check, desktop and mobile Playwright smoke suite, FTS5 sync across 419 jobs, and verified backup restore.
+Passed 99 isolated Python tests, lint, TypeScript, production build, browser checks and 46 HTTP checks. Seven live scans added 194 local jobs. Both backup restores passed.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 

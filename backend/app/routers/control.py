@@ -35,7 +35,11 @@ def control(db: DB):
     errors.extend(db.scalars(select(Scan.error_message).where(
         Scan.error_message.is_not(None)).order_by(Scan.id.desc()).limit(5)))
     worker = automation_manager.status_snapshot(db)
+    due = [row["next_run"] for row in worker["local"]["sources"] if row["next_run"]]
+    if next_due:
+        due.append(next_due)
     return {
+        "private_scanning": worker["local"]["state"],
         "total_companies": total(Company),
         "verified_websites": total(Company, Company.website_status == "verified"),
         "candidate_websites": total(Company, Company.website_status.in_(("candidate", "under_review"))),
@@ -70,7 +74,7 @@ def control(db: DB):
         "database_mb": round(db.connection().exec_driver_sql("PRAGMA page_count").scalar() *
                              db.connection().exec_driver_sql("PRAGMA page_size").scalar() / 1048576, 2),
         "last_backup_utc": datetime.fromtimestamp(last, timezone.utc) if last else None,
-        "next_due_utc": next_due,
+        "next_due_utc": min(due, default=None),
         "errors": errors,
         "health": [{"host": s.host, "result": s.availability_status, "notes": s.validation_notes}
                    for s in db.scalars(select(Source).where(Source.availability_status.in_(

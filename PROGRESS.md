@@ -1,5 +1,17 @@
 # Phase 3 work log
 
+## Phase 3.1G · Verified local release · 21 December 2026
+
+Seven controlled scans finished on 21 December. The private worker added 194 jobs to the 354 baseline. After the first integration, tightened the pre-send guard, link and quality checks, regional eligibility and degree filters, and added status and scan history integration. Rechecked all stored private URLs and indicators. Verified `./stop.sh`, `./start.sh` twice, unchanged queue state, 99 passing tests via `./scripts/check-project.sh --full`, 46 successful HTTP checks and seven live routes in Chrome at desktop and mobile widths. The post-scan online backup ending 052626807178Z restored all 33 tables. See [results](docs/TEST_REPORT.md).
+
+## Phase 3.1G · Worker verification · 21 December 2026
+
+First pytest run had 91 passes and one obsolete migration head expectation. Kept the 3.1F step, advanced to head, and made time fixtures independent of the hour. Then 10 targeted tests and all 98 tests passed. Lint and type checks passed. Remote OK added 12 jobs. Chrome observed in-place refresh and search results with both public detail responses returning 404.
+
+## Phase 3.1G · Checkpoint and review
+
+The checkpoint dry run, credential and staging checks passed. Restored backup ending 171923283353Z matches all 32 tables. The reviewed APIs support feed consumption. Apply provider limits, direct attribution and local-only scope.
+
 ## Phase 3.1F · 20 December 2026
 
 Identified why 10,080 companies and 99 sources yielded zero local search results: `safety.py` demanded `commercial_reuse_allowed` and `republication_allowed` even for attributed non-commercial GET developer APIs, and `jobs` lacked an explicit localhost vs public-export isolation boundary. Decoupled `Permission.local_display_allowed` and `Job.visibility_scope` (`'private_local' | 'public_export'`) via reversible Alembic migration `e7b2c9a4d510`, verified terms/robots on candidate GET APIs (`51` requests), registered `#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow strictly for `private_local` search (`commercial=0`, `republish=0`) plus `#104` USAJOBS Search API (disabled awaiting free env credentials), added `/admin/job-imports` (manual/URL/CSV/XLSX/JSON + `.gov` sector inference), Scan Now progress UI (`/admin/sources`), `/internships`, `/experienced-jobs`, `/external-search` (`16` job boards), and extended FTS5 filters. Executed the bounded 4-API pilot (`8` requests; `59 / 200` total) yielding **354 verified locally searchable vacancies** (`0` publicly published/exported), restored two accidental UI reopenings on non-vacancy items `#63/#64`, verified `job_fts == 419`, created & restore-tested pre- and post-pilot SQLite backups, and passed `92` pytest cases + desktop/mobile Playwright workflows. See [Phase 3.1F report](docs/PHASE_3_1F.md).

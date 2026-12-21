@@ -143,8 +143,12 @@ def _as_int(raw: str | None) -> int | None:
 
 def try_activate_local_job(db, job: Job, *, actor: str = "local_activation") -> bool:
     """Promote an eligible verified/pending vacancy into private localhost search ONLY if source permits local display."""
+    from ..automation.feeds import FLOORS, valid_destination
+    if job.source_url in FLOORS and job.ingestion_method in ("public_api", "scheduled_api", "ats:usajobs"):
+        if not job.posted_at or not valid_destination(job.source_url, job.apply_url):
+            return False
     prev_state = job.state
-    if job.state == "quarantined" or job.state == "rejected":
+    if job.state not in ("pending", "verified"):
         return False
     if job.deadline and job.deadline < now().date():
         return False

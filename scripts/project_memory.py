@@ -109,11 +109,11 @@ def inspect_db(check=False):
         require(len(versions) == 1, "Expected one database revision. Review migrations locally.")
         current = versions[0][0]
         require(re.fullmatch("[0-9a-f]{12}", current) and current == head, "Local DB is not at reviewed head. Check migrations before startup.")
-        settings = db.execute("SELECT automation_enabled,auto_publish FROM settings WHERE id=1").fetchone()
+        settings = db.execute("SELECT automation_enabled,auto_publish,local_automation FROM settings WHERE id=1").fetchone()
         require(settings, "Missing local settings. Review database initialization.")
-        auto, publish = settings
-        print(f"Revision {current} · automation {bool(auto)} · automatic publishing {bool(publish)}")
-        for table in ("companies", "sources", "permissions", "jobs", "scan_extracted_jobs", "scheduled_tasks"):
+        auto, publish, private_state = settings
+        print(f"Revision {current} · private scans {private_state} · general automation {bool(auto)} · automatic publishing {bool(publish)}")
+        for table in ("companies", "sources", "permissions", "jobs", "scan_extracted_jobs", "scheduled_tasks", "local_schedules"):
             print(table, db.execute(f"SELECT count(*) FROM {table}").fetchone()[0])
         if check:
             require(db.execute("PRAGMA quick_check").fetchone() == ("ok",), "SQLite quick check failed")

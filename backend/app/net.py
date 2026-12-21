@@ -218,6 +218,7 @@ class SafeHttpClient:
         timeout_seconds: float = 15.0,
         max_requests: int | None = None,
         on_request=None,
+        before_request=None,
     ) -> None:
         self._db = db
         self._transport = transport
@@ -228,6 +229,8 @@ class SafeHttpClient:
         self._robots_cache: dict[str, tuple[float, RobotsResult, RobotFileParser | None]] = {}
         self._max_requests = max_requests
         self._on_request = on_request
+        self._before_request = before_request
+        self.retry_after = None
         self.request_count = 0
         self.request_log: list[dict] = []
 
@@ -306,6 +309,8 @@ class SafeHttpClient:
             try:
                 if self._max_requests is not None and self.request_count >= self._max_requests:
                     raise BudgetExceededError(f"HTTP request budget exceeded ({self._max_requests} max)")
+                if self._before_request:
+                    self._before_request(clean_url)
                 self.request_count += 1
                 async with HTTP_CAPACITY, httpx.AsyncClient(
                     transport=transport,
@@ -317,6 +322,10 @@ class SafeHttpClient:
                     if json_body is not None:
                         req_kwargs["json"] = json_body
                     async with client.stream(method, clean_url, **req_kwargs) as resp:
+                        if resp.status_code in (429, 503):
+                            self.retry_after = resp.headers.get("retry-after")
+                        if resp.is_redirect and "Authorization-Key" in headers:
+                            raise SSRFBlockedError("No redirects for authenticated API requests")
                         if resp.status_code in (301, 302, 303, 307, 308):
                             self._record_request(method, clean_url, resp.status_code, "redirect")
                             loc = resp.headers.get("location")

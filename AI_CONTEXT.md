@@ -12,35 +12,35 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1F complete locally with schema e7b2c9a4d510. Four attributed public APIs feed 354 genuine jobs exclusively in localhost search while zero private jobs leak into public exports.
+Phase 3.1G running locally with seven private schedules. General automation and automatic publishing disabled.
 
 ## Implemented modules
 
-Added Permission local display rights, separate localhost visibility scope, Remotive Remote OK Himalayas and Arbeitnow public API activation, manual CSV XLSX JSON URL job importer, Scan Now panel, 16 external job board links, and dedicated internships and experienced views.
+Seven successful live scans added 194 vacancies. 548 private jobs searchable. Dashboard controls, automatic homepage refresh, separate posting and discovery dates, indexed search and restart recovery verified.
 
 ## Pending modules
 
-Direct Indian employer written consents, optional free USAJOBS developer registration, commercial republication permissions, and all Phase 4 to 13 features remain unapproved.
+USAJOBS registration, direct Indian job feed grants, employer identity review, commercial rights and later phases remain outstanding.
 
 ## Current task
 
-Phase 3.1F complete locally with 59 of 200 HTTP budget requests used and zero public exports. Awaiting founder review of direct Indian employer consents, optional free USAJOBS API setup, and Phase 4 scope.
+Phase 3.1G local verification complete. Previous 52 file private checkpoint synchronized. The new work remains unstaged.
 
 ## Last recorded checks
 
-Passed 92 Python tests, lint, TypeScript, Next webpack build, migration drift check, desktop and mobile Playwright smoke suite, FTS5 sync across 419 jobs, and verified backup restore.
+Passed 99 isolated Python tests, lint, TypeScript, production build, browser checks and 46 HTTP checks. Seven live scans added 194 local jobs. Both backup restores passed.
 
 ## Known issues
 
-Public export remains zero published by policy. Direct Indian employer portals lack written consent, and USAJOBS awaits free credentials. Keep services restricted to localhost.
+Bounded result windows and incomplete country data limit coverage. Keep services local and all public, outreach and payment actions off.
 
 ## Next action
 
-Founder review of Phase 3.1F local search at localhost port 3000, optional free USAJOBS credential setup, or next approved employer outreach and Phase 4 planning.
+Review the local Phase 3.1G checkpoint before any new Git action. Optional USAJOBS setup stays local.
 
 ## Git and changed files
 
-Git at export · main · base `3ceace39c0ab` · 0 staged · 42 modified · 10 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `d5512daa4746` · 0 staged · 47 modified · 9 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
@@ -51,54 +51,58 @@ Git at export · main · base `3ceace39c0ab` · 0 staged · 42 modified · 10 un
 - `PROGRESS.md`
 - `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
+- `README.md`
 - `TASKS.md`
-- `backend/app/admin.py`
 - `backend/app/ats/adapters.py`
 - `backend/app/ats/feeds.py`
-- `backend/app/ats/registry.py`
-- `backend/app/data/candidate_sources.py`
-- `backend/app/discovery/onboarding.py`
+- `backend/app/automation/scheduler.py`
+- `backend/app/discovery/job_importer.py`
 - `backend/app/extraction/dedup.py`
 - `backend/app/extraction/normalizer.py`
 - `backend/app/main.py`
 - `backend/app/models.py`
+- `backend/app/net.py`
 - `backend/app/public.py`
+- `backend/app/routers/automation.py`
 - `backend/app/routers/control.py`
-- `backend/app/routers/scanner.py`
 - `backend/app/safety.py`
 - `backend/app/scanner/service.py`
-- `backend/app/schemas.py`
 - `docs/API.md`
+- `docs/AUTOMATION.md`
 - `docs/CHECKPOINT_FILES.txt`
 - `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
-- `docs/PROJECT_HISTORY.md`
+- `docs/PROGRESS.md`
+- `docs/SECURITY.md`
 - `docs/SOURCE_REGISTRY.md`
+- `docs/STARTUP.md`
 - `docs/TEST_REPORT.md`
 - `frontend/src/app/jobs/[id]/page.tsx`
-- `frontend/src/components/admin/catalog.ts`
-- `frontend/src/components/admin/dashboard.tsx`
+- `frontend/src/app/page.tsx`
+- `frontend/src/components/admin/automation-panel.tsx`
 - `frontend/src/components/discovery.tsx`
 - `frontend/src/components/header.tsx`
 - `frontend/src/components/results.tsx`
 - `frontend/src/lib/data.ts`
 - `frontend/src/proxy.ts`
+- `scripts/check_site.py`
+- `scripts/project_memory.py`
+- `scripts/services.py`
 - `tests/browser_smoke.py`
-- `tests/test_phase31d.py`
+- `tests/test_phase31f.py`
 
 ### Untracked
 
-- `backend/app/discovery/job_importer.py`
-- `backend/app/routers/job_imports.py`
-- `backend/migrations/versions/e7b2c9a4d510_phase31f_local_visibility_and_manual_imports.py`
-- `docs/PHASE_3_1F.md`
-- `frontend/src/app/experienced-jobs/page.tsx`
-- `frontend/src/app/external-search/page.tsx`
-- `frontend/src/app/internships/page.tsx`
-- `frontend/src/components/admin/job-imports-panel.tsx`
-- `frontend/src/components/admin/scan-now-panel.tsx`
-- `tests/test_phase31f.py`
+- `backend/app/automation/feeds.py`
+- `backend/app/automation/local.py`
+- `backend/migrations/versions/f31a70c4d982_local_schedules.py`
+- `frontend/src/components/admin/local-scans.tsx`
+- `frontend/src/components/feed-refresh.tsx`
+- `scripts/configure-usajobs.sh`
+- `scripts/local_feeds.py`
+- `tests/browser_feed.py`
+- `tests/test_phase31g.py`
 
 ## Start from the existing repository root
 

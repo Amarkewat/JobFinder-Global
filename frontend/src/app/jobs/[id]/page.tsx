@@ -17,6 +17,9 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     return <Offline />;
   }
   const facts: [string, string][] = [];
+  const displayDate = (value: string) => new Date(value + "Z").toLocaleString("en-GB");
+  facts.push(["Posted", j.posted_at ? displayDate(j.posted_at) : "Date unavailable"]);
+  if (j.discovered_at) facts.push(["First discovered", displayDate(j.discovered_at)]);
   if (j.salary_text) facts.push(["Salary", j.salary_text]);
   if (j.experience_text) facts.push(["Experience", j.experience_text]);
   if (j.required_qualification) facts.push(["Required qualification", j.required_qualification]);
@@ -81,7 +84,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
             Apply on {new URL(j.apply_url).hostname} <ArrowUpRight size={18} />
           </a>
           {j.source_url && j.source_name && (
-            <a className="action" target="_blank" rel="noopener noreferrer" href={j.source_url}>
+            <a className="action" target="_blank" rel="noopener noreferrer" href={j.attribution_url || j.source_url}>
               Source attribution: {j.source_name} <ArrowUpRight size={15} />
             </a>
           )}

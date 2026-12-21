@@ -72,7 +72,8 @@ function Navigation({ path }: { path: string }) {
             {jobs && (
               <div className="menu-list">
                 <Link href="/jobs">All jobs</Link>
-                <Link href="/jobs?recent_days=1">Today&apos;s jobs</Link>
+                <Link href="/jobs?recent_days=1">Posted today</Link>
+                <Link href="/jobs?recent_days=1&date_basis=discovered">Discovered today</Link>
                 <Link href="/jobs?recent_days=7">Last 7 days</Link>
                 <Link href="/internships">Internships</Link>
                 <Link href="/experienced-jobs">Experienced jobs</Link>

@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import asyncio
+import fcntl
+import logging
+import time
+
+from . import local
 from datetime import timedelta
 import json
 import os
@@ -40,6 +45,9 @@ class AutomationManager:
     """Coordinates persistent scheduled tasks, bounded worker execution and crash recovery."""
 
     def __init__(self) -> None:
+        self._owner = None
+        self._feed_task = None
+        self._expire_after = 0
         self._loop_task: asyncio.Task | None = None
         self._active_tasks: dict[int, asyncio.Task] = {}
         self._stop_event = asyncio.Event()
@@ -60,6 +68,8 @@ class AutomationManager:
             "memory_mb": current_process_memory_mb(),
             "memory_soft_limit_mb": MEMORY_SOFT_LIMIT_MB,
             "pid": os.getpid(),
+            "local": local.status(db),
+            "feed_worker_busy": bool(self._feed_task and not self._feed_task.done()),
         }
 
     def recover_crashed_tasks(self) -> dict[str, int]:
@@ -68,6 +78,7 @@ class AutomationManager:
         recovered_execs = 0
         recovered_scans = 0
         with open_session() as db:
+            local.recover(db)
             for exec_row in db.scalars(select(TaskExecution).where(TaskExecution.status == "running")):
                 exec_row.status = "interrupted"
                 exec_row.finished_at = now()
@@ -94,13 +105,57 @@ class AutomationManager:
         }
 
     async def start_background_loop(self) -> None:
-        self.recover_crashed_tasks()
-        if self._loop_task is None or self._loop_task.done():
-            self._stop_event.clear()
-            self._loop_task = asyncio.create_task(self._scheduler_loop(), name="jobfinder-scheduler")
+        if self._loop_task and not self._loop_task.done():
+            return
+        from ..database import engine
+        # One owner per SQLite file, including launches outside the service scripts.
+        lock = Path(str(engine.url.database) + ".scheduler.lock").open("a")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.recover_crashed_tasks()
+        except BaseException:
+            lock.close()
+            raise
+        self._owner = lock
+        self._stop_event = asyncio.Event()
+        self._loop_task = asyncio.create_task(self._scheduler_loop(), name="jobfinder-scheduler")
+
+    async def cancel_feed(self):
+        if self._feed_task:
+            task = self._feed_task
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            if self._feed_task is task:
+                self._feed_task = None
+            # A task cancelled before its first await may never enter its handler.
+            with open_session() as db:
+                local.recover(db)
+                db.commit()
+
+    def dispatch_feed(self):
+        if self._feed_task:
+            if not self._feed_task.done():
+                return
+            task, self._feed_task = self._feed_task, None
+            if not task.cancelled():
+                task.result()
+        with open_session() as db:
+            cfg = db.get(AppSettings, 1)
+            if cfg.local_automation != "running" or cfg.emergency_stop:
+                return
+            if time.monotonic() >= self._expire_after:
+                local.expire(db)
+                db.commit()
+                self._expire_after = time.monotonic() + 60
+            if len(self._active_tasks) >= cfg.http_worker_limit or current_process_memory_mb() > MEMORY_SOFT_LIMIT_MB:
+                return
+            claim = local.claim(db)
+            if claim:
+                self._feed_task = asyncio.create_task(local.run(*claim), name="private-feed")
 
     async def stop_background_loop(self) -> None:
         self._stop_event.set()
+        await self.cancel_feed()
         for t in list(self._active_tasks.values()):
             t.cancel()
         if self._active_tasks:
@@ -113,12 +168,15 @@ class AutomationManager:
             except asyncio.CancelledError:
                 pass
             self._loop_task = None
+        if self._owner:
+            self._owner.close()
+            self._owner = None
 
     async def run_now(self, task_id):
         if task_id in self._active_tasks:
             raise ValueError("Task already running")
         with open_session() as db:
-            if len(self._active_tasks) >= db.get(AppSettings, 1).http_worker_limit:
+            if len(self._active_tasks) + int(bool(self._feed_task)) >= db.get(AppSettings, 1).http_worker_limit:
                 raise ValueError("All worker slots are busy")
         handle = asyncio.create_task(self.execute_task(task_id))
         self._active_tasks[task_id] = handle
@@ -130,11 +188,11 @@ class AutomationManager:
     async def _scheduler_loop(self) -> None:
         while not self._stop_event.is_set():
             try:
+                self.dispatch_feed()
                 await self.dispatch_due_tasks()
             except asyncio.CancelledError:
                 break
             except Exception:
-                import logging
                 logging.exception("Scheduler dispatch failed")
             try:
                 await asyncio.wait_for(self._stop_event.wait(), timeout=5.0)
@@ -150,7 +208,8 @@ class AutomationManager:
             settings = db.get(AppSettings, 1)
             if settings is None or not settings.automation_enabled or settings.emergency_stop:
                 return []
-            if len(self._active_tasks) >= settings.http_worker_limit:
+            capacity = settings.http_worker_limit - int(bool(self._feed_task))
+            if len(self._active_tasks) >= capacity:
                 return []
             due = db.scalars(
                 select(ScheduledTask)
@@ -160,7 +219,7 @@ class AutomationManager:
                     ScheduledTask.next_run_at <= now(),
                 )
                 .order_by(ScheduledTask.next_run_at)
-                .limit(settings.http_worker_limit - len(self._active_tasks))
+                .limit(capacity - len(self._active_tasks))
             ).all()
             for task in due:
                 if task.id in self._active_tasks:
@@ -449,6 +508,7 @@ class AutomationManager:
             settings.automation_enabled = False
             settings.auto_publish = False
             settings.emergency_stop = True
+            settings.local_automation = "stopped"
 
         cancelled_tasks = 0
         for tid, task_handle in list(self._active_tasks.items()):
@@ -471,6 +531,7 @@ class AutomationManager:
             ex.error_message = "Stopped by Emergency Stop"
 
         db.commit()
+        await self.cancel_feed()
         return {
             "emergency_stop": True,
             "automation_enabled": False,

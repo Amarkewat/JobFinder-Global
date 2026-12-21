@@ -7,6 +7,9 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import select
 
+from datetime import timedelta
+from ..automation.feeds import FLOORS, earliest
+from ..models import LocalSchedule
 from ..ats.registry import collect_from_url
 from ..database import now, open_session
 from ..extraction.dedup import find_duplicate_job, save_candidate_to_drafts
@@ -120,6 +123,12 @@ async def run_scan_job(
                         source_id=source_id,
                         operator_confirmed=operator_confirmed,
                     )
+                    schedule = db.get(LocalSchedule, resolved_source_id)
+                    if schedule and clean_url in FLOORS:
+                        if schedule.suspended or now() < earliest(schedule, db.get(Source, resolved_source_id)):
+                            raise PermissionError("Review source or wait for its feed cooldown")
+                        schedule.blocked_until = now() + timedelta(minutes=FLOORS[clean_url])
+                        db.commit()
                     company_id = endpoint_employer(db, resolved_source_id, requested_company_id)
                     comp_obj = db.get(Company, company_id) if company_id else None
                     comp_name = comp_obj.name if comp_obj else None

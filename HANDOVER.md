@@ -1,5 +1,21 @@
 # JobFinder Global handover
 
+## Phase 3.1G · Verified local release · 21 December 2026
+
+Continue from this checkout and the [current evidence](docs/TEST_REPORT.md). Phase 3.1F is synchronized on private main at `d5512daa47463656123586bf309289c3492baf26`. Phase 3.1G changes remain local and unstaged. Review the manifest before any separately approved checkpoint. Existing six-document startup instructions still apply. Older checkpoints below are historical.
+
+The [private worker](http://localhost:3000/admin/automation) is running. Each approved feed has completed one live scan. Starting services resumes the saved queue. Do not reseed sources, force polling, clear holds or duplicate workers. General automation and automatic publishing remain off. The 32 draft messages remain unsent. No public deployment, employer contact, payment or Phase 4 work is authorized.
+
+Next proposed work is the founder’s review of the local changes. Optional USAJOBS setup uses the hidden terminal prompts documented in [automation](docs/AUTOMATION.md). Keep credentials and the verified pre- and post-scan backups outside Git.
+
+## Phase 3.1G · Worker verification · 21 December 2026
+
+The live pilot is in progress. Finish regional checks, full verification and restart recovery. Latest GitHub commit is the approved 3.1F checkpoint. Further staging or pushing awaits review.
+
+## Phase 3.1G · Checkpoint and review
+
+Founder authorized the 52-file 3.1F push and private 3.1G scheduling. The push is complete. Work on the local queue next. Keep commercial automation, outbound messages, deployment, payments and public publishing off.
+
 ## Phase 3.1F · 20 December 2026
 
 Phase 3.1F ([report](docs/PHASE_3_1F.md)) decoupled private localhost search (`Permission.local_display_allowed`, `Job.visibility_scope='private_local'`) from commercial/public republication (`public_export`), added `/admin/job-imports`, Scan Now UI in `/admin/sources`, `/internships`, `/experienced-jobs`, and `/external-search`, migrated SQLite cleanly to `e7b2c9a4d510`, and collected **354 genuine, verified locally searchable vacancies** across `59 / 200` HTTP requests while keeping **0 public/commercial exports**, `automation_enabled=0`, and `auto_publish=0`.
@@ -52,7 +68,7 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Phase 3.1F complete locally with 59 of 200 HTTP budget requests used and zero public exports. Awaiting founder review of direct Indian employer consents, optional free USAJOBS API setup, and Phase 4 scope.
+Phase 3.1G local verification complete. Previous 52 file private checkpoint synchronized. The new work remains unstaged.
 
 ### Phase 3.1D completion and handover · 20 December 2026
 
@@ -63,7 +79,7 @@ Checkpoint `908f4badc0c5cc1253c5195d7e713a5529bdddfd` (`Phase 3.1C`) is preserve
 **Next actions awaiting explicit founder approval (Phase 3.1E)** — Obtain approved employer website seed inputs (registered `Data.gov.in` API key / manual OGD download, pre-filtered Wikidata CC0 extract, or written IITM/employer consent using `/admin/acquisition` permission templates), run bounded `<=50`-company candidate verification batch, verify live ATS boards where licensed, and seek separate permission before vacancy collection, scheduling, or publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `3ceace39c0ab` · 0 staged · 42 modified · 10 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `d5512daa4746` · 0 staged · 47 modified · 9 untracked · 0 changed paths withheld. Recheck Git before editing.
 
-Local migration head `e7b2c9a4d510`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
+Local migration head `f31a70c4d982`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

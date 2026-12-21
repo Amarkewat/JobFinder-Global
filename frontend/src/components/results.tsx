@@ -44,7 +44,8 @@ export async function Results({
     employmentType = fixedEmploymentType || single(params.employment_type),
     jobCategory = single(params.job_category),
     qualification = single(params.qualification),
-    recentDays = single(params.recent_days),
+    discovered = single(params.recent_days) === "discovered" || single(params.date_basis) === "discovered",
+    recentDays = single(params.recent_days) === "discovered" ? "1" : single(params.recent_days),
     page = pageNumber(params.page);
 
   const filters = new URLSearchParams();
@@ -60,6 +61,7 @@ export async function Results({
   if (!fixedEmploymentType && employmentType) filters.set("employment_type", employmentType);
   if (jobCategory) filters.set("job_category", jobCategory);
   if (qualification) filters.set("qualification", qualification);
+  if (discovered && recentDays === "1") filters.set("date_basis", "discovered");
   if (recentDays && /^\d+$/.test(recentDays)) filters.set("recent_days", recentDays);
 
   for (const key of ["currency", "salary_min", "salary_max", "posted_since", "industry"]) {
@@ -72,6 +74,10 @@ export async function Results({
 
   const apiParams = new URLSearchParams(filters);
   apiParams.delete("exp");
+  if (apiParams.has("country")) {
+    apiParams.set("eligible_in", country.toUpperCase());
+    apiParams.delete("country");
+  }
   if (exp === "fresher") apiParams.set("fresher_only", "true");
   else if (exp === "experienced") apiParams.set("experienced_only", "true");
   else if (exp === "0-3") {
@@ -117,8 +123,11 @@ export async function Results({
           <Link className={"glass chip " + (!recentDays && !category && !fixedEmploymentType && !fixedExp ? "selected" : "")} href="/jobs">
             All &amp; latest
           </Link>
-          <Link className={"glass chip " + (recentDays === "1" ? "selected" : "")} href="/jobs?recent_days=1">
-            Today&apos;s jobs
+          <Link className={"glass chip " + (recentDays === "1" && !discovered ? "selected" : "")} href="/jobs?recent_days=1">
+            Posted today
+          </Link>
+          <Link className={"glass chip " + (discovered ? "selected" : "")} href="/jobs?recent_days=1&date_basis=discovered">
+            Discovered today
           </Link>
           <Link className={"glass chip " + (recentDays === "7" ? "selected" : "")} href="/jobs?recent_days=7">
             Last 7 days
@@ -136,8 +145,8 @@ export async function Results({
         <form className="filter-bar" action={basePath}>
           {q && <input type="hidden" name="q" value={q} />}
           {location && <input type="hidden" name="location" value={location} />}
-          <select name="country" aria-label="Filter by country" className="field" defaultValue={country}>
-            <option value="">All countries</option>
+          <select name="country" aria-label="Filter by country or listed eligibility" className="field" defaultValue={country}>
+            <option value="">All countries and eligible regions</option>
             <option value="IN">India</option>
             <option value="US">United States</option>
             <option value="GB">United Kingdom</option>
@@ -146,7 +155,14 @@ export async function Results({
             <option value="SG">Singapore</option>
             <option value="AE">UAE</option>
             <option value="AU">Australia</option>
-            <option value="ZZ">Global / Worldwide Remote</option>
+            <option value="SA">Saudi Arabia</option>
+            <option value="CH">Switzerland</option>
+            <option value="FR">France</option>
+            <option value="QA">Qatar</option>
+            <option value="BH">Bahrain</option>
+            <option value="OM">Oman</option>
+            <option value="KW">Kuwait</option>
+            <option value="ZZ">Country unspecified</option>
           </select>
           <select name="state" aria-label="Filter by state" className="field" defaultValue={state}>
             <option value="">All states</option>
@@ -208,9 +224,10 @@ export async function Results({
             <option value="private">Private</option>
             <option value="government">Government</option>
           </select>
-          <select name="recent_days" aria-label="Filter by recency" className="field" defaultValue={recentDays}>
+          <select name="recent_days" aria-label="Filter by recency" className="field" defaultValue={discovered ? "discovered" : recentDays}>
             <option value="">Any date</option>
-            <option value="1">Today / Last 24h</option>
+            <option value="1">Posted today</option>
+            <option value="discovered">First discovered today</option>
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
           </select>

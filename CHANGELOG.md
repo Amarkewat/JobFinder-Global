@@ -1,5 +1,17 @@
 # Change log
 
+## Phase 3.1G · Verified local release · 21 December 2026
+
+Private scanning now runs with the managed API. It covers the original four provider feeds and three licensed regional searches. Added visible source links, local calendar posting and discovery filters, regional eligibility matches and exact degree labels. The current dashboard separates commercial tasks and private controls. Migration `f31a70c4d982` preserves the original index and adds an opt-in durable queue. The prior private checkpoint is `d5512da`.
+
+## Phase 3.1G · Worker verification · 21 December 2026
+
+Added an opt-in local feed scheduler to the backend lifecycle, a separate control panel and automatic refresh of the latest openings. Quality review corrected 48 missing country codes, nine qualification fields and one experience overlap.
+
+## Phase 3.1G · Checkpoint and review
+
+Pinned the approved Phase 3.1F checkpoint on private main. No runtime or schema changes yet.
+
 ## Phase 3.1F · Real Job Data Activation and Local Search · 20 December 2026
 
 Decoupled `Permission.local_display_allowed` and `Job.visibility_scope` (`'private_local' | 'public_export'`) via reversible migration `e7b2c9a4d510`; activated 4 documented developer GET APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) strictly for localhost search while leaving `#104` USAJOBS (`USAJOBSAdapter` added) and legacy/employer sources disabled; added manual factual entry, offline URL-reference import, and streaming CSV/XLSX/JSON job imports (`/admin/job-imports`) with automatic `.gov` sector classification; added Scan Now progress UI (`/admin/sources`), 16-board external search links (`/external-search`), `/internships`, and `/experienced-jobs`; fixed detached SQLAlchemy session loading in `scanner/service.py`; and ran a bounded 4-API pilot (`59 / 200` HTTP requests total -> **354 verified locally searchable vacancies**, **`0` public exports**, `92` passing pytest cases, desktop/mobile Playwright smoke passed). See [Phase 3.1F report](docs/PHASE_3_1F.md).

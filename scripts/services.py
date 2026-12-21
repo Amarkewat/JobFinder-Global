@@ -65,9 +65,13 @@ def stop(name):
 
 
 def launch(name):
+    env = os.environ.copy()
+    if name == "frontend":
+        for key in ("USAJOBS_API_KEY", "USAJOBS_USER_AGENT"):
+            env.pop(key, None)
     with (LOGS / f"{name}.log").open("ab") as log:
         proc = subprocess.Popen([ROOT / "scripts" / f"{name}.sh"], cwd=ROOT, start_new_session=True,
-                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                                env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
     # The frontend script changes into frontend/ before replacing itself with Next.
     for _ in range(30):
         record = identity(proc.pid, name)
@@ -104,7 +108,7 @@ def ready(name, url, check):
 
 def healthy(body):
     data = json.loads(body)
-    return isinstance(data, dict) and data.get("status") == "ok" and data.get("database") == "connected"
+    return isinstance(data, dict) and data.get("status") == "ok" and data.get("database") == "connected" and data.get("scheduler_running") is True
 
 
 def homepage(body):
@@ -136,7 +140,7 @@ def start():
         for name in reversed(started):
             stop(name)
         raise
-    print(f"JobFinder Global is ready at {WEB}/\nAPI docs at {api}/docs")
+    print(f"JobFinder Global is ready at {WEB}/\nAPI docs at {api}/docs\nPrivate scheduler at {WEB}/admin/automation")
 
 
 if __name__ == "__main__":

@@ -134,4 +134,6 @@ def health(db: DB):
         "database": "connected",
         "revision": revision,
         "automation_enabled": bool(auto_enabled),
+        "private_scanning": db.scalar(text("SELECT local_automation FROM settings WHERE id=1")),
+        "scheduler_running": bool(automation_manager._loop_task and not automation_manager._loop_task.done()),
     }

@@ -253,7 +253,28 @@ def exercise(page, web, api, fixture_db):
     go("/external-search?q=python&location=Pune")
     expect(page.get_by_role("link", name="Search on LinkedIn Jobs")).to_be_visible()
     expect(page.get_by_role("link", name="Search on Freshersworld")).to_be_visible()
+    # The test backend intercepts HTTP at the provider boundary. Exercise the real
+    # lifespan, scheduler, SQLite triggers, Next server rendering and browser timer.
+    subprocess.run([sys.executable, "-m", "tests.browser_feed"], cwd=ROOT, check=True,
+                   env=dict(os.environ, JOBFINDER_DB=fixture_db))
+    go("/")
+    vacancy = page.get_by_role("link", name="Isolated Zephyr Fixture")
+    expect(vacancy).to_have_count(0)
+    page.evaluate("window.feedDocument = 1")
+    controls = api + "/api/v1/admin/automation/local/"
+    httpx.post(controls + "start", json={}).raise_for_status()
+    expect(vacancy).to_be_visible(timeout=35000)
+    assert page.evaluate("window.feedDocument") == 1
+    go("/jobs?q=Zephyr")
+    expect(vacancy).to_be_visible()
+    assert httpx.get(api + "/api/v1/jobs?q=Zephyr&scope=public").json()["total"] == 0
+    go("/admin/automation")
+    section = page.get_by_role("region", name="Private scans")
+    for label in ("Pause", "Resume", "Stop Automation"):
+        section.get_by_role("button", name=label, exact=True).click()
+    expect(section.get_by_role("button", name="Start Automation")).to_be_visible()
     assert not errors, errors
+    print("Scheduled local homepage refresh, FTS and public isolation passed.")
     print("Browser workflow passed on desktop and mobile.")
 
 
@@ -264,7 +285,7 @@ if __name__ == "__main__":
         env = dict(os.environ, JOBFINDER_DB=str(Path(tmp) / "test.db"), JOBFINDER_API=api,
                    NEXT_TELEMETRY_DISABLED="1")
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, env=env, check=True)
-        with server([sys.executable, "-m", "uvicorn", "backend.app.main:app", "--port", a, "--host",
+        with server([sys.executable, "-m", "uvicorn", "tests.browser_feed:app", "--port", a, "--host",
                      "127.0.0.1", "--no-access-log", "--no-proxy-headers"], ROOT, env, api+"/health"), server(
                 ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", w],
                 ROOT/"frontend", env, web+"/"), sync_playwright() as pw:

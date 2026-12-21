@@ -1,5 +1,17 @@
 # Limits and open evidence
 
+## Phase 3.1G · Verified local release · 21 December 2026
+
+The scheduler depends on the local services and an awake Mac. It consumes bounded current windows. The initial 50 rejected rows have aggregate diagnostics only. 72 searchable vacancies lack a reliable primary country. Feed origin, route, freshness and eligibility checks do not certify each employer or guarantee an external application is still live. There are zero domestic government roles in local search. USAJOBS registration and more Indian source rights remain open. The two employer identity conflicts, unsent outreach, commercial rights and multi-user authentication risks remain unchanged.
+
+## Phase 3.1G · Worker verification · 21 December 2026
+
+The free feeds expose bounded result windows. Provider links are checked against known URL patterns. Destination checks do not certify each employer independently. USAJOBS requires operator registration. Direct Indian sources remain on hold.
+
+## Phase 3.1G · Checkpoint and review
+
+One fresher overlaps the experienced filter and local activation drives recency. USAJOBS setup is missing. Existing consent and identity holds remain.
+
 ## Phase 3.1F · 20 December 2026
 
 - Public/commercial exports intentionally remain `0` (`published=0`): all `354` live collected jobs come from non-commercial/attribution-only developer APIs (`#100` Remotive, `#101` Remote OK, `#102` Himalayas, `#103` Arbeitnow) strictly partitioned under `visibility_scope='private_local'` for localhost display only. `/api/v1/public-export/jobs` and `/api/v1/jobs?scope=public` return `0`.
@@ -32,7 +44,7 @@ No commercial vacancy grant exists for any of the 99 disabled sources. The publi
 ## Handover limits
 
 <!-- ai:issues -->
-Public export remains zero published by policy. Direct Indian employer portals lack written consent, and USAJOBS awaits free credentials. Keep services restricted to localhost.
+Bounded result windows and incomplete country data limit coverage. Keep services local and all public, outreach and payment actions off.
 
 - Git history alone does not preserve later local changes, ignored runtime data or operating approvals. Review exported diffs locally before any commit or push.
 - Installed Antigravity conventions and skill files were verified locally and Antigravity read-only handover succeeded; interactive IDE command menu execution remains manual.

@@ -1,4 +1,10 @@
-# Phase 1 development log
+# Development log
+
+## Phase 3.1G · 21 December 2026
+
+The private scheduler and dashboard share the existing backend and launcher. Seven scheduled endpoints returned 493 candidates. The local index added 194 jobs, reaching 548 active. Source-level evidence, limits and coverage are in [the source registry](SOURCE_REGISTRY.md). See [project progress](../PROGRESS.md) for the current handover.
+
+## Phase 1 development log
 
 ## 1 · Workspace inspection
 - Confirmed macOS arm64, Python 3.12.16 in .venv, Node 22.23.5 and npm 10.9.9. Both requested ports were available.
