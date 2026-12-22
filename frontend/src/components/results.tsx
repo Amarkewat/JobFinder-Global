@@ -1,4 +1,4 @@
-import { GovernmentBrowse, branches } from "./government";
+import { GovernmentBrowse, branches, language } from "./government";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Cards, Categories, Empty, Offline, Pager, SearchBox } from "./discovery";
@@ -49,6 +49,7 @@ export async function Results({
     recentDays = single(params.recent_days) === "discovered" ? "1" : single(params.recent_days),
     page = pageNumber(params.page);
 
+  const lang = language(single(params.lang));
   const filters = new URLSearchParams();
   if (single(params.closing_soon) === "true") filters.set("closing_soon", "true");
   if (q) filters.set("q", q);
@@ -61,7 +62,8 @@ export async function Results({
   if (workMode) filters.set("work_mode", workMode);
   if (sector && category !== "government") filters.set("sector", sector);
   if (category === "government") {
-    for (const field of ["age","recruitment"]) {
+    if (lang!=="en") filters.set("lang",lang);
+    for (const field of ["age","recruitment","district"]) {
       const value = single(params[field]);
       if (value) filters.set(field,value);
     }
@@ -82,6 +84,7 @@ export async function Results({
 
   const apiParams = new URLSearchParams(filters);
   apiParams.delete("exp");
+  apiParams.delete("lang");
   if (apiParams.has("country")) {
     apiParams.set("eligible_in", country.toUpperCase());
     apiParams.delete("country");
@@ -121,7 +124,7 @@ export async function Results({
   return (
     <div className={category === "government" ? "wrap view government-results" : "wrap view"}>
       <div className="search-top">
-        <h1>{heading || (category ? label(category) : "Find jobs")}</h1>
+        <h1>{category==="government" && lang!=="en" ? (lang==="mr"?"सरकारी नोकऱ्या":"सरकारी नौकरियाँ") : heading || (category ? label(category) : "Find jobs")}</h1>
         {(subheading || category === "international") && (
           <p>{subheading || "Openings based outside India"}</p>
         )}
@@ -235,6 +238,8 @@ export async function Results({
           </select>
           </div>
           {category === "government" ? <>
+            {lang!=="en" && <input type="hidden" name="lang" value={lang}/>}
+            <input className="field" aria-label="District" placeholder={lang==="mr"?"जिल्हा":lang==="hi"?"ज़िला":"District"} name="district" defaultValue={filters.get("district") || ""}/>
             <select className="field" aria-label="Recruitment type" name="recruitment" defaultValue={filters.get("recruitment") || ""}>
               <option value="">All types</option>
               {Object.entries(branches).map(([key,name])=><option key={key} value={key}>{name}</option>)}
@@ -271,7 +276,7 @@ export async function Results({
         </form>
       </div>
       <div className="section-head">
-        <h2>{data ? data.total + (category === "government" ? " government " + (data.total === 1 ? "listing" : "listings") : data.total === 1 ? " local opening" : " local openings") : "Search results"}</h2>
+        <h2>{data ? data.total + (category === "government" ? lang==="mr"?" भरती नोंदी":lang==="hi"?" भर्ती परिणाम":" government " + (data.total === 1 ? "listing" : "listings") : data.total === 1 ? " local opening" : " local openings") : "Search results"}</h2>
         {hasFilters && (
           <Link className="action" href={category === "government" ? basePath : "/jobs"}>
             Clear filters
@@ -283,7 +288,7 @@ export async function Results({
       ) : (
         <>
           {data.items.length ? (
-            <Cards jobs={data.items} />
+            <Cards jobs={data.items} lang={lang} />
           ) : hasFilters ? (
             <Empty
               heading="No matching jobs"

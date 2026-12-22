@@ -1,5 +1,17 @@
 # Post-checkpoint local verification · 21 December 2026, 22:14 IST
 
+## All India recruitment expansion · 22 December 2026
+
+The previous 79-file private checkpoint is `a7f894b`. New work remains local. Schema `09fb14061272` is unchanged.
+
+- The final `./scripts/test.sh` run passed 129 isolated backend tests, frontend lint, type generation, TypeScript and production build. All previous 117 tests remain. Twelve additional cases cover registry idempotence, exact redirects, destination refusal, overlapping blocks, member alerts, language extraction, expiry times, unknown totals, duplicate detection, cancellation and local versus public queries. Early runs caught a missing date location, an unadvanced cooldown in a fixture, and test login attempts sharing a rate-limit window. The parser and tests were corrected without changing the live login limit.
+- Chrome production smoke passed with disposable services and an isolated database. Desktop and mobile included the homepage, FTS, account, resume, tracking, matching, trial, sandbox refund and public isolation. Live checks passed 49 HTTP routes. Separate 1360 px and 390 px Chrome checks exercised English, Marathi and Hindi recruitment navigation, a central listing, state empty results, the source center and domain review, with no horizontal overflow. Verified original PDF duplicate detection, age with diploma, and calendar download. Two early browser assertions were narrowed to avoid the Next route announcer and a collapsed domain panel.
+- Automatic discovery was exercised using isolated scheduled Income Tax and PIB feed responses with exact redirect checks. Both ran through claim, private activation, FTS, home, duplicate and cancellation paths. No fixture was placed in the live database. Both external robots checks ended in HTTP 403. No live Indian government web scan or automatic online acquisition is claimed.
+- Two genuine central announcements were manually verified against their respective official releases. The live queue activated them without a publishing action. The open government results page changed from two to three within 15.5 seconds. The open homepage changed from three to four within 15.4 seconds. Both retained the same browser document. Search found each notice and public government search and export remained empty.
+- Both original Goa PDFs were rechecked. The parser now locates both advertisement numbers and closing dates despite repeated headings. Three independent image-only OCR samples in English, Marathi and Hindi recovered the test vacancy count and deadline. Earlier attempts split a Hindi month or misread English digits. The final extractor keeps English first and retries a predominantly Devanagari page with local languages first. Field evidence assists review. OCR accuracy on other layouts is unmeasured.
+- Alembic check passed. Restored copies from before and after the three [domain blocks](BLOCK_IMPACT.md) reproduced 1,651 and 686 results at their original timestamps. A separate fresh backup restored 44 table counts and 1,942 jobs with 1,942 FTS entries. Integrity and foreign key checks passed.
+- The final private scheduler snapshot showed 31 configured schedules, four currently eligible, 48 completed and 51 failed historical attempts. The latest attempt on each eligible source recorded DNS unavailability. Their public DNS checks subsequently succeeded. Cooldowns and retries remain in place. No domain was unblocked.
+
 ## Government recruitment · 22 December 2026
 
 On 22 December the India government page returned two Goa notices, 28 post entries and 708 advertised vacancies. The live worker processed two reviewed local submissions. A later snapshot showed 700 searchable jobs, including 602 known international and 34 classified private. These counts overlap. Three existing blocks were present in the pre-upgrade backup. The release retains them. Four of 31 schedules remained eligible at this snapshot. No live Indian government website schedule ran.
@@ -126,7 +138,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Passed 117 isolated backend tests, lint, types, production build, desktop and mobile flows, 49 HTTP checks, 44 table restore and private data isolation.
+Passed 129 backend tests, frontend lint and types, production build, Chrome desktop and mobile, 49 HTTP checks, three OCR samples, isolated scheduled feeds and backup restores. No live Indian website scan.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 

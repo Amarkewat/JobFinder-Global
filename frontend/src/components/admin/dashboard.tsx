@@ -10,7 +10,7 @@ import { actions, api, modules, states, type Module, type QualitySummary, type R
 import { CompaniesToolsPanel } from "./companies-panel";
 import { DuplicatesPanel } from "./duplicates-panel";
 import { Editor } from "./editor";
-import { GovernmentPanel } from "./government-panel";
+import { BlockImpact, GovernmentPanel } from "./government-panel";
 import { JobImportsPanel } from "./job-imports-panel";
 import { ScanNowPanel } from "./scan-now-panel";
 import { SmartScannerPanel } from "./scanner-panel";
@@ -745,6 +745,7 @@ export function Dashboard({ slug }: { slug: string }) {
             />
           </>
         )}
+        {slug === "blocks" && <BlockImpact key={version}/> }
         {slug === "government" && <GovernmentPanel />}
         {slug === "job-imports" && <JobImportsPanel onImported={(m) => refresh(m)} />}
         {slug === "career-sites" && <SmartScannerPanel onSaved={(m) => refresh(m)} />}

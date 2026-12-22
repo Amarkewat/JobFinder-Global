@@ -1,4 +1,4 @@
-import { RecruitmentDetail } from "@/components/government";
+import { RecruitmentDetail, language } from "@/components/government";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     alternates: { canonical: "http://localhost:3000/jobs/" + id },
   };
 }
-export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
+export default async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams:Promise<{lang?:string}> }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   let j: Job;
@@ -122,7 +122,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
             <p className="whitespace-pre-wrap">{j.description}</p>
           </>
         )}
-        <RecruitmentDetail job={j} />
+        <RecruitmentDetail job={j} lang={language((await searchParams).lang)} />
         {!j.recruitment && j.deadline && <p className="mt-5">Apply by {j.deadline} (UTC)</p>}
         <div className="flex flex-wrap items-center gap-3 mt-7">
           {!j.recruitment && <a className="btn primary" target="_blank" rel="noopener noreferrer" href={j.apply_url}>

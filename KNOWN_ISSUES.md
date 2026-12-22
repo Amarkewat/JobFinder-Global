@@ -1,5 +1,9 @@
 # Limits and open evidence
 
+## All India recruitment expansion · 22 December 2026
+
+The 557 Indian references span 36 jurisdictions for source review. They do not establish 36 jurisdictions with active jobs. Only Goa has state-specific listings. Local Maharashtra counts remain zero. Two reviewed central summaries lack counts. The official RSS paths are on hold after destination robots denials. Source terms, application routes and deadlines can change. OCR can misread digits or omit fields and always needs human confirmation. Marathi and Hindi cover recruitment navigation, counts and key detail labels. Shared search controls, other categories and original evidence retain their source language. Existing account, network and deployment limits remain. [Three blocks](docs/BLOCK_IMPACT.md) are unchanged.
+
 ## Government recruitment · 22 December 2026
 
 There are two active Indian notices from Goa and zero from Maharashtra at this checkpoint. India's new recruitment profiles have no live scheduled web feed. The Income Tax subscription has a cross-host robots redirect. District policies require permission. Complex PDFs can omit or misorder text and need review. The local site trusts the operator on loopback. Private approval never authorizes publication. Three local application or source blocks predate migration. They hide 965 earlier jobs and restrict the Swedish schedule. Previous network and account limitations still apply.
@@ -72,7 +76,7 @@ No commercial vacancy grant exists for any of the 99 disabled sources. The publi
 ## Handover limits
 
 <!-- ai:issues -->
-Indian government network enrollment remains on hold. Three source or application hosts are blocked locally. Complex OCR needs review and legacy admin trusts the local machine.
+Indian government web schedules are on hold after robots denials. State specific records cover only Goa. Two central totals are unknown. OCR needs human review. Three local host blocks remain active.
 
 - Git history alone does not preserve later local changes, ignored runtime data or operating approvals. Review exported diffs locally before any commit or push.
 - Installed Antigravity conventions and skill files were verified locally and Antigravity read-only handover succeeded; interactive IDE command menu execution remains manual.

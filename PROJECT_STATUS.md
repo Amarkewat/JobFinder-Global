@@ -1,5 +1,11 @@
 # Local snapshot · 21 December 2026
 
+## All India recruitment expansion · 22 December 2026
+
+The approved 79-file checkpoint is on private main at `a7f894b`. This expansion remains local. No migration was required after `09fb14061272`. The private worker runs with general automation and publishing off.
+
+The latest measured snapshot has 912 searchable listings and four Indian recruitment notices. Two state notices cover Goa and two are central. There are 30 department and role entries, 28 distinct post names and 708 disclosed vacancies across three recruiting authorities. Neither central bulletin supplied a usable total in the permitted material. Maharashtra has no active local listing. See [source decisions](docs/GOVERNMENT_RECRUITMENT.md) and [block impact](docs/BLOCK_IMPACT.md).
+
 ## Government recruitment · 22 December 2026
 
 Local head `09fb14061272`. Two reviewed Goa notices produced 28 post entries and 708 advertised vacancies across two searchable listings. A 22 December snapshot shows 700 searchable listings overall. Three pre-migration host blocks hide much of the earlier inventory. Both source and application blocks remain enforced. The [operator guide](docs/GOVERNMENT_RECRUITMENT.md) documents the local queue and the [test report](docs/TEST_REPORT.md) records verification. No Indian government network schedule is enabled. The previous private Git checkpoint remains unchanged.
@@ -104,10 +110,10 @@ Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backu
 - **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Private recruitment queue and Indian government notices verified locally after Phase 3.1H.
+All India recruitment expansion after the reviewed private checkpoint. Local operation only.
 
 <!-- ai:implemented -->
-Private scheduler, government PDF review and local recruitment search, dynamic home, local accounts, employer review, career tools, alerts, support, editorial tools and simulated billing.
+Private scheduler and notice queue, reviewed central and state profiles, multilingual OCR review, searchable government collections, block impact review, local member alerts and existing career and employer tools.
 
 ### Evidence and exceptions
 

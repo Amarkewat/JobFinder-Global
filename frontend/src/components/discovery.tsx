@@ -182,7 +182,7 @@ export function Pager({ data, url }: { data: Page<unknown>; url: string }) {
   );
 }
 
-export function Cards({ jobs }: { jobs: Job[] }) {
+export function Cards({ jobs, lang="en" }: { jobs: Job[]; lang?: string }) {
   return (
     <div className="cards">
       {jobs.map((j) => (
@@ -194,7 +194,7 @@ export function Cards({ jobs }: { jobs: Job[] }) {
             <BookmarkButton id={j.id} />
           </div>
           <h3>
-            <Link href={"/jobs/" + j.id}>{j.title}</Link>
+            <Link href={"/jobs/" + j.id + (j.recruitment && ["mr","hi"].includes(lang) ? "?lang="+lang : "")}>{j.title}</Link>
           </h3>
           <p className="flex items-center gap-2 mt-2">
             <MapPin size={16} />
@@ -204,9 +204,9 @@ export function Cards({ jobs }: { jobs: Job[] }) {
             {j.is_local_only && <span className="tag">Local index</span>}
             {j.job_category && j.job_category !== "general" && <span className="tag">{title(j.job_category)}</span>}
             {j.recruitment && <>
-              <span className="tag">{j.recruitment.posts.length} post entries</span>
-              <span className="tag">{j.vacancy_count ?? "Undisclosed"} vacancies</span>
-              <span className="tag">Apply by {j.deadline}</span>
+              {!!j.recruitment.posts.length && <span className="tag">{j.recruitment.posts.length} {lang==="mr"?"पद नोंदी":lang==="hi"?"पद प्रविष्टियाँ":"post entries"}</span>}
+              <span className="tag">{j.vacancy_count ?? "—"} {lang==="mr"?"जागा":lang==="hi"?"रिक्तियाँ":"vacancies"}</span>
+              <span className="tag">{lang==="mr"?"अंतिम दिनांक":lang==="hi"?"अंतिम तिथि":"Apply by"} {j.deadline}</span>
             </>}
             {j.work_mode !== "unknown" && <span className="tag">{title(j.work_mode)}</span>}
             {j.employment_type !== "Unspecified" && <span className="tag">{j.employment_type}</span>}

@@ -54,8 +54,10 @@ backend/app/extraction/dedup.py
 backend/app/extraction/normalizer.py
 backend/app/extraction/summary.py
 backend/app/government/__init__.py
+backend/app/government/directory.tsv
 backend/app/government/engine.py
 backend/app/government/feeds.py
+backend/app/government/impact.py
 backend/app/government/inbox.py
 backend/app/government/parser.py
 backend/app/government/registry.py
@@ -96,6 +98,7 @@ docs/AI_HANDOVER_GUIDE.md
 docs/API.md
 docs/ARCHITECTURE.md
 docs/AUTOMATION.md
+docs/BLOCK_IMPACT.md
 docs/BUSINESS_MODEL.md
 docs/CHECKPOINT_FILES.txt
 docs/DATABASE.md
@@ -183,6 +186,7 @@ tests/browser_smoke.py
 tests/conftest.py
 tests/test_api.py
 tests/test_government.py
+tests/test_government_expansion.py
 tests/test_members.py
 tests/test_phase2.py
 tests/test_phase3.py

@@ -224,7 +224,9 @@ class SafeHttpClient:
         on_request=None,
         before_request=None,
         robots_cache=None,
+        redirect_edges: frozenset[tuple[str, str]] = frozenset(),
     ) -> None:
+        self._redirect_edges = frozenset(redirect_edges)
         self._db = db
         self._transport = transport
         self._resolver = resolver
@@ -293,9 +295,17 @@ class SafeHttpClient:
         if extra_headers:
             headers.update(extra_headers)
 
+        # An exception is a single exact, credential-free GET edge. A subsequent
+        # redirect (even back to the original host) is outside the reviewed route.
+        crossed = False
+        plain_get = method == "GET" and not extra_headers and json_body is None
         for hop in range(MAX_REDIRECTS + 1):
+            if hop and same_host and urlsplit(current_url).hostname != urlsplit(url).hostname:
+                if not (plain_get and hop == 1 and (url, current_url) in self._redirect_edges):
+                    raise SSRFBlockedError("Cross-host redirect outside approved scope")
+                crossed = True
             clean_url, host, ips = self._validate_target(current_url)
-            if same_host and host != urlsplit(url).hostname:
+            if same_host and not crossed and host != urlsplit(url).hostname:
                 raise SSRFBlockedError(f"Cross-host redirect outside approved scope to {host}")
             if hop and urlsplit(url).path != "/robots.txt":
                 robots = await self.check_robots(clean_url, rpm=rpm)
@@ -336,6 +346,8 @@ class SafeHttpClient:
                             loc = resp.headers.get("location")
                             if not loc:
                                 raise ResponseLimitError(f"Redirect {resp.status_code} missing Location header")
+                            if crossed:
+                                raise SSRFBlockedError("Additional redirect outside reviewed edge")
                             if hop >= MAX_REDIRECTS:
                                 raise SSRFBlockedError("Exceeded maximum redirect hops")
                             current_url = urljoin(clean_url, loc)

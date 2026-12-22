@@ -1,5 +1,9 @@
 # Local automation guide
 
+## All India recruitment expansion · 22 December 2026
+
+No Indian website subscription is currently enrolled. Income Tax and PIB have isolated scheduled regression coverage and a one-day minimum interval if later activated. Their robots checks failed on the destination. The live queue accepts confirmed local entries, monitors the existing Goa inbox and rechecks expiry every minute during operation. The [dashboard](http://localhost:3000/admin/government) distinguishes eligible schedules, manual grants, inactive candidates and PDF progress. Its PDF counters are relative to worker startup.
+
 ## Government recruitment · 22 December 2026
 
 The existing private worker drains up to three due reviews and checks the [local PDF inbox](GOVERNMENT_RECRUITMENT.md) every five minutes when running. No additional daemon or unrestricted crawler. Approved remote adapters use the existing rate floors, retry and stop controls. RSS is covered by isolated tests, with no live Indian network enrollment. The Swedish route respects application-host blocks.

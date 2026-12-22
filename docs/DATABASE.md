@@ -1,5 +1,9 @@
 # SQLite operations and company evidence
 
+## All India recruitment expansion · 22 December 2026
+
+No schema changes. Optional notice fields and member preferences use existing JSON columns. SQLite WAL, FTS triggers and the private queue remain in place. The admin impact report uses a statement-scoped SQLite common table expression for a count-only comparison against the real block list. It never modifies the exclusion table.
+
 ## Government recruitment · 22 December 2026
 
 Migration `09fb14061272` adds government_notices and government_reviews. The former binds a unique issuer and advertisement identity to a job. The latter persists queue state, grant digests, extracted fields, change detection and retry timing. PDF originals stay outside SQL. The jobs rebuild preserves FTS triggers. Ordinary application URLs remain unique. Notice rows use a source and requisition constraint so issuers may share a portal. Unknown work mode is explicit. Downgrade refuses to discard recruitment data. Only the disposable copy was downgraded.

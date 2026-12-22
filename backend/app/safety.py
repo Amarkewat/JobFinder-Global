@@ -346,7 +346,7 @@ def local_eligible():
         .exists()
     )
     # An official notice needs its own reviewed identity and a live grant on every read.
-    from .government.registry import GOA, GOA_POLICY, TAX, TAX_POLICY
+    from .government.registry import GOA, GOA_POLICY, TAX, TAX_POLICY, PIB, PIB_POLICY, PIB_RSS, PIB_FEEDS, SSB, SSB_POLICY, SSB_APPLICATION
     notice_ok = select(GovernmentNotice.id).where(
         GovernmentNotice.job_id == Job.id, GovernmentNotice.status == "active",
         func.json_extract(GovernmentNotice.payload, "$.title") == Job.title,
@@ -360,10 +360,19 @@ def local_eligible():
         select(Source.id).where(Source.id == Job.source_id, Source.enabled, Source.status == "approved",
              Source.url == Job.source_url, unblocked(Source.host),
              ((Job.ingestion_method == "government_manual") & (Source.kind == "official")
-              & (Source.url == GOA) & Source.permission.has(Permission.evidence_url == GOA_POLICY)
+              & (((Source.url == GOA) & Source.permission.has(Permission.evidence_url == GOA_POLICY))
+                 | ((Source.url == SSB) & Source.permission.has(Permission.evidence_url == SSB_POLICY)
+                    & (Job.source_evidence == SSB) & (Job.apply_url == SSB_APPLICATION))
+                 | ((Source.url == PIB) & Source.permission.has(Permission.evidence_url == PIB_POLICY)
+                    & Job.source_evidence.startswith(PIB + "PressReleasePage.aspx?PRID=")
+                    & (Job.apply_url == "https://upsconline.nic.in/")))
               & (Source.permitted_method == "manual_only") & manual_local_display_permitted())
              | ((Job.ingestion_method == "government_rss") & (Source.kind == "rss")
-                & (Source.url == TAX) & Source.permission.has(Permission.evidence_url == TAX_POLICY)
+                & (((Source.url == TAX) & Source.permission.has(Permission.evidence_url == TAX_POLICY)
+                    & unblocked(literal("www.incometaxindia.gov.in")))
+                   | ((Source.url == PIB_RSS) & Source.permission.has(Permission.evidence_url == PIB_FEEDS)
+                      & Job.source_evidence.startswith(PIB + "PressReleasePage.aspx?PRID=")
+                      & (Job.apply_url == "https://upsconline.nic.in/") & unblocked(literal("www.pib.gov.in"))))
                 & authorized_feed_or_api_source() & local_display_permitted())
         ).correlate(Job).exists()
     ).correlate(Job).exists()

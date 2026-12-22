@@ -1,5 +1,9 @@
 # Architecture
 
+## All India recruitment expansion · 22 December 2026
+
+The static directory in `backend/app/government/directory.tsv` is a review list. Only explicit issuer profiles can activate records. The two exact feed routes use the existing bounded worker and grant fingerprint checks. The application rechecks the local visibility predicate for search, statistics and account alerts. Local-only source management remains separate from public routes.
+
 ## Government recruitment · 22 December 2026
 
 The government package and dedicated router use one searchable Job per confirmed notice. The scheduler shares its existing worker lock, memory controls and stop state. The review queue rechecks issuer and terms before local activation. The public projection excludes government-only ingestion routes. [Details](GOVERNMENT_RECRUITMENT.md).

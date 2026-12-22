@@ -15,7 +15,7 @@ from ..extraction.dedup import save_candidate_to_drafts
 from ..extraction.normalizer import parse_datetime_safe
 from ..models import AppSettings, Job, LocalSchedule, Scan, ScanJob, Source
 from ..government.engine import classify_municipal
-from ..government.registry import TAX
+from ..government.registry import GOV_FEEDS, ROBOTS_HANDOFFS
 from ..government.feeds import ingest_rss, read_rss
 from ..net import DNSLookupUnavailable, SafeHttpClient
 from ..review import CLOSED, SCAM, log
@@ -119,6 +119,15 @@ def checked(db, source_id, scan_id):
 async def fetch_page(url, rpm, client, allowed):
     allowed.clear()
     allowed.update((url, f"https://{urlsplit(url).hostname}/robots.txt"))
+    if url in GOV_FEEDS:
+        # The observed redirect has a double slash. Never let it override a
+        # refusal at the destination's canonical robots URL.
+        _, target, canonical_url = ROBOTS_HANDOFFS[url]
+        allowed.update((canonical_url, target))
+        canonical = await client.check_robots(url.replace("//"+urlsplit(url).hostname+"/",
+            "//"+urlsplit(canonical_url).hostname+"/",1), rpm=rpm)
+        if not canonical.allowed:
+            raise PermissionError("Destination robots unavailable or denied")
     robots = await client.check_robots(url, rpm=rpm)
     if not robots.allowed:
         if robots.status == "unreachable":
@@ -259,11 +268,15 @@ async def run(source_id, scan_id, *, client_factory=None, robots_cache=None):
                 # Recheck revocation and stop state after any per-host rate wait.
                 with open_session() as fresh:
                     checked(fresh, source_id, scan_id)
+                    if endpoint in GOV_FEEDS and is_host_blocked(fresh, urlsplit(url).hostname):
+                        raise PermissionError("Blocked government host")
                 if url not in allowed:
                     raise PermissionError("Unexpected feed redirect")
 
             client = client_factory() if client_factory else SafeHttpClient(
-                db=db, max_requests=7 if grant else 2, before_request=guard, robots_cache=robots_cache)
+                db=db, max_requests=7 if grant else 4 if endpoint in GOV_FEEDS else 2,
+                redirect_edges=frozenset({ROBOTS_HANDOFFS[endpoint][:2]}) if endpoint in GOV_FEEDS else frozenset(),
+                before_request=guard, robots_cache=robots_cache)
         outcome = {"rejected": 0, "pages": 0}
         closed = set()
         if endpoint == JOBICY:
@@ -284,20 +297,20 @@ async def run(source_id, scan_id, *, client_factory=None, robots_cache=None):
                         job.state = "expired"
                         log(db, "job", job.id, "provider_closed", "verified", "expired")
                 db.commit()
-        if endpoint == TAX:
+        if endpoint in GOV_FEEDS:
             result = await fetch_page(endpoint, rpm, client, allowed)
-            jobs = read_rss(result.body)
+            jobs = read_rss(result.body, endpoint)
         else:
             jobs = await read_feed(endpoint, rpm, client, allowed, set(known), outcome)
         with open_session() as db:
             item, src, scan = checked(db, source_id, scan_id)
             scan.jobs_rejected += outcome["rejected"]
-            if endpoint == TAX:
+            if endpoint in GOV_FEEDS:
                 ingest_rss(db, src, scan, jobs)
             else:
                 ingest(db, src, scan, jobs)
             pages = outcome["pages"] or 1
-            if endpoint != TAX and jobs and scan.jobs_saved == scan.jobs_duplicates == 0:
+            if endpoint not in GOV_FEEDS and jobs and scan.jobs_saved == scan.jobs_duplicates == 0:
                 raise ValueError("No recognized vacancies")
             src.last_scanned_at = now()
             src.availability_status = "reachable"

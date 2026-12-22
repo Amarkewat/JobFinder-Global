@@ -8,6 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import select, func, literal
+from sqlalchemy.orm import selectinload
+from ..discovery.india_geo import INDIAN_STATES_AND_UTS
+from ..government.impact import report
 
 from ..automation.catalog import SWEDEN
 from ..automation.feeds import earliest, require_feed, day_start
@@ -16,7 +19,7 @@ from ..database import now
 from ..government import inbox
 from ..government.engine import Notice, PROFILES, permitted, submit, TAGS, DEGREES
 from ..government.parser import extract_pdf, parse, LIMIT
-from ..government.registry import candidates, TAX, GOA
+from ..government.registry import candidates, TAX, GOA, PIB, PIB_RSS, SSB
 from ..models import AppSettings, Company, GovernmentNotice, GovernmentReview, Job, LocalSchedule, ScanJob, Source
 from ..safety import is_host_blocked
 from ..public import _is_localhost_request, _visibility_filter, sector_field
@@ -25,22 +28,24 @@ router = APIRouter(prefix="/api/v1", tags=["Government recruitment"])
 
 
 def summary(db, visible, country=None):
-    q = select(Job.id, Job.posted_at, Job.deadline, Job.location_state, Job.qualification,
+    q = select(Job.id, Job.company_id, Job.country, Job.posted_at, Job.deadline, Job.location_state, Job.qualification,
                Job.source_url, GovernmentNotice.payload).join_from(Job, Company).outerjoin(
                    GovernmentNotice, GovernmentNotice.job_id == Job.id).where(visible, sector_field() == "government")
     if country:
         codes = literal(",") + func.replace(Job.eligibility_countries, " ", "") + literal(",")
         q = q.where((Job.country == country.upper()) | codes.contains("," + country.upper() + ","))
     counts = Counter()
-    states = Counter()
+    states, districts = Counter(), Counter()
+    roles, organizations = set(), set()
     today, start = now().date(), day_start()
     for job in db.execute(q.execution_options(yield_per=100)):
         counts["latest"] += 1
+        organizations.add(job.company_id)
         if job.posted_at and job.posted_at >= start:
             counts["today"] += 1
         if job.deadline and today <= job.deadline <= today + timedelta(days=6):
             counts["closing"] += 1
-        if job.location_state:
+        if job.location_state and job.country == "IN":
             states[job.location_state] += 1
         if job.source_url == SWEDEN:
             counts["municipal"] += 1
@@ -48,13 +53,19 @@ def summary(db, visible, country=None):
             doc = json.loads(job.payload)
             counts["notices"] += 1
             counts["posts"] += len(doc["posts"])
+            roles.update(" ".join(p["name"].casefold().split()) for p in doc["posts"])
+            if doc.get("district"):
+                districts[doc["district"]] += 1
             if doc["total"] is None:
                 counts["undisclosed"] += 1
             else:
                 counts["vacancies"] += doc["total"]
             counts.update(set(doc["tags"]))
         counts.update({v.strip() for v in (job.qualification or "").split(",")} & DEGREES)
-    return {"counts": counts, "states": states}
+    if organizations:
+        counts.update(organizations=len(organizations), unique_posts=len(roles))
+    coverage = [dict(**r, listings=states[r["name"]]) for r in INDIAN_STATES_AND_UTS]
+    return dict(counts=counts, states=states, districts=districts, coverage=coverage)
 
 
 @router.get("/government")
@@ -73,7 +84,7 @@ admin = APIRouter(prefix="/admin/government", dependencies=[Depends(local_only)]
 
 
 def schedules(db):
-    for item in db.scalars(select(LocalSchedule).where(LocalSchedule.endpoint.in_((TAX, SWEDEN)))):
+    for item in db.scalars(select(LocalSchedule).where(LocalSchedule.endpoint.in_((TAX, PIB_RSS, SWEDEN)))):
         try:
             src = require_feed(db, item)
         except PermissionError:
@@ -81,21 +92,30 @@ def schedules(db):
         yield item, src
 
 
+@admin.get("/block-impact")
+def impact(db: DB):
+    return report(db)
+
+
 @admin.get("")
 def center(db: DB, request: Request):
+    from ..automation.scheduler import automation_manager
+    worker = automation_manager.status_snapshot(db)
     cfg = require(db, AppSettings, 1)
     scheduled = {i.source_id: i for i,s in schedules(db)}
     urls = {url for _,url,_,_ in candidates()} | {SWEDEN}
     sources = []
-    for src in db.scalars(select(Source).where(Source.url.in_(urls)).order_by(Source.name)):
+    for src in db.scalars(select(Source).options(selectinload(Source.permission)).where(Source.url.in_(urls)).order_by(Source.name)):
         item = scheduled.get(src.id)
-        manual = src.url == GOA and permitted(db, src)
+        manual = src.url in (GOA, PIB, SSB) and permitted(db, src)
         sources.append(dict(id=src.id, name=src.name, url=src.url, kind=src.kind, status=src.status,
-            manual=manual, schedule=bool(item), minutes=item.interval_minutes if item else None,
+            manual=manual, inbox=manual and src.url == GOA and inbox.directory().is_dir(),
+            schedule=bool(item), permission=src.permission.evidence_quality if src.permission else "unverified", minutes=item.interval_minutes if item else None,
             evidence=src.permission.evidence_url if src.permission else None,
-            last=src.last_scanned_at, next=item.next_run_at if item else None,
+            last=src.last_scanned_at, next=max(item.next_run_at,earliest(item,src)) if item and not cfg.emergency_stop and cfg.local_automation=="running" else None,
             reason=("Application host blocked locally" if src.url == SWEDEN and is_host_blocked(db, "arbetsformedlingen.se")
-                    else "Official RSS. Host redirect requires review." if src.url == TAX and not item else None)))
+                    else "RSS held · destination robots returned HTTP 403 at review."
+                    if src.url in (TAX, PIB_RSS) and not item else None)))
     ids = [s["id"] for s in sources]
     failures = [dict(id=s.id, source=s.source_id, date=s.created_at, notes=s.notes)
                 for s in db.scalars(select(ScanJob).where(ScanJob.source_id.in_(ids),
@@ -107,7 +127,16 @@ def center(db: DB, request: Request):
     active = _visibility_filter(request)
     deadlines = [dict(id=j.id, title=j.title, deadline=j.deadline) for j in db.scalars(
         select(Job).join(GovernmentNotice).where(active).order_by(Job.deadline).limit(25))]
+    activated = db.scalar(select(func.count()).select_from(GovernmentReview).where(
+        GovernmentReview.created_at >= now()-timedelta(days=1), GovernmentReview.stage == "activated"))
+    discovered = db.scalar(select(func.count()).select_from(GovernmentReview).where(
+        GovernmentReview.created_at >= now()-timedelta(days=1),
+        GovernmentReview.stage.in_(("review","queued","activated","updated","cancelled"))))
     return dict(**summary(db,active), sources=sources, stages=stages, history=recent, failures=failures,
+                scheduler=worker["scheduler_running"], busy=worker["feed_worker_busy"],
+                authorized=len(scheduled), indian_automated=sum(i.endpoint in (TAX, PIB_RSS) for i in scheduled.values()),
+                registry=sum(s["url"] != SWEDEN for s in sources), new_day=activated, received_day=discovered,
+                pdf=inbox.progress(),
                 deadlines=deadlines, worker="emergency stop" if cfg.emergency_stop else cfg.local_automation)
 
 
@@ -156,6 +185,8 @@ async def pdf_preview(request: Request, db: DB, ocr: bool = False):
         change = db.scalar(select(GovernmentNotice).where(
             func.lower(func.json_extract(GovernmentNotice.payload, "$.advertisement")) == doc["advertisement"].lower()))
     if known:
+        # Display extraction locations independently of the stored reviewed data.
+        result["extracted_evidence"] = doc.get("field_evidence", {})
         doc = json.loads(known.payload)
     return dict(**result, match="duplicate" if known else "changed" if change else "unmatched",
                 job_id=(known or change).job_id if known or change else None, notice={**doc, "document_hash": result["digest"], "evidence": doc.get("evidence","")})
@@ -171,7 +202,7 @@ class Submission(BaseModel):
 @admin.post("/entry")
 def enter(db: DB, data: Submission):
     src = require(db, Source, data.source_id)
-    if src.url != GOA:
+    if src.url not in (GOA, PIB, SSB):
         raise HTTPException(403, "No approved manual issuer profile")
     try:
         row = submit(db,src,data.notice)

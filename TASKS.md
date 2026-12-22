@@ -1,5 +1,12 @@
 # Task register
 
+## All India recruitment expansion · 22 December 2026
+
+- [x] Verify and push the previous review, expand the registry, process eligible central notices, improve extraction, show local block impact and test visibility boundaries.
+- [ ] Verify an authorized live Indian feed. Income Tax and PIB robots returned denial at the destination. Keep both disabled until the original and destination policies can be verified.
+- [ ] Review Maharashtra and other state grants individually. Next targets are 100, 500 and 1,000 active notices and 10,000 disclosed vacancies. No external outreach is approved.
+- [ ] Continue local account and career workflows without changing exclusions, public deployment, payment or messaging settings.
+
 ## Government recruitment · 22 December 2026
 
 - [x] Investigate the zero count, verify two Goa notices, add recruitment review, extraction, search and private activation. Verify the 144-entry inventory and local tests.
@@ -105,7 +112,7 @@ Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketi
 Remaining roadmap includes full administrative identity, employer proof, career model evaluation, localization, offline support and approved external integrations.
 
 <!-- ai:next -->
-Verify an approved Indian subscription host and district permissions before scheduling. Keep the private recruitment queue and host blocks intact.
+Confirm an eligible Indian feed and state permissions while continuing local account workflows. Preserve source grants and host exclusions.
 
 - [x] **3.1B data remediation, schema & extraction engine upgrades (completed cleanly on live DB after isolated verification)** — Verified online backup (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migrated live SQLite to `f3b19c4d2e10`, quarantined `#1, #3, #4` (removing `#3, #4` from public listings and FTS), rejected `#60–64` HTML nav-page false positives, quarantined `#53`, demoted unsupported `actively_hiring` on `#2, #3`, revoked/paused `#32, #37` (`robots_only`) and disabled/restricted `#56`, fixed bounded required/preferred qualification extraction and country/remote classification without implicit `IN` defaults (`#5->BR`, `#8->FR`, `#16->US`, 46 remote -> `ZZ`), hardened HTML false-job rejection + diagnostics, fixed `review.py` RSS & manual gate enforcement, and added admin quality filters + reversible quarantine/revoke/restore UI controls with audit history (`review_events`).
 - [x] **3.1C intelligent company discovery, priority & verification engine + controlled pilot (completed cleanly locally)** — Migrated live SQLite to `a4c8d1e2b709` (`CompanyWebsiteCandidate`, `DiscoveryBatch`, `DiscoveryBatchItem`, company priority/identity/cooldown/duplicate fields, `CareerSite` relationship/evidence/board-ID fields, `Permission` terms/attribution fields); offline-enriched all `10,053` records (`2,195` missing Indian states filled across `33` states/UTs leaving `445` ambiguous/unmapped; `3,147` industry classifications); scored all `10,053` companies (`P0–P4`); upgraded multi-signal website verifier, 19-platform ATS identifier, segment-bounded career filter, fail-closed terms/privacy discovery, and admin/public UI; executed controlled Batch #1 (`25` companies, `37/100` external HTTP requests -> `2` verified `#131` & `#1640`, `1` `inactive` `#6087` Perceptyne, `22` skipped unknown because Wikidata disallows `/w/api.php` in `robots.txt`).

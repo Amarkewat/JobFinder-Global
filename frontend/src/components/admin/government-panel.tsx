@@ -5,15 +5,18 @@ import Link from "next/link";
 import { request, uploadFile } from "@/lib/data";
 
 const path = "/api/v1/admin/government";
-type Source = {id:number; name:string; url:string; kind:string; manual:boolean; status:string; schedule:boolean;
+type Source = {id:number; name:string; url:string; kind:string; manual:boolean; inbox:boolean; permission:string; status:string; schedule:boolean;
   minutes?:number; last?:string; next?:string; reason?:string; evidence?:string};
 type Center = {
+  scheduler:boolean; busy:boolean; authorized:number; indian_automated:number; registry:number; new_day:number; received_day:number;
+  coverage:{name:string;listings:number}[];
+  pdf:{available:boolean;phase:string;last?:string;next?:string;files:number;failures:number};
   counts:Record<string,number>; stages:Record<string,number>; worker:string; sources: Source[];
-  history:{id:number; stage:string; reason:string; title?:string; source:number}[];
+  history:{id:number; created:string; stage:string; reason:string; title?:string; source:number}[];
   failures:{id:number; source:number; date:string; notes:string}[];
   deadlines:{id:number; title:string; deadline:string}[];
 };
-type Preview = {match:string;job_id?:number;notice:Record<string,unknown>; weak_pages:number[]; ocr_pages:number[]};
+type Preview = {match:string;extracted_evidence?:Record<string,string>;job_id?:number;notice:Record<string,unknown>; weak_pages:number[]; ocr_pages:number[]};
 const blank = {advertisement:"",title:"",issuer:"",country:"IN",state:"",action:"new",tags:[],posted:"",start:null,
   deadline:"",exam:null,application:"",website:"",pdf:"",fees:null,selection:null,evidence:"",total:null,
   posts:[{name:"",department:null,vacancies:null,criteria:null,qualifications:[],min_age:null,max_age:null,
@@ -23,11 +26,11 @@ const stamp=(iso?:string)=>iso ? new Date(iso+"Z").toLocaleString("en-GB") : "�
 type NoticeFields = Record<string, string | number | null | string[]>;
 type EditableNotice = {posts: NoticeFields[]} & Record<string,unknown>;
 const fields = ["title","issuer","advertisement","state","district","posted","start","deadline","exam","pdf",
-  "application","website","evidence","total","fees","selection","tags"];
+  "closes_ist","application","website","evidence","total","fees","selection","tags"];
 const postFields = ["name","department","vacancies","criteria","qualifications","min_age","max_age","relaxation","experience","pay"];
 const fieldLabels:Record<string,string> = {
   issuer:"Recruiting authority",advertisement:"Advertisement number",posted:"Issued",start:"Opens",deadline:"Closes",
-  pdf:"Official notification PDF",application:"Official application URL",website:"Official website",evidence:"Verification notes",
+  closes_ist:"Closing time in IST (HH:MM)",pdf:"Official notification URL",application:"Official application URL",website:"Official website",evidence:"Verification notes",
   total:"Advertised vacancies",tags:"Types, separated by commas",name:"Post name",qualifications:"Education labels, separated by commas",
   min_age:"Minimum age",max_age:"Maximum age",criteria:"Required qualifications",relaxation:"Age relaxations"
 };
@@ -72,6 +75,13 @@ function NoticeEditor({value,change}:{value:string;change:(v:string)=>void}) {
   </>;
 }
 
+function fieldEvidence(text:string) {
+  try {
+    const doc=JSON.parse(text);
+    return Object.entries(doc.field_evidence || {}).map(([k,v])=>k+" · "+String(v)).join("\n") || "No field locations recorded";
+  } catch {return "Check JSON syntax"}
+}
+
 export function GovernmentPanel() {
   const [data,setData]=useState<Center>();
   const [text,setText]=useState(JSON.stringify(blank,null,2));
@@ -81,6 +91,7 @@ export function GovernmentPanel() {
   const [busy,setBusy]=useState(false);
   const [ocr,setOcr]=useState(false);
   const [verified,setVerified]=useState(false);
+  const [locations,setLocations]=useState<Record<string,string>>();
   const [review,setReview]=useState<number>();
   const [source,setSource]=useState("");
   useEffect(()=>{
@@ -103,37 +114,47 @@ export function GovernmentPanel() {
     });
   }
   function view(value:unknown,key?:number) {
-    setReview(key);setText(JSON.stringify(value,null,2));setVerified(false);
+    setLocations(undefined);setReview(key);setText(JSON.stringify(value,null,2));setVerified(false);
   }
   if(!data)return <p role="status">{error || "Loading recruitment data…"}</p>;
   const allowed=data.sources.filter(s=>s.manual);
-  const choices=data.sources.filter(s=>s.name.toLowerCase().includes(filter.toLowerCase()));
+  const choices=data.sources.filter(s=>(s.name+" "+s.url+" "+s.status+" "+s.permission).toLowerCase().includes(filter.toLowerCase()));
   const selected=Number(source || allowed[0]?.id);
   return <div className="grid gap-5 min-w-0">
     <section className="panel detail">
       <div className="flex gap-3 flex-wrap items-center justify-between">
         <h2>Private worker · {data.worker}</h2>
-        <button className="btn primary" disabled={busy || data.worker!=="running" || !data.sources.some(s=>s.schedule || s.manual)}
+        <button className="btn primary" disabled={busy || data.worker!=="running" || !data.sources.some(s=>s.schedule || s.inbox)}
           onClick={()=>scan()}>Scan all eligible government sources</button>
       </div>
       <div className="flex flex-wrap gap-2 my-3">
-        {["latest","notices","posts","vacancies"].map(k=><span className="tag" key={k}>{data.counts[k]||0} {k==="latest"?"active listings":k}</span>)}
+        {["latest","notices","posts","unique_posts","vacancies","organizations"].map(k=><span className="tag" key={k}>{data.counts[k]||0} {k==="latest"?"active listings":k==="unique_posts"?"distinct post names":k==="posts"?"post entries":k}</span>)}
         {["queued","review","duplicate","failed"].map(k=><span className="tag" key={k}>{data.stages[k]||0} {k}</span>)}
       </div>
+      <p>Scheduler · {data.scheduler ? data.busy ? "working" : "online" : "offline"} · {data.received_day} notices or changes received · {data.new_day} activated in 24 hours</p>
+      <p>{data.indian_automated} Indian web schedules · {data.authorized} eligible web schedules including international · {allowed.length} manual sources</p>
+      <p>Local PDF inbox · {data.pdf.available ? data.pdf.phase : "unavailable"} · {data.pdf.files} processed · {data.pdf.failures} failed this session</p>
+      <p>Last check {stamp(data.pdf.last)} · Next check {data.scheduler && data.worker==="running" ? stamp(data.pdf.next) : "on hold"}</p>
+      <details className="my-3"><summary className="cursor-pointer">India · state and territory coverage</summary>
+        <div className="flex gap-2 flex-wrap my-2">{data.coverage.map(r=><Link className="tag" prefetch={false} key={r.name}
+          href={"/government-jobs?country=IN&state="+encodeURIComponent(r.name)}>{r.name} · {r.listings}</Link>)}</div>
+        <p>Central notices without a specified state are counted separately.</p>
+      </details>
+      <Link className="action block" href="/admin/blocks">Review blocked domains and affected listings →</Link>
       <p>Scans respect permission holds and cooldowns. Goa uses a local PDF inbox. Only files you put in data/government-inbox/gssc are checked every five minutes. No Goa website polling.</p>
       <Link className="action" href="/admin/automation">Manage automation and intervals →</Link>
       {error && <p role="alert">{error}</p>}{feedback && <p role="status">{feedback}</p>}
     </section>
     <details className="panel detail">
-      <summary className="cursor-pointer font-bold">Source registry · {data.sources.length} sources</summary>
+      <summary className="cursor-pointer font-bold">Source registry · {data.registry} Indian references · {data.sources.length} total</summary>
       <input className="field my-3" placeholder="Filter sources" value={filter} onChange={e=>setFilter(e.target.value)}/>
       <div className="max-h-96 overflow-auto">
         {choices.map(s=><div className="py-3 border-b border-[var(--edge)]" key={s.id}>
           <a className="action" href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>
-          <span> · {s.kind} · {s.status} · {s.manual?"Verified manual import":s.schedule?"Eligible schedule":"No active grant"}</span>
+          <span> · {s.kind} · {s.status} · {s.permission} · {s.manual?"Verified manual import":s.schedule?"Eligible schedule":"No active grant"}</span>
           {s.evidence?.startsWith("https://") && <a className="action" href={s.evidence} target="_blank" rel="noopener noreferrer"> · Evidence ↗</a>}
           {s.reason && <p>{s.reason}</p>}
-          {s.manual && <button className="btn" disabled={busy || data.worker!=="running"} onClick={()=>scan(s.id)}>Scan local inbox now</button>}
+          {s.inbox && <button className="btn" disabled={busy || data.worker!=="running"} onClick={()=>scan(s.id)}>Scan local inbox now</button>}
           {s.schedule && <div className="flex gap-3 flex-wrap items-center">
             <button className="btn" disabled={busy || data.worker!=="running"} onClick={()=>scan(s.id)}>Scan now</button>
             <span>Every {s.minutes} min · Last {stamp(s.last)} · Next {stamp(s.next)}</span>
@@ -155,6 +176,7 @@ export function GovernmentPanel() {
             if(file.size>6*1024*1024)throw Error("Maximum file size is 6 MiB");
             const result=await uploadFile<Preview>(path+"/preview?ocr="+ocr,file);
             view(result.notice);
+            setLocations(result.extracted_evidence);
             if(result.match==="duplicate")return "Same PDF already indexed for job #"+result.job_id+". No import needed.";
             if(result.match==="changed")return "PDF changed for job #"+result.job_id+". Check for a corrigendum, extension or cancellation.";
             return "Preview ready · "+result.weak_pages.length+" weak pages · "+result.ocr_pages.length+" OCR pages. Verify each field.";
@@ -163,6 +185,9 @@ export function GovernmentPanel() {
         <button className="btn" onClick={()=>view(blank)}>New manual entry</button>
       </div>
       <h3 className="mt-4">Extracted notification preview</h3>
+      <details className="my-3"><summary className="cursor-pointer">Field evidence · extracted page and line</summary>
+        <pre className="text-xs whitespace-pre-wrap break-all">{fieldEvidence(locations?JSON.stringify({field_evidence:locations}):text)}</pre>
+      </details>
       <NoticeEditor value={text} change={v=>{setText(v);setVerified(false)}}/>
       <details><summary className="cursor-pointer">Edit category counts and structured data</summary>
       <label>Notice JSON
@@ -183,7 +208,7 @@ export function GovernmentPanel() {
         <button className="action" onClick={()=>void run(async()=>{
           view(await request(path+"/review/"+r.id),["review","failed"].includes(r.stage)?r.id:undefined);
           setSource(String(r.source));return "Loaded notice #"+r.id;
-        })}>#{r.id} {r.title || "View notice"}</button> · {r.stage} {r.reason}</div>)}
+        })}>#{r.id} {r.title || "View notice"}</button> · {stamp(r.created)} · {r.stage} {r.reason}</div>)}
       {!data.history.length && <p>No notices submitted yet.</p>}
       <h2>Closing dates</h2>
       {data.deadlines.map(d=><p key={d.id}>{d.deadline} · <Link className="action" href={"/jobs/"+d.id}>{d.title}</Link></p>)}
@@ -192,4 +217,46 @@ export function GovernmentPanel() {
       {!data.failures.length && <p>No failed scans recorded.</p>}
     </section>
   </div>;
+}
+
+type Impact = {visible:number; hidden:number; domains:{
+  id:number;host:string;reason:string;blocked:string;matched:number;hidden:number;
+  sources:{id:number;name:string;status:string;enabled:boolean;method:string;matched:number;hidden:number;
+    grant?:{collection:boolean;storage:boolean;display:boolean;public:boolean;commercial:boolean;
+      revoked?:string;expires?:string;robots:string;evidence:string;reuse:boolean}}[]
+}[]};
+
+export function BlockImpact(){
+  const [data,setData]=useState<Impact>();
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    let active=true;
+    const load=()=>request<Impact>(path+"/block-impact").then(result=>{
+      if(active){setData(result);setError("")}
+    }).catch(e=>{if(active)setError(e.message)});
+    void load();
+    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load()},60000);
+    return ()=>{active=false;window.clearInterval(timer)};
+  },[]);
+  if(error)return <p role="alert">{error}</p>;
+  if(!data)return <p role="status">Checking local visibility…</p>;
+  return <section className="panel detail my-4">
+    <h2>Blocked domain impact</h2>
+    <p>{data.visible} searchable · {data.hidden} otherwise eligible local listings hidden across all blocks</p>
+    <p>Matched records include inactive jobs. Each estimate keeps all other blocks and access rules in place. Use the Unblock control below after reviewing the grant.</p>
+    {data.domains.map(d=><details key={d.id} className="my-4">
+      <summary className="cursor-pointer font-bold break-all">{d.host} · {d.hidden} hidden · {d.matched} matched</summary>
+      <p className="break-words">Blocked {stamp(d.blocked)} · {d.reason}</p>
+      {d.sources.map(s=><div className="my-3" key={s.id}>
+        <b>#{s.id} {s.name}</b> · {s.hidden} hidden · {s.matched} matched · {s.enabled?s.status:"disabled"} · {s.method}
+        {s.grant ? <p>Recorded grant · {s.grant.revoked?"revoked "+stamp(s.grant.revoked):s.grant.expires?"expires "+s.grant.expires:"no recorded expiry"}
+          {" · robots "+s.grant.robots}
+          {(["collection","storage","display","reuse","commercial","public"] as const).map(k=>
+            <span key={k}> · {k} {s.grant?.[k]?"yes":"no"}</span>)}
+          {s.grant.evidence.startsWith("https://") && <a target="_blank" rel="noopener noreferrer" className="action" href={s.grant.evidence}> · Evidence ↗</a>}
+        </p>:<p>No grant recorded</p>}
+      </div>)}
+      {!d.sources.length && <p>No matching sources or jobs</p>}
+    </details>)}
+  </section>;
 }

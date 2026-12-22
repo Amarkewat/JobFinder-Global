@@ -1,5 +1,9 @@
 # Source health
 
+## All India recruitment expansion · 22 December 2026
+
+Private automation is running. Remotive, Remote OK, Arbeitnow and Jobicy are eligible. The latest attempts reported DNS unavailability. Public resolution later succeeded for all four without fetching content or bypassing cooldowns. The three [existing blocks](BLOCK_IMPACT.md) remain active. No Indian government network grant is active. Two subscription destinations failed robots checks. See [government permissions](GOVERNMENT_RECRUITMENT.md).
+
 Checked 2026-12-19T15:08:42.566354 UTC. Candidate registry only. DNS and robots policy, then HTTPS HEAD where allowed. External links receive DNS only. Reachability is not permission or proof of job extraction.
 
 error 3, reachable 36, restricted 15, unreachable 1

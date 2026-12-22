@@ -115,6 +115,7 @@ def listing(job: Job) -> dict:
     if job.visibility_scope == "private_local" and job.ingestion_method in ("government_manual","government_rss") and job.notice:
         recruitment = json.loads(job.notice.payload)
         recruitment.pop("document_hash", None)
+        recruitment.pop("field_evidence", None)
     return {
         **({"recruitment": recruitment} if recruitment else {}),
         **{
@@ -203,6 +204,7 @@ def _query_jobs(
     recent_days: int | None = None,
     age: int | None = None,
     recruitment: str = "",
+    district: str = "",
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
 ):
@@ -213,6 +215,9 @@ def _query_jobs(
         .options(joinedload(Job.company), joinedload(Job.source))
         .where(vis_filter)
     )
+    if district:
+        query = query.where(sector_field() == "government", Job.id.in_(select(GovernmentNotice.job_id).where(
+            func.lower(func.json_extract(GovernmentNotice.payload, "$.district")) == district.strip().lower())))
     if age is not None or recruitment:
         from .government.engine import TAGS
         if recruitment and recruitment not in TAGS:
@@ -428,6 +433,7 @@ def jobs(
     recent_days: int | None = Query(None, ge=1, le=365),
     age: int | None = Query(None, ge=1, le=100),
     recruitment: Search = "",
+    district: Search = "",
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
     scope: Literal["auto", "local", "public"] = "auto",
@@ -440,7 +446,7 @@ def jobs(
         employment_type=employment_type, job_category=job_category, qualification=qualification,
         cursor=cursor, salary_min=salary_min, salary_max=salary_max, currency=currency,
         closing_soon=closing_soon, date_basis=date_basis, posted_since=posted_since, industry=industry, recent_days=recent_days,
-        sector=sector, work_mode=work_mode, age=age, recruitment=recruitment,
+        sector=sector, work_mode=work_mode, age=age, recruitment=recruitment, district=district,
     )
 
 

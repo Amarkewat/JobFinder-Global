@@ -1,5 +1,9 @@
 # Local API
 
+## All India recruitment expansion · 22 December 2026
+
+Under `/api/v1`, `GET /government` adds districts, 36 state and territory rows, distinct normalized post names and organizations. Counts use the requested visibility scope. `GET /jobs?category=government&district=...` matches the recorded district exactly, case insensitive. `GET /admin/government` adds scheduler state, private PDF progress, stage totals, registration and eligible schedule counts. `GET /admin/government/block-impact` returns loopback-only aggregates and recorded grants. Existing unblock actions still require the operator. The manual notice input supports optional IST closing times and field locations. Document hashes and extraction locations are withheld from listings. Member profiles accept opt-in government alerts and an optional district.
+
 ## Government recruitment · 22 December 2026
 
 The API uses the existing loopback and scope rules. Under `/api/v1`, `GET /government` provides country-scoped live totals. `GET /jobs` supports `recruitment` and base `age` filters. A private job may include a recruitment object with original dates, evidence, official URLs, posts, eligibility and category counts. Public views exclude those rows and their private-only issuers.

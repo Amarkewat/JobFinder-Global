@@ -1,5 +1,9 @@
 # Security and collection policy
 
+## All India recruitment expansion · 22 December 2026
+
+Only the two exact robots handoffs in the government registry are recognized by the private feed worker. A plain GET, independent canonical destination policy, public DNS, pinning, current permission fingerprint, unblocked hosts and request budget remain mandatory. Headers, extra hops and unexpected changes fail closed. Redirects to a different feed URL are outside scope. The [domain report](BLOCK_IMPACT.md) is read-only on loopback. Existing operator-confirmed unblock controls are unchanged. No external messaging or deployment.
+
 ## Government recruitment · 22 December 2026
 
 Approved operator imports can activate only within the private visibility policy. The PDF preview worker uses an isolated Python process, file, page and execution limits, and optional local OCR. It does not follow document links. Only the reviewed issuer profile may activate eligible data. Retain local host blocks, no cross-host redirect exceptions and independent publication gates. Private notice-only employers are excluded from public company lists and details. Keep the inbox, operator files and OCR assets outside Git.

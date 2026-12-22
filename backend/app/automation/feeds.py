@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from ..ats.adapters import USAJOBS_URL, usajobs_credentials
 from ..database import now
-from ..government.registry import TAX
+from ..government.registry import GOV_FEEDS, ROBOTS_HANDOFFS
 from .catalog import GLOBAL, GRANTS, INDIA, JOBICY, REGIONAL, SWEDEN
 from ..models import LocalSchedule, Source
 from ..safety import is_host_blocked, authorized_feed_or_api_source, local_display_permitted, website
@@ -24,7 +24,7 @@ REGIONS = {
 }
 REGIONS.update(REGIONAL)
 # Local polling floors in minutes. Unknown upstream limits are never treated as unlimited.
-FLOORS = {TAX: 1440, REMOTIVE: 360, REMOTE_OK: 60, HIMALAYAS: 120, ARBEITNOW: 60, USAJOBS_URL: 360,
+FLOORS = {**dict.fromkeys(GOV_FEEDS, 1440), REMOTIVE: 360, REMOTE_OK: 60, HIMALAYAS: 120, ARBEITNOW: 60, USAJOBS_URL: 360,
           **dict.fromkeys(REGIONS, 360), **{u: g.minutes for u, g in GRANTS.items()}}
 
 
@@ -58,7 +58,9 @@ def require_feed(db, item):
         raise PermissionError("Schedule requires review")
     if item.endpoint == SWEDEN and is_host_blocked(db, "arbetsformedlingen.se"):
         raise PermissionError("Platsbanken application host is blocked")
-    kind = "rss" if item.endpoint == TAX else "api"
+    if item.endpoint in GOV_FEEDS and is_host_blocked(db, urlsplit(ROBOTS_HANDOFFS[item.endpoint][1]).hostname):
+        raise PermissionError("Government destination is blocked")
+    kind = "rss" if item.endpoint in GOV_FEEDS else "api"
     source = db.scalar(select(Source).where(
         Source.id == item.source_id, Source.url == item.endpoint,
         Source.host == urlsplit(item.endpoint).hostname, Source.enabled, Source.status == "approved",
@@ -70,6 +72,9 @@ def require_feed(db, item):
     if (p.id != item.permission_id or digest(p) != item.grant_digest
             or p.robots_status not in ("allowed", "partial") or not p.attribution_requirements):
         raise PermissionError("Source grant changed. Review before rescheduling")
+    if item.endpoint in GOV_FEEDS:
+        if p.evidence_url != GOV_FEEDS[item.endpoint]:
+            raise PermissionError("Unreviewed recruitment terms")
     if source.url == USAJOBS_URL and not usajobs_credentials():
         raise PermissionError("USAJOBS credentials missing")
     return source

@@ -1,7 +1,8 @@
-"""The Income Tax Department authorizes the RSS subscription only. Never auto-follow a notice link."""
+"""Bounded subscription adapters for exact, independently authorized feeds. Never auto-follow a notice link."""
 from datetime import datetime
 import hashlib
 import json
+import re
 from urllib.parse import urlsplit
 
 import feedparser
@@ -9,14 +10,17 @@ from bs4 import BeautifulSoup
 from sqlalchemy import select
 
 from ..automation.feeds import digest
+from ..database import now
 from ..models import GovernmentReview
 from ..safety import website
 from .engine import IST, Notice, PROFILES, submit, process
 from .parser import parse
-from .registry import TAX
+from .registry import TAX, PIB_RSS, GOV_FEEDS
 
 
-def read_rss(body):
+def read_rss(body, endpoint=TAX):
+    if endpoint not in GOV_FEEDS:
+        raise PermissionError("Unreviewed government feed")
     if len(body) > 2_000_000 or b"<!entity" in body.lower() or b"<!doctype" in body.lower():
         raise ValueError("Unexpected feed representation")
     feed = feedparser.parse(body, resolve_relative_uris=False)
@@ -26,20 +30,26 @@ def read_rss(body):
     for entry in reversed(feed.entries[:40]):
         title = entry.get("title", "")[:240]
         content = BeautifulSoup(entry.get("summary", "")[:16000], "html.parser").get_text("\n")
+        if endpoint == PIB_RSS and not (re.search(r"UPSC|Union Public Service Commission",title+" "+content,re.I)
+                and re.search(r"recruitment|corrigendum|extension|cancellation",title,re.I)):
+            continue
         doc = parse(title + "\n" + content)
         doc["title"] = doc["title"] or title
         doc["tags"] = ["central"]
         doc["website"] = PROFILES[TAX][4]
         doc["evidence"] = "Income Tax Department · recruitment RSS via official tax feeds"
         link = entry.get("link", "")
-        if not doc["pdf"] and urlsplit(link).path.lower().endswith(".pdf"):
+        if endpoint == PIB_RSS:
+            doc.update(tags=["central", "upsc"], website=PROFILES[PIB_RSS][4], pdf=link,
+                       evidence="Press Information Bureau · Delhi · UPSC recruitment release")
+        elif not doc["pdf"] and urlsplit(link).path.lower().endswith(".pdf"):
             doc["pdf"] = link
         items.append(doc)
     return items
 
 
 def ingest_rss(db, src, scan, items):
-    if src.url != TAX:
+    if src.url not in GOV_FEEDS:
         raise PermissionError("Unreviewed government feed")
     for data in items:
         scan.jobs_extracted += 1
@@ -59,7 +69,11 @@ def ingest_rss(db, src, scan, items):
                                     doc.title.lower().startswith("cancellation of recruitment"))
                                    or (doc.action == "extension" and doc.title and
                                        doc.title.lower().startswith("extension of last date")))
-                if (not doc.pdf.startswith("https://www.incometaxindia.gov.in/") or
+                if src.url == PIB_RSS:
+                    # Require explicit first-party fields, never promote a generic news headline.
+                    complete = (doc.application == "https://upsconline.nic.in/" and doc.start and
+                                doc.posts and all(p.criteria for p in doc.posts))
+                if ((src.url == TAX and not doc.pdf.startswith("https://www.incometaxindia.gov.in/")) or
                         not (explicit_update or (doc.action in ("new","corrigendum") and complete))):
                     raise ValueError("Official fields or amendment need review")
                 row = submit(db, src, doc)
@@ -68,6 +82,7 @@ def ingest_rss(db, src, scan, items):
                     scan.jobs_saved += 1
                     continue
                 row.stage = process(db, row)
+                row.processed = now()
                 row.digest = fingerprint
                 if row.stage == "duplicate":
                     scan.jobs_duplicates += 1

@@ -1,5 +1,11 @@
 # JobFinder Global handover
 
+## All India recruitment expansion · 22 December 2026
+
+Use the existing checkout. The authorized 79 files were pushed and verified at `a7f894b`. Keep subsequent work local. The last verified migration remains `09fb14061272`. No migration or manual index rebuild is needed. The running scheduler handles the private queue. The government center shows 557 Indian references plus a separate Swedish source. All three operator blocks remain in force.
+
+Read [recruitment](docs/GOVERNMENT_RECRUITMENT.md), [domain impact](docs/BLOCK_IMPACT.md) and [tests](docs/TEST_REPORT.md). Next, confirm a first-party grant and successful robots checks on the exact network route before enabling government polling. Keep commercial and external actions off.
+
 ## Government recruitment · 22 December 2026
 
 Use this working tree with the existing local account, employer, network and recruitment changes. Code and docs only are included in the checkpoint review. Private main remains at `3c5982b`. No production, outreach, commercial collection or paid transactions. [Government operation](docs/GOVERNMENT_RECRUITMENT.md) explains how to inspect the private review queue and active grants. Do not re-import the two existing notices or remove existing host blocks. Review the exact tax feed redirect with the publisher before enrolling any new network source. Earlier snapshots below are historical.
@@ -96,7 +102,7 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Two genuine Indian recruitment notices activated locally. Private checkpoint prepared for review. Existing host blocks preserved.
+Four verified recruitment notices in local search. Previous checkpoint pushed and verified. Expansion retained locally with all exclusions intact.
 
 ### Phase 3.1D completion and handover · 20 December 2026
 
@@ -107,7 +113,7 @@ Checkpoint `908f4badc0c5cc1253c5195d7e713a5529bdddfd` (`Phase 3.1C`) is preserve
 **Next actions awaiting explicit founder approval (Phase 3.1E)** — Obtain approved employer website seed inputs (registered `Data.gov.in` API key / manual OGD download, pre-filtered Wikidata CC0 extract, or written IITM/employer consent using `/admin/acquisition` permission templates), run bounded `<=50`-company candidate verification batch, verify live ATS boards where licensed, and seek separate permission before vacancy collection, scheduling, or publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `3c5982bfa685` · 0 staged · 49 modified · 30 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `a7f894bb2a50` · 0 staged · 43 modified · 4 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 Local migration head `09fb14061272`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

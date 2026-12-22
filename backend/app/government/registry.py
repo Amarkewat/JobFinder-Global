@@ -1,5 +1,7 @@
 """Discovery is inert. Only reviewed, exact source profiles can enter the private collector."""
 from urllib.parse import urlsplit
+from pathlib import Path
+from functools import lru_cache
 
 from sqlalchemy import select
 
@@ -11,8 +13,24 @@ from ..safety import website, is_host_blocked
 GOA = "https://gssc.goa.gov.in/recruitment/candidates/advertisements/"
 GOA_POLICY = "https://gssc.goa.gov.in/copyright-policy/"
 TAX = "https://wm.incometaxindia.gov.in/recruitment-notices-rss-feed/-/asset_publisher/bxhj/rss"
+# Only the observed robots handoff, never the feed URL or a domain wildcard.
+TAX_ROBOTS = "https://wm.incometaxindia.gov.in/robots.txt"
+TAX_TARGET = "https://www.incometaxindia.gov.in//robots.txt"
+TAX_CANONICAL = "https://www.incometaxindia.gov.in/robots.txt"
 TAX_POLICY = "https://www.incometaxindia.gov.in/tax-feeds"
 TAX_COPYRIGHT = "https://www.incometaxindia.gov.in/copyright-policy"
+SSB = "https://recruitment.ssb.gov.in/advertisementsUrl"
+SSB_APPLICATION = "https://recruitment.ssb.gov.in/notificationUrl"
+SSB_POLICY = "https://recruitment.ssb.gov.in/websitepolicyUrl"
+PIB = "https://www.pib.gov.in/"
+PIB_POLICY = "https://www.pib.gov.in/content/3604_2_CopyrightPolicy.aspx?lang=1&reg=6"
+PIB_RSS = "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3"
+PIB_FEEDS = "https://www.pib.gov.in/ViewRss.aspx?lang=1&reg=48"
+GOV_FEEDS = {TAX: TAX_POLICY, PIB_RSS: PIB_FEEDS}
+ROBOTS_HANDOFFS = {
+    TAX: (TAX_ROBOTS, TAX_TARGET, TAX_CANONICAL),
+    PIB_RSS: ("https://pib.gov.in/robots.txt", PIB+"robots.txt", PIB+"robots.txt"),
+}
 PSC = "https://cms.upsc.gov.in/state-public-service-commissions/"
 # Candidate hosts from the Union Commission directory, plus UT administration portals.
 REGIONS = dict(item.split("=", 1) for item in """
@@ -50,6 +68,13 @@ THIRD = {"FreeJobAlert": "www.freejobalert.com", "Sarkari Result": "www.sarkarir
          "MahaNMK": "www.mahanmk.com", "Testbook": "testbook.com", "SarkariMap": "sarkarimap.org"}
 
 
+@lru_cache(maxsize=1)
+def directory():
+    # Static references only. No web requests, automatic grants or user-supplied endpoints.
+    path = Path(__file__).with_name("directory.tsv")
+    return tuple(line.split("\t") for line in path.read_text().splitlines() if line and not line.startswith("#"))
+
+
 def candidates():
     for region in INDIAN_STATES_AND_UTS:
         code = region["code"]
@@ -62,25 +87,37 @@ def candidates():
         yield name, "https://" + host + "/", "third_party", "Discovery only. Verify against original issuer."
     yield "Income Tax Department recruitment RSS", TAX, "rss", TAX_POLICY
     yield "Goa Staff Selection Commission", GOA, "official", GOA_POLICY
+    yield "Sashastra Seema Bal", SSB, "official", SSB_POLICY
+    yield "PIB Delhi · UPSC releases", PIB, "official", PIB_POLICY
+    yield "PIB Delhi · English RSS", PIB_RSS, "rss", PIB_FEEDS
+    for label, url in directory():
+        yield label, url, "official", "Recruitment reference only. Verify the issuer, terms and automation separately."
 
 
-def install(db):
+def install(db, *, reviewed_pib=False, reviewed_ssb=False):
     """Idempotent. Never update a pre-existing permission, suspension or block."""
+    existing = db.execute(select(Source.name, Source.url)).all()
+    names, urls = {r.name for r in existing}, {r.url for r in existing}
     for label, url, kind, note in candidates():
-        if db.scalar(select(Source.id).where((Source.url == url) | (Source.name == label))):
+        if url in urls or label in names:
             continue
         host = urlsplit(website(url)).hostname
-        manual = url == GOA and not is_host_blocked(db, host)
+        names.add(label)
+        urls.add(url)
+        approved = url == GOA or (url == PIB and reviewed_pib) or (url == SSB and reviewed_ssb)
+        manual = approved and not is_host_blocked(db, host)
         src = Source(name=label, url=url, country="IN", host=host, kind=kind, category_group="government",
                      enabled=manual, status="approved" if manual else "candidate",
                      permitted_method="manual_only", validation_notes=note,
                      last_validated_at=now() if manual else None)
         if manual:
             src.permission = Permission(collection_allowed=False, storage_allowed=True, reuse_allowed=True,
-                local_display_allowed=True, evidence_quality="terms_documented", evidence_url=GOA_POLICY,
-                notes="Reviewed first-party commission notices only. No automated requests.",
+                local_display_allowed=True, evidence_quality="terms_documented", evidence_url=note,
+                notes="Reviewed first-party recruitment notices only. No automated requests.",
                 terms_summary="Accurate factual local summaries only. Exclude third-party material.",
-                attribution_requirements="Credit Goa Staff Selection Commission, open official links in new tabs.",
+                attribution_requirements=("Credit Goa Staff Selection Commission, open official links in new tabs."
+                                          if url == GOA else "Credit Sashastra Seema Bal and link to its notices."
+                                          if url == SSB else "Credit PIB Delhi and UPSC. Link to the original release."),
                 rate_limit_rpm=1)
         db.add(src)
     db.flush()

@@ -17,7 +17,7 @@ from ..discovery.job_importer import try_activate_local_job
 from ..models import AppSettings, Company, GovernmentNotice, GovernmentReview, Job, Source
 from ..review import log
 from ..safety import is_host_blocked, local_display_permitted, manual_local_display_permitted, website
-from .registry import GOA, GOA_POLICY, TAX, TAX_POLICY
+from .registry import GOA, GOA_POLICY, TAX, TAX_POLICY, PIB, PIB_POLICY, PIB_RSS, PIB_FEEDS, SSB, SSB_APPLICATION, SSB_POLICY
 
 TAGS = {"central", "state", "psu", "banking", "railway", "defence", "police", "teaching",
         "healthcare", "judiciary", "municipal", "apprenticeship", "contract", "university",
@@ -27,9 +27,14 @@ DEGREES = {"10th Pass", "12th Pass", "ITI", "Diploma", "Graduate", "Postgraduate
 PROFILES = {
     GOA: ("Goa Staff Selection Commission", "Goa", "state", GOA_POLICY, "https://gssc.goa.gov.in/",
           {"gssc.goa.gov.in", "cbes.goa.gov.in"}),
+    SSB: ("Sashastra Seema Bal", None, "central", SSB_POLICY, "https://recruitment.ssb.gov.in/",
+          {"recruitment.ssb.gov.in"}),
+    PIB: ("Union Public Service Commission", None, "central", PIB_POLICY, "https://upsc.gov.in/",
+          {"www.pib.gov.in", "upsc.gov.in", "upsconline.nic.in"}),
     TAX: ("Income Tax Department", None, "central", TAX_POLICY, "https://www.incometaxindia.gov.in/",
           {"www.incometaxindia.gov.in", "wm.incometaxindia.gov.in"}),
 }
+PROFILES[PIB_RSS] = (*PROFILES[PIB][:3], PIB_FEEDS, *PROFILES[PIB][4:])
 IST = ZoneInfo("Asia/Kolkata")
 
 
@@ -73,6 +78,7 @@ class Notice(Strict):
     start: date | None = None
     posted: date
     deadline: date | None = None
+    closes_ist: str | None = Field(None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
     exam: date | None = None
     fees: str | None = None
     selection: str | None = None
@@ -85,6 +91,7 @@ class Notice(Strict):
     evidence: str = Field(min_length=5, max_length=1200)
     amendment_pdf: str | None = None
     amendment_date: date | None = None
+    field_evidence: dict[str, str] = Field(default_factory=dict, max_length=2400)
     document_hash: str | None = Field(None, pattern="^[a-f0-9]{64}$")
 
     @model_validator(mode="after")
@@ -96,12 +103,14 @@ class Notice(Strict):
                 raise ValueError("Check Indian state or union territory")
             self.state = STATE_ALIASES[self.state.lower()]
         if self.action in ("new", "corrigendum"):
-            if not (self.title and self.application and self.posts and self.deadline):
+            # A first-party release can confirm a recruitment without listing the roles.
+            bulletin = self.pdf.startswith(PIB + "PressReleasePage.aspx?") and not self.total
+            if not (self.title and self.application and (self.posts or bulletin) and self.deadline):
                 raise ValueError("Title, application URL, dated deadline and post details required")
             if len({(p.name.casefold(), (p.department or "").casefold()) for p in self.posts}) != len(self.posts):
                 raise ValueError("Duplicate post. Distinguish departments.")
             subtotal = sum(p.vacancies or 0 for p in self.posts)
-            if all(p.vacancies for p in self.posts):
+            if self.posts and all(p.vacancies for p in self.posts):
                 if self.total and self.total != subtotal:
                     raise ValueError("Vacancy counts do not reconcile")
                 self.total = subtotal
@@ -117,7 +126,7 @@ class Notice(Strict):
 def permitted(db, src):
     if not src or src.url not in PROFILES or src.host != urlsplit(src.url).hostname:
         return False
-    rights = manual_local_display_permitted() if src.url == GOA else local_display_permitted()
+    rights = manual_local_display_permitted() if src.url in (GOA, PIB, SSB) else local_display_permitted()
     return bool(src.enabled and src.status == "approved" and src.permission
                 and src.permission.evidence_url == PROFILES[src.url][3]
                 and not is_host_blocked(db, src.host)
@@ -140,7 +149,16 @@ def validate(db, src, doc):
         if host not in hosts or is_host_blocked(db, host) or re.search(
                 r"(?i)(?:\\|\.\.|%|[\x00-\x20]|https?:|//|[?&](?:url|next|target|redirect)=)", unquote(url[8:])):
             raise ValueError("Unapproved official link")
-    if not urlsplit(doc.pdf).path.lower().endswith(".pdf"):
+    if src.url in (PIB, PIB_RSS):
+        if (not re.fullmatch(re.escape(PIB) + r"PressReleasePage\.aspx\?PRID=[0-9]{6,9}&lang=[12]&reg=48", doc.pdf)
+                or doc.application not in (None, "https://upsconline.nic.in/")
+                or set(doc.tags) != {"upsc", "central"} or doc.state or doc.district):
+            raise ValueError("Only reviewed UPSC bulletins and the official application portal")
+    elif src.url == SSB:
+        if (doc.pdf != SSB or doc.application not in (None, SSB_APPLICATION)
+                or doc.state or doc.district or not re.search(r"(^|/)SSB/",doc.advertisement,re.I)):
+            raise ValueError("Use the reviewed SSB bulletin and its official instructions")
+    elif not urlsplit(doc.pdf).path.lower().endswith(".pdf"):
         raise ValueError("An official notice PDF is required")
     if src.url == GOA and (not doc.pdf.startswith("https://gssc.goa.gov.in/docs/recruitment/")
             or (doc.application and doc.application not in ("https://cbes.goa.gov.in/advertisement", homepage))):
@@ -165,6 +183,9 @@ def submit(db, src, doc, queued=True):
 
 
 def expire_at(doc):
+    if doc.closes_ist:
+        return datetime.combine(doc.deadline, time.fromisoformat(doc.closes_ist), tzinfo=IST).astimezone(
+            ZoneInfo("UTC")).replace(tzinfo=None)
     # Date-only Indian deadlines remain open through the last local calendar day.
     return datetime.combine(doc.deadline + timedelta(days=1), time.min, tzinfo=IST).astimezone(
         ZoneInfo("UTC")).replace(tzinfo=None)
@@ -182,7 +203,7 @@ def process(db, row):
             func.json_extract(GovernmentNotice.payload, "$.document_hash") == doc.document_hash))
         if previous and previous.identity != key:
             raise ValueError("Document already belongs to another advertisement")
-    if record and doc.action == "new" and doc.document_hash:
+    if record and doc.action == "new":
         previous_doc = Notice.model_validate_json(record.payload)
         if previous_doc == doc:
             return "duplicate"
@@ -208,7 +229,8 @@ def process(db, row):
         if doc.action == "extension":
             if doc.deadline <= old.deadline:
                 raise ValueError("Extension must advance the deadline")
-            doc = old.model_copy(update=dict(deadline=doc.deadline, evidence=doc.evidence,
+            doc = old.model_copy(update=dict(deadline=doc.deadline, closes_ist=doc.closes_ist, evidence=doc.evidence,
+                field_evidence={**old.field_evidence, **{"amendment."+k:v for k,v in doc.field_evidence.items()}},
                 action=doc.action, document_hash=doc.document_hash))
         else:
             doc.posted = old.posted
@@ -216,7 +238,8 @@ def process(db, row):
     else:
         if doc.action != "new":
             raise ValueError("Unmatched amendment")
-        if db.scalar(select(GovernmentNotice.id).where(
+        # SSB's first-party board uses a shared URL for individually numbered notices.
+        if src.url != SSB and db.scalar(select(GovernmentNotice.id).where(
                 func.json_extract(GovernmentNotice.payload, "$.pdf") == doc.pdf)):
             raise ValueError("Notification URL already in use")
         company = db.scalar(select(Company).where(Company.name == doc.issuer))
@@ -231,7 +254,7 @@ def process(db, row):
             db.add(company)
         job = Job(company=company, source=src, state="pending", visibility_scope="private_local",
                   work_mode="unknown", is_fresher=False,
-                  ingestion_method="government_manual" if src.url == GOA else "government_rss")
+                  ingestion_method="government_manual" if src.url in (GOA, PIB, SSB) else "government_rss")
         record = GovernmentNotice(identity=key, job=job, status="active")
         db.add(record)
     if doc.start and doc.start > datetime.now(IST).date():

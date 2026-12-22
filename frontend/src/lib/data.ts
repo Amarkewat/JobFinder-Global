@@ -34,7 +34,7 @@ export type Company = {
 export type Job = {
   recruitment?: {
     advertisement: string; issuer: string; amendment_pdf?:string; state?:string; district?:string; total?: number; evidence: string; pdf: string; website: string;
-    posted: string; start?: string; deadline: string; exam?: string; fees?: string; selection?: string;
+    posted: string; start?: string; deadline: string; closes_ist?: string; exam?: string; fees?: string; selection?: string;
     posts: { name: string; department?: string; vacancies?: number; categories: Record<string,number>;
       criteria?: string; min_age?: number; max_age?: number; relaxation?: string; pay?: string; experience?: string }[];
   };

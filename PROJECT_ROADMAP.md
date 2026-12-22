@@ -1,5 +1,9 @@
 # JobFinder Global roadmap
 
+## All India recruitment expansion · 22 December 2026
+
+Current work extends existing search, recruitment review, language support and local account alerts. Live acquisition still depends on first-party grants. Retain the 144-feature roadmap and pursue local career and employer flows alongside permission review. No new release or commercial activation is authorized.
+
 ## Government recruitment · 22 December 2026
 
 The private government recruitment path is available locally. Expand after grant review, starting with supported Indian subscriptions, Maharashtra permissions and additional multilingual layouts. Keep the next 100-notice target independent of existing local roadmap work.

@@ -18,7 +18,7 @@ from sqlalchemy.orm import joinedload
 
 from ..common import DB
 from ..database import now
-from ..models import Article, Job, Member, MemberSession, SandboxOrder, SupportCase, TrackedOpening
+from ..models import Article, GovernmentNotice, Job, Member, MemberSession, SandboxOrder, SupportCase, TrackedOpening
 from ..public import _is_localhost_request, _visibility_filter
 from ..schemas import Input, RecordId
 
@@ -114,6 +114,8 @@ class Profile(Input):
     experience: str = Field(default="", max_length=8000)
     skills: str = Field(default="", max_length=2000)
     alerts: str = Field(default="", max_length=100)
+    government_alerts: bool = False
+    alert_district: str = Field(default="", max_length=100)
     notify: bool = False
     template: Literal["classic", "skills"] = "classic"
 
@@ -267,9 +269,16 @@ def me(db: DB, user: User, request: Request):
         tracking.append(dict(job_id=row.job_id, stage=row.stage, notes=row.notes, interview=row.interview,
                              reminder=due, available=bool(job_id)))
     alerts = []
-    if profile.notify and profile.alerts:
-        alerts = list(db.scalars(select(Job.id).where(_visibility_filter(request), Job.title.icontains(profile.alerts, autoescape=True))
-                                 .order_by(Job.created_at.desc()).limit(8)))
+    if profile.notify and (profile.alerts or profile.government_alerts):
+        matches = select(Job.id).where(_visibility_filter(request))
+        if profile.government_alerts:
+            matches = matches.join(GovernmentNotice).where(GovernmentNotice.status == "active", Job.country == "IN")
+            if profile.alert_district:
+                matches = matches.where(func.lower(func.json_extract(
+                    GovernmentNotice.payload, "$.district")) == profile.alert_district.strip().lower())
+        if profile.alerts:
+            matches = matches.where(Job.title.icontains(profile.alerts, autoescape=True))
+        alerts = list(db.scalars(matches.order_by(Job.created_at.desc(), Job.id.desc()).limit(8)))
     return dict(email=user.email, profile=profile, operator=user.operator, access=entitlement(user),
                 tracking=tracking, alerts=alerts,
                 orders=list(db.scalars(select(SandboxOrder).where(SandboxOrder.member_id == user.id)

@@ -18,7 +18,7 @@ Evidence map
 |---:|---|---|---|
 | 1 | Worldwide job search | Partial | International results and location keywords exist. Worldwide coverage and localization remain open. |
 | 2 | Indian state-wise and city-wise job search | Partial | State selector and location search work. City filtering is also available in the jobs API. |
-| 3 | Government jobs | Implemented | Government search, issuer review, notice parsing, private activation, eligibility filters and calendar reminder. Live Indian network enrollment remains on hold. |
+| 3 | Government jobs | Implemented | Government search, restricted profiles, multilingual notice review and field locations, local queue activation, state and district navigation, counts and calendar reminders. Indian government network enrollment remains on hold. |
 | 4 | Private jobs | Implemented | Private category and sector filter. |
 | 5 | Fresher jobs | Implemented | Explicit or inferred entry-level eligibility without a positive experience minimum. |
 | 6 | Experienced jobs | Implemented | Positive minimum experience only. Unknown requirements stay unclassified. |
@@ -61,7 +61,7 @@ Evidence map
 | 33 | Playwright browser automation | Partial | Opt-in fallback with host restrictions. No live rendering claim. |
 | 34 | Source management | Implemented | CRUD, source status, method, priority and exports. |
 | 35 | Source permission management | Implemented | 131 registered endpoints. Review queue, identity checks, permission digest and local dashboard safeguards. |
-| 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls in admin and backend. |
+| 36 | Domain blocking and unblocking | Implemented | Host and subdomain controls with local impact estimates, reason, date, source grants and explicit unblock confirmation. |
 | 37 | Scan scheduling | Implemented | Separate private queue, provider cooldowns, retry, recovery, single worker and start, pause, resume and stop controls. |
 | 38 | Scan history and error logs | Implemented | Persistent scan history and latest 50 private runs in the automation registry. |
 
@@ -96,7 +96,7 @@ Evidence map
 | 58 | Application tracker | Implemented | Account-scoped notes, progress stages and interview times. Unavailable openings stay hidden. |
 | 59 | Interview calendar | Partial | Tracker stores local interview date and time, sorted by next event. Calendar integration is open. |
 | 60 | Job deadline reminders | Partial | Opt-in in-app reminders for tracked openings closing within three days. No off-device delivery. |
-| 61 | Job alerts | Partial | Opt-in title matching and a one-minute visible alerts refresh. Email and push integrations remain open. |
+| 61 | Job alerts | Partial | Opt-in title matching, Indian government and district preferences, and a one-minute visible alerts refresh. Email and push integrations remain open. |
 | 62 | Notification preferences | Implemented | Explicit opt-in and opt-out for local alerts. External channels stay off. |
 | 63 | Account deletion and data export | Implemented | Account JSON export, reauthentication and live deletion cascade. Backup retention is documented. |
 

@@ -15,6 +15,8 @@ type Profile = {
   template: string;
   notify: boolean;
   alerts: string;
+  government_alerts: boolean;
+  alert_district: string;
 };
 type Case = { id: number; subject: string; message: string; response: string; stage: string };
 type Order = {
@@ -513,12 +515,18 @@ export default function Workspace({ job }: { job?: number }) {
                 <form
                   onSubmit={(e) => {
                     const v = fields(e);
-                    void send("/profile", { ...p, alerts: v.alerts, notify: !!v.notify }, "PUT");
+                    void send("/profile", { ...p, alerts: v.alerts, government_alerts: !!v.government_alerts, alert_district: v.alert_district, notify: !!v.notify }, "PUT");
                   }}
                 >
                   <label>
                     Job title contains
                     <input className="field" name="alerts" defaultValue={p.alerts} />
+                  </label>
+                  <label>
+                    <input type="checkbox" name="government_alerts" defaultChecked={p.government_alerts} /> Indian government notices only
+                  </label>
+                  <label>District for government notices (optional)
+                    <input className="field" name="alert_district" defaultValue={p.alert_district} maxLength={100} />
                   </label>
                   <label>
                     <input type="checkbox" name="notify" defaultChecked={p.notify} /> Enable in-app matches

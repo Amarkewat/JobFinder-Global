@@ -5,6 +5,7 @@ import json
 import os
 import stat
 import time
+from datetime import timedelta
 
 from sqlalchemy import select, func
 
@@ -19,6 +20,15 @@ from .registry import GOA
 _after = 0.0
 _seen = {}
 INTERVAL = 300
+_status = dict(phase="waiting", last=None, files=0, failures=0)
+
+
+def progress():
+    available = directory().is_dir() and directory().resolve() == directory().absolute()
+    delay = max(0, _after - time.monotonic())
+    return dict(**_status, available=available,
+                next=database.now()+timedelta(seconds=delay) if available else None)
+
 
 
 def request_scan():
@@ -68,6 +78,17 @@ def next_document(path):
 
 
 async def scan():
+    _status.update(phase="checking")
+    try:
+        await _scan()
+        _status.update(phase="waiting")
+    except (OSError, ValueError):
+        _status.update(phase="read failed", failures=_status["failures"]+1)
+    finally:
+        _status.update(last=database.now())
+
+
+async def _scan():
     global _after
     with database.open_session() as db:
         src = current(db)
@@ -88,6 +109,7 @@ async def scan():
             _after = time.monotonic() + 5
             return
     stage, reason = "review", "Confirm issuer, advertisement, application and dates against the original document."
+    _status.update(phase="extracting PDF / OCR")
     try:
         data = await asyncio.to_thread(extract_pdf,blob,True)
         doc = await asyncio.to_thread(parse,data["text"])
@@ -109,5 +131,7 @@ async def scan():
         db.add(GovernmentReview(source_id=src.id,stage=stage,reason=reason,permission_digest=grant,
                                 digest=fingerprint,payload=json.dumps(doc,ensure_ascii=False)))
         db.commit()
+        _status["files"] += 1
+        _status["failures"] += int(stage == "failed")
     _seen[key] = True
     _after = time.monotonic() + 5

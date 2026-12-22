@@ -1,5 +1,9 @@
 # Development log
 
+## All India recruitment expansion · 22 December 2026
+
+The [government recruitment guide](GOVERNMENT_RECRUITMENT.md) covers 557 Indian candidate URLs, three enabled manual profiles and zero Indian network schedules. Four active notices at verification. The previous private checkpoint is `a7f894b`. This work stays local.
+
 ## Government recruitment · 22 December 2026
 
 Government job discovery now uses issuer evidence and database-backed recruitment details. The private worker verifies queued inputs and checks a local inbox. Two official notices are visible in local search. See [operator instructions](GOVERNMENT_RECRUITMENT.md) and [tests](TEST_REPORT.md).

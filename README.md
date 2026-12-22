@@ -1,5 +1,9 @@
 # JobFinder Global
 
+## All India recruitment expansion · 22 December 2026
+
+Use `./start.sh` from the project root. Open [India government jobs](http://localhost:3000/government-jobs?country=IN), [recruitment operations](http://localhost:3000/admin/government) or [domain review](http://localhost:3000/admin/blocks). See [source grants and limitations](docs/GOVERNMENT_RECRUITMENT.md). Government polling is currently on hold. Verified local submissions use the running private queue.
+
 ## Government recruitment · 22 December 2026
 
 Open [Indian government jobs](http://localhost:3000/government-jobs?country=IN) or [Government recruitment](http://localhost:3000/admin/government). See [the private recruitment guide](docs/GOVERNMENT_RECRUITMENT.md) for PDF imports, grants, schedule constraints and deadlines. No public deployment.

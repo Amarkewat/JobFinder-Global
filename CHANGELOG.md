@@ -1,5 +1,9 @@
 # Change log
 
+## All India recruitment expansion · 22 December 2026
+
+Extended the Indian recruitment registry, source-specific manual review and conditional RSS adapters. Added strict robots redirect edges, multilingual PDF and OCR field evidence, state and district counts, source and worker diagnostics, local domain impact estimates and government alert preferences. No migration. No change to existing domain exclusions.
+
 ## Government recruitment · 22 December 2026
 
 Added the private recruitment registry, local inbox, PDF preview, optional OCR, operator review, history, corrections, vacancy breakdowns, age filtering and calendar export. Restricted government attribution to employer evidence. Kept private notice issuers out of public company search. Migration `09fb14061272` preserves FTS triggers and supports a shared government application destination.

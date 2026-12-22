@@ -1,5 +1,9 @@
 # Engineering decisions
 
+## All India recruitment expansion · 22 December 2026
+
+Keep one search result per authorized advertisement. Deduplicate role names by case and whitespace for the role metric, keeping departments and counts intact. Preserve missing vacancy totals as unknown. Do not attribute central notices to all states. Require a reviewed source method, original authority and validated application path. See [review decisions](GOVERNMENT_RECRUITMENT.md).
+
 ## Government recruitment · 22 December 2026
 
 Store one result per issuer advertisement. Keep individual department entries and advertised seats separate from listings. Do not infer ownership from a government hostname, industry or public stock listing. Separate an authorized local file review from a scheduled network grant. Keep the tax feed on hold across the robots redirect and honor host blocks even when they affect local counts.
