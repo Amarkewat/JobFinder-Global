@@ -1,3 +1,4 @@
+import { GovernmentBrowse, branches } from "./government";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Cards, Categories, Empty, Offline, Pager, SearchBox } from "./discovery";
@@ -58,7 +59,13 @@ export async function Results({
   if (companyId && /^\d+$/.test(companyId)) filters.set("company_id", companyId);
   if (!fixedExp && exp) filters.set("exp", exp);
   if (workMode) filters.set("work_mode", workMode);
-  if (sector) filters.set("sector", sector);
+  if (sector && category !== "government") filters.set("sector", sector);
+  if (category === "government") {
+    for (const field of ["age","recruitment"]) {
+      const value = single(params[field]);
+      if (value) filters.set(field,value);
+    }
+  }
   if (!fixedEmploymentType && employmentType) filters.set("employment_type", employmentType);
   if (jobCategory) filters.set("job_category", jobCategory);
   if (qualification) filters.set("qualification", qualification);
@@ -112,20 +119,17 @@ export async function Results({
   const hasFilters = Boolean(filters.size || category || fixedEmploymentType || fixedExp || page !== "1");
 
   return (
-    <div className="wrap view">
+    <div className={category === "government" ? "wrap view government-results" : "wrap view"}>
       <div className="search-top">
         <h1>{heading || (category ? label(category) : "Find jobs")}</h1>
         {(subheading || category === "international") && (
           <p>{subheading || "Openings based outside India"}</p>
         )}
-        {category === "government" && <p className="flex flex-wrap gap-3 text-sm my-3">
-          Indian recruitment notices
-          <a className="action" href="https://www.ncs.gov.in/pages/govt-job-vacancies.aspx" target="_blank" rel="noopener noreferrer">National Career Service ↗</a>
-          <a className="action" href="https://employmentnews.gov.in/NewEmp/AllJobs.aspx?k=All" target="_blank" rel="noopener noreferrer">Employment News ↗</a>
-        </p>}
-        <SearchBox key={url} q={q} location={location} category={category} />
-        <Categories active={category} query={query} />
-        <div className="chips mt-2" aria-label="Quick filters">
+        {category === "government" && <GovernmentBrowse country={country.toUpperCase()} query={query} />}
+        <SearchBox key={url} q={q} location={location} category={category}
+          keep={category === "government" ? Object.fromEntries([...filters].filter(([key])=>!["q","location"].includes(key))) : undefined} />
+        <Categories active={category} query={category === "government" ? (country ? "?country="+country : "") : query} />
+        {category !== "government" && <div className="chips mt-2" aria-label="Quick filters">
           <Link className={"glass chip " + (!recentDays && !category && !fixedEmploymentType && !fixedExp ? "selected" : "")} href="/jobs">
             All &amp; latest
           </Link>
@@ -147,8 +151,9 @@ export async function Results({
           <Link className="glass chip" href={"/external-search" + (q || location ? `?q=${encodeURIComponent(q)}&location=${encodeURIComponent(location)}` : "")}>
             External search platforms <ArrowUpRight size={14} />
           </Link>
-        </div>
+        </div>}
         <form className="filter-bar" action={basePath}>
+          {category === "government" && <input type="checkbox" id="gov-advanced" className="sr-only" defaultChecked={Boolean(city || jobCategory || employmentType || companyId || exp || workMode || recentDays || filters.has("industry") || filters.has("salary_min") || filters.has("salary_max") || filters.has("posted_since"))}/>}
           {q && <input type="hidden" name="q" value={q} />}
           {location && <input type="hidden" name="location" value={location} />}
           <select name="country" aria-label="Filter by country or listed eligibility" className="field" defaultValue={country}>
@@ -178,6 +183,7 @@ export async function Results({
               </option>
             ))}
           </select>
+          <div className="extra-filters">
           <input className="field" name="city" aria-label="Filter by city" placeholder="City (e.g. Bengaluru)" defaultValue={city} />
           <select name="job_category" aria-label="Filter by role category" className="field" defaultValue={jobCategory}>
             <option value="">All role categories</option>
@@ -187,6 +193,7 @@ export async function Results({
               </option>
             ))}
           </select>
+          </div>
           <select name="qualification" aria-label="Filter by qualification" className="field" defaultValue={qualification}>
             <option value="">Any qualification</option>
             {(taxonomy?.qualifications || []).map((qual) => (
@@ -195,6 +202,7 @@ export async function Results({
               </option>
             ))}
           </select>
+          <div className="extra-filters">
           <select name="employment_type" aria-label="Filter by employment type" className="field" defaultValue={employmentType}>
             <option value="">Any employment type</option>
             {(taxonomy?.employment_types || ["Full-time", "Part-time", "Contract", "Internship", "Apprenticeship", "Temporary"]).map((et) => (
@@ -225,12 +233,21 @@ export async function Results({
             <option value="hybrid">Hybrid</option>
             <option value="onsite">Onsite</option>
           </select>
-          <select name="sector" aria-label="Filter by sector" className="field" defaultValue={sector}>
+          </div>
+          {category === "government" ? <>
+            <select className="field" aria-label="Recruitment type" name="recruitment" defaultValue={filters.get("recruitment") || ""}>
+              <option value="">All types</option>
+              {Object.entries(branches).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+            </select>
+            <input aria-label="Age before relaxations" className="field" name="age" type="number" min={1} max={100}
+              placeholder="Age in years" title="Checks declared age limits before category relaxations" defaultValue={filters.get("age") || ""}/>
+          </> : <select name="sector" aria-label="Filter by sector" className="field" defaultValue={sector}>
             <option value="">All sectors</option>
             <option value="private">Private</option>
             <option value="government">Government</option>
-          </select>
+          </select>}
           <label className="flex items-center gap-2"><input type="checkbox" name="closing_soon" value="true" defaultChecked={filters.has("closing_soon")} /> Closing within 7 days</label>
+          <div className="extra-filters">
           <select name="recent_days" aria-label="Filter by recency" className="field" defaultValue={discovered ? "discovered" : recentDays}>
             <option value="">Any date</option>
             <option value="1">Posted today</option>
@@ -246,15 +263,17 @@ export async function Results({
           <input className="field" type="number" min="0" name="salary_max" aria-label="Maximum salary" placeholder="Maximum salary" defaultValue={single(params.salary_max)} />
           <input className="field" name="currency" aria-label="Salary currency" placeholder="Currency (INR)" maxLength={3} pattern="[a-zA-Z]{3}" defaultValue={single(params.currency)} />
           <label>Posted since <input className="field" type="date" name="posted_since" defaultValue={single(params.posted_since)} /></label>
+          </div>
+          {category === "government" && <label className="action gov-more" htmlFor="gov-advanced">More filters</label>}
           <button className="btn" type="submit">
             Apply filters
           </button>
         </form>
       </div>
       <div className="section-head">
-        <h2>{data ? data.total + (data.total === 1 ? " local opening" : " local openings") : "Search results"}</h2>
+        <h2>{data ? data.total + (category === "government" ? " government " + (data.total === 1 ? "listing" : "listings") : data.total === 1 ? " local opening" : " local openings") : "Search results"}</h2>
         {hasFilters && (
-          <Link className="action" href="/jobs">
+          <Link className="action" href={category === "government" ? basePath : "/jobs"}>
             Clear filters
           </Link>
         )}
@@ -268,8 +287,8 @@ export async function Results({
           ) : hasFilters ? (
             <Empty
               heading="No matching jobs"
-              text="Try a different keyword, location, qualification, or category."
-              reset="/jobs"
+              text={category === "government" ? "No verified local recruitment matches. Check the official portals above for other notices." : "Try a different keyword, location, qualification, or category."}
+              reset={category === "government" ? basePath : "/jobs"}
             />
           ) : (
             <Empty />

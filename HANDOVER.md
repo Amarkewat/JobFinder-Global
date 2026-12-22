@@ -1,5 +1,21 @@
 # JobFinder Global handover
 
+## Government recruitment · 22 December 2026
+
+Use this working tree with the existing local account, employer, network and recruitment changes. Code and docs only are included in the checkpoint review. Private main remains at `3c5982b`. No production, outreach, commercial collection or paid transactions. [Government operation](docs/GOVERNMENT_RECRUITMENT.md) explains how to inspect the private review queue and active grants. Do not re-import the two existing notices or remove existing host blocks. Review the exact tax feed redirect with the publisher before enrolling any new network source. Earlier snapshots below are historical.
+
+## Phase 3.1H · Latest verified local state
+
+The current checkout includes 48 local paths beyond private main `3c5982b`. These updates are reviewed for exclusions and remain unstaged. The managed app and private scheduler are running. Retain the local database and backups separately. Use [the local guide](docs/LOCAL_ROADMAP.md) for operator setup.
+
+## Phase 3.1H · Recovery and employer verification
+
+Reviewed Phase 3.1H is synchronized. The local working tree contains subsequent recovery, account, editorial, support, simulation and employer development. Read [usage](docs/LOCAL_ROADMAP.md) and [verification](docs/TEST_REPORT.md). Preserve these edits. No public launch, outbound messaging, paid API or live billing approval.
+
+## Phase 3.1H · Local roadmap continuation
+
+Phase 3.1H pushed after manifest review. Later member, editorial and network recovery changes stay local. No credentials or operator account were seeded. Use [local setup](docs/LOCAL_ROADMAP.md).
+
 ## Phase 3.1H · Verification and handoff
 
 Reviewed acquisition is running locally on schema f31a70c4d982. Checkpoint the H changes. Continue Phase 4 and local account features under the current approval. No production rollout.
@@ -80,7 +96,7 @@ Back up with `./scripts/backup.sh` before any reviewed migration. Do not repeat 
 ## Memory work checkpoint
 
 <!-- ai:task -->
-Checkpoint reviewed changes and continue the approved local roadmap.
+Two genuine Indian recruitment notices activated locally. Private checkpoint prepared for review. Existing host blocks preserved.
 
 ### Phase 3.1D completion and handover · 20 December 2026
 
@@ -91,7 +107,7 @@ Checkpoint `908f4badc0c5cc1253c5195d7e713a5529bdddfd` (`Phase 3.1C`) is preserve
 **Next actions awaiting explicit founder approval (Phase 3.1E)** — Obtain approved employer website seed inputs (registered `Data.gov.in` API key / manual OGD download, pre-filtered Wikidata CC0 extract, or written IITM/employer consent using `/admin/acquisition` permission templates), run bounded `<=50`-company candidate verification batch, verify live ATS boards where licensed, and seek separate permission before vacancy collection, scheduling, or publishing.
 
 <!-- snapshot:start -->
-Git at export · main · base `196154e5181d` · 0 staged · 38 modified · 5 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `3c5982bfa685` · 0 staged · 49 modified · 30 untracked · 0 changed paths withheld. Recheck Git before editing.
 
-Local migration head `f31a70c4d982`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
+Local migration head `09fb14061272`. Full reviewed paths are in [AI_CONTEXT.md](AI_CONTEXT.md).
 <!-- snapshot:end -->

@@ -278,12 +278,8 @@ def normalize_company_row(raw: dict, mapping: dict[str, str], default_source: st
 
     raw_sector = (_clean_str(get("sector"), 40) or "").lower()
     raw_industry = _clean_str(get("industry"), 80)
-    if raw_sector in ("government", "govt", "public", "psu", "public sector"):
-        sector = "government"
-    elif raw_industry and any(k in raw_industry.lower() for k in ("government", "psu", "ministry")):
-        sector = "government"
-    else:
-        sector = "private"
+    # A supplier may sell to a ministry. Its industry and stock listing do not establish public ownership.
+    sector = "government" if raw_sector in ("government", "govt", "psu", "public sector") else "private"
 
     country = _normalize_country(_clean_str(get("country"), 80))
     city = _clean_str(get("city"), 120)

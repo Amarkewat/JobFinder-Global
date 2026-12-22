@@ -12,35 +12,35 @@ Next.js App Router with React, TypeScript and Tailwind serves public and admin p
 
 ## Current phase
 
-Phase 3.1H local verification passed. Next local roadmap work approved.
+Private recruitment queue and Indian government notices verified locally after Phase 3.1H.
 
 ## Implemented modules
 
-Private scheduler, seven providers, 31 endpoint schedules, live homepage collections, search, registry and controlled local visibility.
+Private scheduler, government PDF review and local recruitment search, dynamic home, local accounts, employer review, career tools, alerts, support, editorial tools and simulated billing.
 
 ## Pending modules
 
-Direct tenant grants, India public recruitment feeds, local account and editorial tools.
+Remaining roadmap includes full administrative identity, employer proof, career model evaluation, localization, offline support and approved external integrations.
 
 ## Current task
 
-Checkpoint reviewed changes and continue the approved local roadmap.
+Two genuine Indian recruitment notices activated locally. Private checkpoint prepared for review. Existing host blocks preserved.
 
 ## Last recorded checks
 
-Passed 104 isolated tests, lint, types, production build, mobile and desktop, live routes, isolation, FTS benchmarks and two backup restores.
+Passed 117 isolated backend tests, lint, types, production build, desktop and mobile flows, 49 HTTP checks, 44 table restore and private data isolation.
 
 ## Known issues
 
-Unverified employer sectors are excluded from sector totals. No new direct employer or Indian government approval.
+Indian government network enrollment remains on hold. Three source or application hosts are blocked locally. Complex OCR needs review and legacy admin trusts the local machine.
 
 ## Next action
 
-Develop and verify local editorial review, member access, career tools and sandbox flows.
+Verify an approved Indian subscription host and district permissions before scheduling. Keep the private recruitment queue and host blocks intact.
 
 ## Git and changed files
 
-Git at export · main · base `196154e5181d` · 0 staged · 38 modified · 5 untracked · 0 changed paths withheld. Recheck Git before editing.
+Git at export · main · base `3c5982bfa685` · 0 staged · 49 modified · 30 untracked · 0 changed paths withheld. Recheck Git before editing.
 
 ### Modified
 
@@ -51,45 +51,81 @@ Git at export · main · base `196154e5181d` · 0 staged · 38 modified · 5 unt
 - `PROGRESS.md`
 - `PROJECT_ROADMAP.md`
 - `PROJECT_STATUS.md`
+- `README.md`
 - `TASKS.md`
-- `backend/app/ats/adapters.py`
-- `backend/app/ats/registry.py`
+- `backend/app/admin.py`
 - `backend/app/automation/feeds.py`
 - `backend/app/automation/local.py`
 - `backend/app/automation/scheduler.py`
-- `backend/app/discovery/career_finder.py`
+- `backend/app/discovery/importer.py`
+- `backend/app/discovery/job_importer.py`
 - `backend/app/extraction/dedup.py`
-- `backend/app/extraction/normalizer.py`
+- `backend/app/main.py`
+- `backend/app/models.py`
 - `backend/app/net.py`
 - `backend/app/public.py`
-- `backend/app/routers/automation.py`
-- `backend/app/scanner/service.py`
+- `backend/app/routers/job_imports.py`
+- `backend/app/safety.py`
 - `docs/API.md`
+- `docs/ARCHITECTURE.md`
 - `docs/AUTOMATION.md`
+- `docs/BUSINESS_MODEL.md`
 - `docs/CHECKPOINT_FILES.txt`
+- `docs/DATABASE.md`
 - `docs/DECISIONS.md`
 - `docs/FEATURE_INVENTORY.md`
 - `docs/PROGRESS.md`
+- `docs/SECURITY.md`
 - `docs/SOURCE_REGISTRY.md`
 - `docs/TEST_REPORT.md`
+- `frontend/src/app/globals.css`
 - `frontend/src/app/jobs/[id]/page.tsx`
-- `frontend/src/app/page.tsx`
-- `frontend/src/components/admin/acquisition-panel.tsx`
+- `frontend/src/app/layout.tsx`
+- `frontend/src/app/pricing/page.tsx`
 - `frontend/src/components/admin/catalog.ts`
-- `frontend/src/components/admin/local-scans.tsx`
+- `frontend/src/components/admin/dashboard.tsx`
 - `frontend/src/components/discovery.tsx`
+- `frontend/src/components/header.tsx`
 - `frontend/src/components/results.tsx`
-- `scripts/local_feeds.py`
+- `frontend/src/lib/data.ts`
+- `requirements.txt`
+- `scripts/check_site.py`
+- `start.sh`
 - `tests/browser_smoke.py`
-- `tests/test_phase31d.py`
+- `tests/test_phase31h.py`
 
 ### Untracked
 
-- `backend/app/automation/catalog.py`
-- `frontend/src/components/admin/registry.tsx`
-- `frontend/src/components/collections.tsx`
-- `scripts/expand_feeds.py`
-- `tests/test_phase31h.py`
+- `backend/app/government/__init__.py`
+- `backend/app/government/engine.py`
+- `backend/app/government/feeds.py`
+- `backend/app/government/inbox.py`
+- `backend/app/government/parser.py`
+- `backend/app/government/registry.py`
+- `backend/app/routers/government.py`
+- `backend/app/routers/hiring.py`
+- `backend/app/routers/members.py`
+- `backend/migrations/versions/09fb14061272_government_recruitment.py`
+- `backend/migrations/versions/a40c826bd091_local_members_and_editorial.py`
+- `backend/migrations/versions/bd521ae2c483_local_employer_review.py`
+- `docs/GOVERNMENT_RECRUITMENT.md`
+- `docs/LOCAL_ROADMAP.md`
+- `frontend/src/app/account/hiring.tsx`
+- `frontend/src/app/account/office.tsx`
+- `frontend/src/app/account/page.tsx`
+- `frontend/src/app/account/workspace.css`
+- `frontend/src/app/account/workspace.tsx`
+- `frontend/src/app/guides/[slug]/page.tsx`
+- `frontend/src/app/guides/page.tsx`
+- `frontend/src/app/sitemap.ts`
+- `frontend/src/components/admin/government-panel.tsx`
+- `frontend/src/components/government.css`
+- `frontend/src/components/government.tsx`
+- `scripts/government_sources.py`
+- `scripts/member_role.py`
+- `scripts/review_schedules.py`
+- `tests/test_government.py`
+- `tests/test_members.py`
 
 ## Start from the existing repository root
 

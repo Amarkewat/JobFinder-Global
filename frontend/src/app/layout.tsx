@@ -28,6 +28,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/companies">Companies</Link>
               <Link href="/about">About</Link>
               <Link href="/contact">Contact</Link>
+              <Link href="/account">My career</Link>
+              <Link href="/guides">Career guides</Link>
               <Link href="/admin">Local admin</Link>
             </div>
           </div>

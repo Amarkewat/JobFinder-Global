@@ -1,0 +1,91 @@
+.career {
+  max-width: 1040px;
+  overflow-wrap: anywhere;
+}
+.career .panel {
+  padding: clamp(18px, 3vw, 32px);
+  margin-block: 16px;
+}
+.career label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-block: 12px;
+}
+.career label:has([type="checkbox"]) {
+  display: flex;
+  gap: 10px;
+}
+.career .field {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.career textarea.field {
+  resize: vertical;
+  min-height: 104px;
+}
+.career h3 {
+  margin-block: 12px;
+}
+.career p {
+  margin-block: 9px;
+}
+.career .controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.career .btn {
+  white-space: normal;
+  min-height: 42px;
+}
+.career .entry {
+  border-top: 1px solid var(--edge);
+  margin-top: 16px;
+  padding-block: 10px;
+}
+.career nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-block: 16px;
+}
+.career nav button {
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.career nav [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.career .notice {
+  position: sticky;
+  top: 10px;
+  z-index: 3;
+  background: var(--paper);
+  border-left: 3px solid var(--accent);
+  padding: 12px;
+}
+.career .paper {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+@media print {
+  body:has(.career .paper) :is(header, footer, .skip, .career > :not(.paper)) {
+    display: none !important;
+  }
+  body:has(.career .paper),
+  .career .paper {
+    background: white;
+    color: black;
+    border: none;
+    box-shadow: none;
+  }
+  .career .paper {
+    padding: 0;
+  }
+}

@@ -1,11 +1,22 @@
+import { RecruitmentDetail } from "@/components/government";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { BookmarkButton } from "@/components/bookmarks";
 import { Offline } from "@/components/discovery";
-import { ApiError, countryName, request, title, type Job } from "@/lib/data";
+import { ApiError, countryName, read, request, title, type Job } from "@/lib/data";
 
-export const metadata = { title: "Job details" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const job = /^\d+$/.test(id) ? await read<Job>("public-export/jobs/" + id) : null;
+  if (!job || job.visibility_scope !== "public_export" || job.is_local_only)
+    return { title: "Job details", robots: { index: false, follow: false } };
+  return {
+    title: job.title + " · " + job.company_name,
+    description: job.description.slice(0, 150),
+    alternates: { canonical: "http://localhost:3000/jobs/" + id },
+  };
+}
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
@@ -18,7 +29,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   }
   const facts: [string, string][] = [];
   const displayDate = (value: string) => new Date(value + "Z").toLocaleString("en-GB");
-  facts.push(["Posted", j.posted_at ? displayDate(j.posted_at) : "Date unavailable"]);
+  facts.push(["Posted", j.recruitment?.posted || (j.posted_at ? displayDate(j.posted_at) : "Date unavailable")]);
   if (j.discovered_at) facts.push(["First discovered", displayDate(j.discovered_at)]);
   if (j.salary_text) facts.push(["Salary", j.salary_text]);
   if (j.experience_text) facts.push(["Experience", j.experience_text]);
@@ -40,9 +51,40 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
 
   return (
     <div className="wrap view narrow">
-      <Link href="/jobs" className="action">
-        ← All jobs
-      </Link>
+      {j.visibility_scope === "public_export" &&
+        !j.is_local_only &&
+        j.posted_at &&
+        j.description &&
+        j.country !== "ZZ" &&
+        j.location_city &&
+        j.work_mode !== "remote" && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "JobPosting",
+                title: j.title,
+                description: j.description,
+                datePosted: j.posted_at + "Z",
+                validThrough: j.deadline || undefined,
+                hiringOrganization: { "@type": "Organization", name: j.company_name },
+                jobLocation: {
+                  "@type": "Place",
+                  address: {
+                    "@type": "PostalAddress",
+                    addressCountry: j.country,
+                    addressLocality: j.location_city,
+                  },
+                },
+              }).replace(/</g, "\\u003c"),
+            }}
+          />
+        )}
+      <div className="flex flex-wrap gap-4 justify-between">
+        <Link href="/jobs" className="action">← All jobs</Link>
+        <Link className="action" href={"/account?job=" + j.id}>Track this opening</Link>
+      </div>
       <article className="panel detail mt-6">
         <div className="flex justify-between items-center">
           <Link href={"/companies/" + j.company_id} className="action">
@@ -52,8 +94,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
         </div>
         <h1>{j.title}</h1>
         <p>
-          {j.location_city && j.location_state ? `${j.location_city}, ${j.location_state}` : j.location},{" "}
-          {countryName(j.country)} · {title(j.work_mode)} · {j.employment_type}
+          {j.recruitment?.state || (j.location_city && j.location_state ? `${j.location_city}, ${j.location_state}` : j.location)},{" "}
+          {countryName(j.country)}{!j.recruitment && <> · {title(j.work_mode)} · {j.employment_type}</>}
           {j.is_fresher ? " · Fresher" : ""}
         </p>
 
@@ -67,27 +109,42 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           </div>
         )}
 
-        {j.generated_summary && (
+        {j.generated_summary && !j.recruitment && (
           <>
             <h2>Job summary</h2>
             <p className="whitespace-pre-wrap">{j.generated_summary}</p>
           </>
         )}
 
-        {j.description !== j.generated_summary && <>
-          <h2>Job description</h2>
-          <p className="whitespace-pre-wrap">{j.description}</p>
-        </>}
-        {j.deadline && <p className="mt-5">Apply by {j.deadline} (UTC)</p>}
+        {j.description !== j.generated_summary && (
+          <>
+            <h2>Job description</h2>
+            <p className="whitespace-pre-wrap">{j.description}</p>
+          </>
+        )}
+        <RecruitmentDetail job={j} />
+        {!j.recruitment && j.deadline && <p className="mt-5">Apply by {j.deadline} (UTC)</p>}
         <div className="flex flex-wrap items-center gap-3 mt-7">
-          <a className="btn primary" target="_blank" rel="noopener noreferrer" href={j.apply_url}>
+          {!j.recruitment && <a className="btn primary" target="_blank" rel="noopener noreferrer" href={j.apply_url}>
             Apply on {new URL(j.apply_url).hostname} <ArrowUpRight size={18} />
-          </a>
+          </a>}
           {j.source_url?.startsWith("https://devglobaljobs.com/") && (
-            <a className="action text-sm" target="_blank" rel="noopener noreferrer" href="https://devglobaljobs.com">Powered by Dev Global Jobs</a>
+            <a
+              className="action text-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              href="https://devglobaljobs.com"
+            >
+              Powered by Dev Global Jobs
+            </a>
           )}
           {j.source_url && j.source_name && (
-            <a className="action" target="_blank" rel="noopener noreferrer" href={j.attribution_url || j.source_url}>
+            <a
+              className="action"
+              target="_blank"
+              rel="noopener noreferrer"
+              href={j.attribution_url || j.source_url}
+            >
               Source attribution: {j.source_name} <ArrowUpRight size={15} />
             </a>
           )}

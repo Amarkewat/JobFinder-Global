@@ -1,10 +1,14 @@
 # Security and collection policy
 
+## Government recruitment · 22 December 2026
+
+Approved operator imports can activate only within the private visibility policy. The PDF preview worker uses an isolated Python process, file, page and execution limits, and optional local OCR. It does not follow document links. Only the reviewed issuer profile may activate eligible data. Retain local host blocks, no cross-host redirect exceptions and independent publication gates. Private notice-only employers are excluded from public company lists and details. Keep the inbox, operator files and OCR assets outside Git.
+
 ## Trust boundary
 
 This release is for a single trusted development machine. Uvicorn binds to 127.0.0.1 and Next.js to localhost. The API checks the peer address, host, browser origin, fetch site metadata and JSON write type. Next checks the browser-facing API host before rewriting. Local development scripts disable forwarded-header trust in Uvicorn. No permissive CORS policy is enabled.
 
-**There is no login or role enforcement.** Another local process or user may be able to manage records and view contact messages. Do not forward ports, use a public tunnel, deploy these routes or share them on a LAN. A hosted release requires authenticated operators, role separation, audit history, secure sessions, CSRF protection, request limits, abuse controls and a privacy review.
+**Legacy local administration remains accessible to the trusted machine.** Another local process or user may be able to manage records and view contact messages. Do not forward ports, use a public tunnel, deploy these routes or share them on a LAN. A hosted release requires authenticated operators, role separation, audit history, secure sessions, CSRF protection, request limits, abuse controls and a privacy review.
 
 ## Collection and publication
 
@@ -39,4 +43,14 @@ Keep provider files, environment overrides, API keys, private URLs, contact mess
 
 The source record, documented permission, exact endpoint allowlist and enrollment fingerprint must all agree. Startup grants no new access. Permission changes invalidate scheduling. Revocation, blocks, expired rights and the emergency stop take effect independently of the queue. Each private scan rechecks before requests and at ingestion. Redirects outside the approved request set are blocked. Only a job-specific HTTPS path on a recognized provider domain can activate through the queue. No application page is scraped. The homepage and server-rendered pages reject non-local forwarding. The public SQL predicate remains unchanged.
 
-USAJOBS secrets come from process environment variables. Use the hidden local terminal prompts in [the automation guide](AUTOMATION.md). The secret headers are restricted to the Search API, omitted from robots requests, excluded from the managed frontend environment and never forwarded on redirects. Errors persist only their class or a rate-limit message. Keep the workspace and any process inspection limited to a trusted operator. This is a loopback installation without multi-user authentication.
+USAJOBS secrets come from process environment variables. Use the hidden local terminal prompts in [the automation guide](AUTOMATION.md). The secret headers are restricted to the Search API, omitted from robots requests, excluded from the managed frontend environment and never forwarded on redirects. Errors persist only their class or a rate-limit message. Keep the workspace and any process inspection limited to a trusted operator. Legacy administration uses the original loopback boundary.
+
+## Member workspace
+
+Member access is separate from legacy machine-local administration. An email identifier is unverified. Use a unique local passphrase. Salted scrypt verification uses N of 131072, r of 8 and p of 1 with one expensive operation at a time. Sign-in and registration share a local 15-attempt minute window. Session handles use 32 random bytes and only digests are stored in SQLite. The path-scoped HttpOnly, SameSite Strict cookie expires after 12 hours. A new login invalidates older sessions. HTTP loopback is development-only. Never expose it on a network.
+
+The operator role is assigned by a trusted local terminal command. Member-only writes require a current session and JSON within the existing local host, origin and forwarding checks. Do not put sensitive data in logs. Protect the unencrypted SQLite database, exported documents and backups. Case responses stay in the application. Billing is an isolated simulation.
+
+[Password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) informed the local design. Production would require separate security review, TLS, account recovery, identity verification and full administrative access control.
+
+The employer area checks operator independence, account state, verified business domain and current private opening rights before exposing applications. Employer submissions cannot promote themselves, acquire automated collection privileges or enter the public projection. The operator must independently verify the authority reference, walk-in venue, applicant safety and any featured designation. This is local workflow testing. Do not share this installation externally.

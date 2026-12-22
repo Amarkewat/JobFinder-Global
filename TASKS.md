@@ -1,5 +1,27 @@
 # Task register
 
+## Government recruitment · 22 December 2026
+
+- [x] Investigate the zero count, verify two Goa notices, add recruitment review, extraction, search and private activation. Verify the 144-entry inventory and local tests.
+- [ ] Require a supported RSS host with matching robots checks before enrolling the Indian tax endpoint. Retain the district permission holds. Extend reviewed source profiles and the parser using permitted notice layouts. The 100, 500 and 1,000 genuine notice targets remain open.
+- [ ] Retain existing host blocks unless the operator explicitly changes them. Continue the remaining local roadmap.
+
+## Phase 3.1H · Latest verified local state
+
+- [x] Verify local feature work, database recovery, CI-equivalent checks, source policy and all 144 inventory entries.
+- [ ] Next local work includes full legacy admin authorization, privacy testing, localization, offline support and known limitations from the inventory. External services remain off.
+
+## Phase 3.1H · Recovery and employer verification
+
+- [x] Recheck historical transport holds, preserve controls and verify successful catch-up scans.
+- [x] Implement local employer review, walk-in gating, introductions, withdrawal and reporting.
+- [ ] Continue with verified live permissions, full administrative access control, career-tool evaluation and the remaining inventory.
+
+## Phase 3.1H · Local roadmap continuation
+
+- [x] Deliver Phase 3.1H checkpoint and local account and editorial foundations.
+- [ ] Verify the latest recovery changes and final counts. Continue hardening legacy admin and career tools.
+
 ## Phase 3.1H · Verification and handoff
 
 - [x] Complete Phase 3.1H checks.
@@ -80,10 +102,10 @@ Phase 3.1 and later phases are unapproved. No cloud, accounts, payments, marketi
 ## Approval queue
 
 <!-- ai:pending -->
-Direct tenant grants, India public recruitment feeds, local account and editorial tools.
+Remaining roadmap includes full administrative identity, employer proof, career model evaluation, localization, offline support and approved external integrations.
 
 <!-- ai:next -->
-Develop and verify local editorial review, member access, career tools and sandbox flows.
+Verify an approved Indian subscription host and district permissions before scheduling. Keep the private recruitment queue and host blocks intact.
 
 - [x] **3.1B data remediation, schema & extraction engine upgrades (completed cleanly on live DB after isolated verification)** — Verified online backup (`data/backups/jobfinder-20261219T162139328562Z.sqlite3`), migrated live SQLite to `f3b19c4d2e10`, quarantined `#1, #3, #4` (removing `#3, #4` from public listings and FTS), rejected `#60–64` HTML nav-page false positives, quarantined `#53`, demoted unsupported `actively_hiring` on `#2, #3`, revoked/paused `#32, #37` (`robots_only`) and disabled/restricted `#56`, fixed bounded required/preferred qualification extraction and country/remote classification without implicit `IN` defaults (`#5->BR`, `#8->FR`, `#16->US`, 46 remote -> `ZZ`), hardened HTML false-job rejection + diagnostics, fixed `review.py` RSS & manual gate enforcement, and added admin quality filters + reversible quarantine/revoke/restore UI controls with audit history (`review_events`).
 - [x] **3.1C intelligent company discovery, priority & verification engine + controlled pilot (completed cleanly locally)** — Migrated live SQLite to `a4c8d1e2b709` (`CompanyWebsiteCandidate`, `DiscoveryBatch`, `DiscoveryBatchItem`, company priority/identity/cooldown/duplicate fields, `CareerSite` relationship/evidence/board-ID fields, `Permission` terms/attribution fields); offline-enriched all `10,053` records (`2,195` missing Indian states filled across `33` states/UTs leaving `445` ambiguous/unmapped; `3,147` industry classifications); scored all `10,053` companies (`P0–P4`); upgraded multi-signal website verifier, 19-platform ATS identifier, segment-bounded career filter, fail-closed terms/privacy discovery, and admin/public UI; executed controlled Batch #1 (`25` companies, `37/100` external HTTP requests -> `2` verified `#131` & `#1640`, `1` `inactive` `#6087` Perceptyne, `22` skipped unknown because Wikidata disallows `/w/api.php` in `robots.txt`).

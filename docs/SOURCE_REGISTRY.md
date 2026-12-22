@@ -226,3 +226,81 @@ No Indian employer or government job portal acquired a new collection grant. NCS
 [National Career Service](https://www.ncs.gov.in/pages/govt-job-vacancies.aspx) and [Employment News](https://employmentnews.gov.in/NewEmp/AllJobs.aspx?k=All) remain external references. No verified active Indian government vacancy feed with both scheduled collection and local reuse rights was located. Do not turn aggregate open data into jobs. [Youth4work](https://blogs.youth4work.com/knowledgebase/free-jobs-api-india/) documents search but ongoing storage rights require clarification.
 
 [Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and [SmartRecruiters](https://developers.smartrecruiters.com/docs/posting-api) expose employer publishing interfaces. No new independent employer grant was established. Workday, SAP, [Keka](https://developers.keka.com/reference/get_v1-hire-jobs), Darwinbox and other ATS tenants still require identity and use evidence. [Oracle](https://docs.oracle.com/en/cloud/saas/human-resources/farws/api-recruiting-ce-job-requisitions.html) marks its Recruiting CE REST resource internal. JobFinder excludes that resource and accepts only expressly authorized structured boards. Existing [Arbeitnow](https://www.arbeitnow.com/blog/job-board-api) coverage includes ATS-origin listings without any direct tenant entitlement.
+
+
+## Private recruitment source review · 22 December 2026
+
+The [operator guide](GOVERNMENT_RECRUITMENT.md) records the selected grants and holds. The following are public source references only. Seventy new registry rows and ten existing endpoints make up the eighty Indian candidates and reviewed sources. A regional portal or a directory entry is a lead, and does not establish active vacancies or permission. The administration view also includes the existing Swedish schedule.
+
+| ID | Public reference | Candidate type | Local handling |
+|---|---|---|---|
+| 132 | Andhra Pradesh PSC `https://psc.ap.gov.in/` | official | Review only |
+| 133 | Arunachal Pradesh PSC `https://appsc.gov.in/` | official | Review only |
+| 134 | Assam PSC `https://apsc.nic.in/` | official | Review only |
+| 135 | Bihar PSC `https://bpsc.bihar.gov.in/` | official | Review only |
+| 136 | Chhattisgarh PSC `https://psc.cg.gov.in/` | official | Review only |
+| 137 | Goa PSC `https://gpsc.goa.gov.in/` | official | Review only |
+| 138 | Gujarat PSC `https://gpsc.gujarat.gov.in/` | official | Review only |
+| 139 | Haryana PSC `https://hpsc.gov.in/` | official | Review only |
+| 140 | Himachal Pradesh PSC `https://hppsc.hp.gov.in/` | official | Review only |
+| 141 | Jharkhand PSC `https://www.jpsc.gov.in/` | official | Review only |
+| 142 | Karnataka PSC `https://kpsc.kar.nic.in/` | official | Review only |
+| 143 | Kerala PSC `https://www.keralapsc.gov.in/` | official | Review only |
+| 144 | Madhya Pradesh PSC `https://mppsc.mp.gov.in/` | official | Review only |
+| 145 | Maharashtra PSC `https://mpsc.gov.in/` | official | Review only |
+| 146 | Manipur PSC `https://mpscmanipur.gov.in/` | official | Review only |
+| 147 | Meghalaya PSC `https://mpsc.meghalaya.gov.in/` | official | Review only |
+| 148 | Mizoram PSC `https://mpsc.mizoram.gov.in/` | official | Review only |
+| 149 | Nagaland PSC `https://npsc.nagaland.gov.in/` | official | Review only |
+| 150 | Odisha PSC `https://www.opsc.gov.in/` | official | Review only |
+| 151 | Punjab PSC `https://www.ppsc.gov.in/` | official | Review only |
+| 152 | Rajasthan PSC `https://rpsc.rajasthan.gov.in/` | official | Review only |
+| 153 | Sikkim PSC `https://spsc.sikkim.gov.in/` | official | Review only |
+| 154 | Tamil Nadu PSC `https://www.tnpsc.gov.in/` | official | Review only |
+| 155 | Telangana PSC `https://www.tgpsc.gov.in/` | official | Review only |
+| 156 | Tripura PSC `https://tpsc.tripura.gov.in/` | official | Review only |
+| 157 | Uttar Pradesh PSC `https://uppsc.up.nic.in/` | official | Review only |
+| 158 | Uttarakhand PSC `https://psc.uk.gov.in/` | official | Review only |
+| 159 | West Bengal PSC `https://psc.wb.gov.in/` | official | Review only |
+| 160 | Andaman and Nicobar Islands recruitment `https://andaman.gov.in/` | official | Review only |
+| 161 | Chandigarh recruitment `https://chandigarh.gov.in/` | official | Review only |
+| 162 | Dadra and Nagar Haveli and Daman and Diu recruitment `https://ddd.gov.in/` | official | Review only |
+| 163 | Delhi recruitment `https://dsssb.delhi.gov.in/` | official | Review only |
+| 164 | Jammu and Kashmir PSC `https://jkpsc.nic.in/` | official | Review only |
+| 165 | Ladakh recruitment `https://lssssb.ladakh.gov.in/` | official | Review only |
+| 166 | Lakshadweep recruitment `https://lakshadweep.gov.in/` | official | Review only |
+| 167 | Puducherry recruitment `https://recruitment.py.gov.in/` | official | Review only |
+| 168 | UPSC `https://www.upsc.gov.in/advertisements/` | official | Review only |
+| 169 | SSC `https://ssc.gov.in/home/notice-board` | official | Review only |
+| 170 | IBPS `https://www.ibps.in/index.php/recruitment/` | official | Review only |
+| 171 | SBI Careers `https://sbi.co.in/web/careers/current-openings` | official | Review only |
+| 172 | RBI Careers `https://opportunities.rbi.org.in/` | official | Review only |
+| 173 | Indian Railways `https://indianrailways.gov.in/` | official | Review only |
+| 174 | Railway Recruitment Boards `https://www.rrbapply.gov.in/` | official | Review only |
+| 175 | RRB Mumbai `https://www.rrbmumbai.gov.in/` | official | Review only |
+| 176 | ISRO `https://www.isro.gov.in/Careers.html` | official | Review only |
+| 177 | DRDO `https://drdo.gov.in/drdo/offerings/vacancies` | official | Review only |
+| 178 | India Post `https://www.indiapost.gov.in/vacancies/recruitments` | official | Review only |
+| 179 | Indian Army `https://joinindianarmy.nic.in/` | official | Review only |
+| 180 | Indian Navy `https://www.joinindiannavy.gov.in/` | official | Review only |
+| 181 | Indian Air Force `https://indianairforce.nic.in/` | official | Review only |
+| 182 | Bombay High Court `https://bombayhighcourt.nic.in/recruitment.php` | official | Review only |
+| 183 | Maharashtra Government `https://www.maharashtra.gov.in/` | official | Review only |
+| 184 | Maharashtra Police `https://www.mahapolice.gov.in/` | official | Review only |
+| 185 | Mumbai municipal corporation `https://portal.mcgm.gov.in/` | official | Review only |
+| 186 | Maharashtra district recruitment `https://chhatrapatisambhajinagar.maharashtra.gov.in/en/notice_category/recruitment/` | official | Review only |
+| 187 | Ahilyanagar recruitment `https://ahilyanagar.maharashtra.gov.in/en/notice_category/recruitment/` | official | Review only |
+| 188 | Dharashiv recruitment `https://dharashiv.maharashtra.gov.in/notice_category/recruitment/` | official | Review only |
+| 189 | AIIMS `https://www.aiimsexams.ac.in/` | official | Review only |
+| 190 | ESIC `https://www.esic.gov.in/recruitments` | official | Review only |
+| 191 | EPFO `https://www.epfindia.gov.in/site_en/Recruitments.php` | official | Review only |
+| 192 | LIC `https://licindia.in/careers` | official | Review only |
+| 193 | IIT Bombay `https://iitb.ac.in/career/apply` | official | Review only |
+| 194 | IIT Mandi `https://iitmandi.ac.in/recruitments/teaching` | official | Review only |
+| 195 | ONGC `https://ongcindia.com/web/eng/career/recruitment-policy` | official | Review only |
+| 196 | BHEL `https://careers.bhel.in/` | official | Review only |
+| 197 | Kendriya Vidyalaya Sangathan `https://kvsangathan.nic.in/` | official | Review only |
+| 198 | NIA `https://www.nia.mha.gov.in/en/recruitment-notices` | official | Review only |
+| 199 | SarkariMap `https://sarkarimap.org/` | third_party | Review only |
+| 200 | Income Tax Department recruitment RSS `https://wm.incometaxindia.gov.in/recruitment-notices-rss-feed/-/asset_publisher/bxhj/rss` | rss | Hold for robots redirect |
+| 201 | Goa Staff Selection Commission `https://gssc.goa.gov.in/recruitment/candidates/advertisements/` | official | Reviewed manual only |

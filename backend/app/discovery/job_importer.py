@@ -407,7 +407,7 @@ def execute_job_file_import(
         comp = resolve_or_create_company(
             db,
             prep["company_name"],
-            sector=infer_company_sector(src, apply_url=prep["extracted"].apply_url, source_url=prep["extracted"].source_url),
+            sector=infer_company_sector(src, employer_name=prep["company_name"], country=prep["extracted"].country, apply_url=prep["extracted"].apply_url, source_url=prep["extracted"].source_url),
         )
         job, created = save_candidate_to_drafts(
             db,

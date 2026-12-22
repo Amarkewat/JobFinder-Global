@@ -1,5 +1,9 @@
 # SQLite operations and company evidence
 
+## Government recruitment · 22 December 2026
+
+Migration `09fb14061272` adds government_notices and government_reviews. The former binds a unique issuer and advertisement identity to a job. The latter persists queue state, grant digests, extracted fields, change detection and retry timing. PDF originals stay outside SQL. The jobs rebuild preserves FTS triggers. Ordinary application URLs remain unique. Notice rows use a source and requisition constraint so issuers may share a portal. Unknown work mode is explicit. Downgrade refuses to discard recruitment data. Only the disposable copy was downgraded.
+
 The default file is `data/jobfinder.sqlite3`. Use JOBFINDER_DB to point independent processes at disposable copies. Keep the database, WAL, backups and staged data out of Git. Use Python 3.12 and the local virtual environment.
 
 ## Revisions and rollback
@@ -28,3 +32,9 @@ Open [India's RoC-wise Company Master Data](https://data.gov.in/resource/registr
 ## Editor change checks
 
 Run `./scripts/project-status.sh` in the existing checkout. It reads the configured file in SQLite read-only mode and compares the live revision to Alembic's script head. `./scripts/check-project.sh` adds a quick check, foreign key check, job and FTS row counts and a comparison of registered URLs with the [documented snapshot](SOURCE_REGISTRY.md). The URL comparison does not validate permission flags or freshness. Review those from local evidence whenever they change. Neither command initializes a database. Use `./scripts/migrate.sh check` for ORM drift. Resolve any mismatch before launching a process that can apply migrations.
+
+## Local member migration
+
+Revision `a40c826bd091` follows `f31a70c4d982`. It adds six tables for members, member sessions, tracked openings, sandbox orders, articles and support cases. No accounts, content, payments or listings are seeded. Member deletion cascades to sessions, personal tracking, orders and cases. Existing offline backups retain old records. Downgrade drops those six tables and is only suitable for a disposable test copy. Back up before any upgrade.
+
+Revision `bd521ae2c483` adds employer access, hiring drafts and expressions of interest. A draft link points to a previously reviewed manual opening. Deleting the linked job clears the link, and deleting either account removes its dependent private data. Only the disposable copy was downgraded. The verified live backup contains 42 tables.

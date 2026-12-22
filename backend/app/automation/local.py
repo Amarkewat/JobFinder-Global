@@ -14,7 +14,10 @@ from ..discovery.job_importer import try_activate_local_job
 from ..extraction.dedup import save_candidate_to_drafts
 from ..extraction.normalizer import parse_datetime_safe
 from ..models import AppSettings, Job, LocalSchedule, Scan, ScanJob, Source
-from ..net import SafeHttpClient
+from ..government.engine import classify_municipal
+from ..government.registry import TAX
+from ..government.feeds import ingest_rss, read_rss
+from ..net import DNSLookupUnavailable, SafeHttpClient
 from ..review import CLOSED, SCAM, log
 from ..safety import is_host_blocked, local_visible, visible
 from .catalog import GLOBAL, GRANTS, INDIA, JOBICY, STATUS, SWEDEN, extract, next_page
@@ -198,6 +201,7 @@ def ingest(db, source, scan, jobs):
             if (prior.source_id == source.id and prior.visibility_scope == "private_local"
                     and prior.state == "verified" and prior.requisition_id == data.requisition_id):
                 prior.last_checked_at = current
+                classify_municipal(db, prior)
                 # Honor earlier closures. A re-listing never reactivates a manual hold.
                 if expiry and (not prior.expires_at or expiry < prior.expires_at):
                     prior.expires_at = expiry
@@ -219,6 +223,7 @@ def ingest(db, source, scan, jobs):
                 job.expires_at = expiry
                 if not try_activate_local_job(db, job, actor="scheduled_local_verify"):
                     raise ValueError("Not eligible")
+                classify_municipal(db, job)
                 scan.jobs_saved += 1
         except ValueError:
             scan.jobs_rejected += 1
@@ -279,13 +284,20 @@ async def run(source_id, scan_id, *, client_factory=None, robots_cache=None):
                         job.state = "expired"
                         log(db, "job", job.id, "provider_closed", "verified", "expired")
                 db.commit()
-        jobs = await read_feed(endpoint, rpm, client, allowed, set(known), outcome)
+        if endpoint == TAX:
+            result = await fetch_page(endpoint, rpm, client, allowed)
+            jobs = read_rss(result.body)
+        else:
+            jobs = await read_feed(endpoint, rpm, client, allowed, set(known), outcome)
         with open_session() as db:
             item, src, scan = checked(db, source_id, scan_id)
             scan.jobs_rejected += outcome["rejected"]
-            ingest(db, src, scan, jobs)
+            if endpoint == TAX:
+                ingest_rss(db, src, scan, jobs)
+            else:
+                ingest(db, src, scan, jobs)
             pages = outcome["pages"] or 1
-            if jobs and scan.jobs_saved == scan.jobs_duplicates == 0:
+            if endpoint != TAX and jobs and scan.jobs_saved == scan.jobs_duplicates == 0:
                 raise ValueError("No recognized vacancies")
             src.last_scanned_at = now()
             src.availability_status = "reachable"
@@ -312,7 +324,10 @@ async def run(source_id, scan_id, *, client_factory=None, robots_cache=None):
                     # Never persist an exception message, payload, or request headers.
                     scan.status, scan.error_count = "failed", 1
                     source = db.get(Source, source_id)
-                    source.availability_status = "restricted" if isinstance(exc, PermissionError) else "error"
+                    # An unavailable resolver yields no destination. An unsafe answer, revoked
+                    # grant, unexpected redirect or access denial always requires review.
+                    hold = isinstance(exc, PermissionError) and not isinstance(exc, DNSLookupUnavailable)
+                    source.availability_status = "restricted" if hold else "error"
                     item.failures += 1
                     item.retry_count += 1
                     limited = any(x["status_code"] == 429 for x in getattr(client, "request_log", []))
@@ -320,7 +335,7 @@ async def run(source_id, scan_id, *, client_factory=None, robots_cache=None):
                     scan.notes = item.last_error
                     db.add(Scan(source_id=source_id, scan_job_id=scan_id, result="failed", found=0,
                                 notes="Private scheduled API scan", error_message=item.last_error))
-                    item.suspended = isinstance(exc, PermissionError) and not limited
+                    item.suspended = hold and not limited
                     minutes = FLOORS.get(item.endpoint, 360) * 2 ** min(item.retry_count - 1, 3)
                     item.blocked_until = max(now() + timedelta(minutes=minutes),
                                              retry_time(getattr(client, "retry_after", None)))

@@ -1,5 +1,21 @@
 # Local snapshot · 21 December 2026
 
+## Government recruitment · 22 December 2026
+
+Local head `09fb14061272`. Two reviewed Goa notices produced 28 post entries and 708 advertised vacancies across two searchable listings. A 22 December snapshot shows 700 searchable listings overall. Three pre-migration host blocks hide much of the earlier inventory. Both source and application blocks remain enforced. The [operator guide](docs/GOVERNMENT_RECRUITMENT.md) documents the local queue and the [test report](docs/TEST_REPORT.md) records verification. No Indian government network schedule is enabled. The previous private Git checkpoint remains unchanged.
+
+## Phase 3.1H · Latest verified local state
+
+Phase 3.1H and 3.1G are on private main. Local schema bd521ae2c483 includes the subsequent account, editorial and employer work. 68 implemented, 62 partial, 10 planned and four blocked inventory items. See [current checks](docs/TEST_REPORT.md).
+
+## Phase 3.1H · Recovery and employer verification
+
+At 22:14 IST, private scanning was running with 31 schedules, none suspended. 1,651 active local vacancies, 1,652 distinct API links, 292 primary India, 301 explicitly eligible India, 1,256 primary international and 103 unspecified. Current schema bd521ae2c483. Private origin matches 3c5982b.
+
+## Phase 3.1H · Local roadmap continuation
+
+Private GitHub main at 3c5982b. Subsequent local work adds account access, editorial review, sandbox entitlements, tracker, resume tools, in-app alerts and support. Schema a40c826bd091.
+
 ## Phase 3.1H · Verification and handoff
 
 11:22 IST snapshot during enrollment. 1,427 local active out of 1,428 distinct API links. 288 primary India, 297 eligible India, 1,043 known international and 96 unspecified. 25 total successful schedules, zero failures.
@@ -88,10 +104,10 @@ Current SQLite revision is `c2e4f8a1d309` (upgraded cleanly after verified backu
 - **Seed importer, ATS expansion & Admin Acquisition Center**: Added streaming CSV/XLSX/JSON seed importer (`<=500` rows, 18-field mapper, 100-row preview, dry run, license gate, 6-tier intelligent matching keeping ambiguous rows separate, verified preservation, batch rollback, CSV/JSON reports), 8-category Website Input Queue (`missing_website_seed=10,049` isolated from external batches), `Recruitee`/`Workable`/`Oracle Recruiting`/`Teamtailor RSS` fixture-tested adapters (`12` total adapters / `19` detected platforms), 14-point Source Onboarding Checklist, reusable permission email draft templates (`zero auto-send`), and `/admin/acquisition`.
 
 <!-- ai:phase -->
-Phase 3.1H local verification passed. Next local roadmap work approved.
+Private recruitment queue and Indian government notices verified locally after Phase 3.1H.
 
 <!-- ai:implemented -->
-Private scheduler, seven providers, 31 endpoint schedules, live homepage collections, search, registry and controlled local visibility.
+Private scheduler, government PDF review and local recruitment search, dynamic home, local accounts, employer review, career tools, alerts, support, editorial tools and simulated billing.
 
 ### Evidence and exceptions
 

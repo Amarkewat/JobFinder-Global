@@ -1,5 +1,9 @@
 # Engineering decisions
 
+## Government recruitment · 22 December 2026
+
+Store one result per issuer advertisement. Keep individual department entries and advertised seats separate from listings. Do not infer ownership from a government hostname, industry or public stock listing. Separate an authorized local file review from a scheduled network grant. Keep the tax feed on hold across the robots redirect and honor host blocks even when they affect local counts.
+
 These decisions summarize the current implementation and the founder's constraints. The [roadmap](../PROJECT_ROADMAP.md) distinguishes the proposed releases.
 
 | Decision | Why | Consequence |
@@ -33,3 +37,10 @@ Use provider posting timestamps for recency and keep discovery and activation in
 ## Private source expansion
 
 Prefer fixed public developer endpoints with explicit reuse evidence over unreviewed employer routes. A country query supplies no location evidence by itself. Company sector defaults do not establish private ownership. Stream home totals through the same eligibility rules as search. Keep candidate-only endpoints in review and private jobs out of public projections.
+
+## Local roadmap decisions
+
+- Retain private browser bookmarks alongside per-account tracking. Store job identifiers in personal data. Recheck job visibility at read time.
+- Use a standalone local role command. No public registration can choose the operator role. Ordinary member access does not authorize case review or editorial changes.
+- Keep account expiry, usage counters and simulated order state server-side. Replacement login revokes older sessions. Only explicit, local transactions can simulate renewal.
+- Derive sitemap job entries and metadata from the existing public projection. Keep private feed content out of structured data and use a loopback canonical origin during development.

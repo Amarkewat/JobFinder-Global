@@ -184,6 +184,13 @@ export const modules: Module[] = [
     ],
   },
   {
+    slug: "government",
+    name: "Government recruitment",
+    icon: Building2,
+    description: "Official recruitment notices, private imports and approved schedules.",
+    customOnly: true,
+  },
+  {
     slug: "job-imports",
     name: "Manual job imports",
     icon: ListChecks,

@@ -1,5 +1,21 @@
 # Change log
 
+## Government recruitment · 22 December 2026
+
+Added the private recruitment registry, local inbox, PDF preview, optional OCR, operator review, history, corrections, vacancy breakdowns, age filtering and calendar export. Restricted government attribution to employer evidence. Kept private notice issuers out of public company search. Migration `09fb14061272` preserves FTS triggers and supports a shared government application destination.
+
+## Phase 3.1H · Latest verified local state
+
+Recorded the local-only roadmap release and the remaining activation limits. The 31-window queue remains running. There are no automatic public releases.
+
+## Phase 3.1H · Recovery and employer verification
+
+Added verified representation, protected hiring drafts, operator linkage to active manual jobs, consented local applications, expiry-filtered walk-ins and stage counts. Preserved provider rights and private-only scopes.
+
+## Phase 3.1H · Local roadmap continuation
+
+Added reversible account and article schema, server quotas, private resume export, matching, support, simulation, local release gates and safe DNS timeout recovery.
+
 ## Phase 3.1H · Verification and handoff
 
 Improved classification, private company isolation, operator review and rolling feed behavior. Updated all original 144 inventory rows in place where affected.

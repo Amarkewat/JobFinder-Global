@@ -125,3 +125,33 @@ def test_role_classification():
     assert normalize_employment_type("Apprentice") == "Apprenticeship"
     assert classify_job_category("Banking associate") == "finance_hr"
     assert classify_job_category("Manufacturing operator") == "manufacturing"
+
+
+async def test_transient_dns_and_unsafe_answer_have_different_recovery(api):
+    from backend.app.net import DNSLookupUnavailable, SSRFBlockedError
+    from backend.app.models import AppSettings
+    from scripts.review_schedules import reviewed
+    import pytest
+    with open_session() as db:
+        install(db, {INDIA: "partial", GLOBAL: "partial"})
+        db.get(AppSettings, 1).local_automation = "running"
+        db.commit()
+    for failure, expected in [(OSError("unavailable"),DNSLookupUnavailable), (ValueError("unsafe"), SSRFBlockedError)]:
+        def lookup(_):
+            raise failure
+        with open_session() as db:
+            task = local.claim(db)
+        await local.run(*task, client_factory=lambda:SafeHttpClient(resolver=lookup))
+        with open_session() as db:
+            item = db.get(LocalSchedule,task[0])
+            assert item.last_error == expected.__name__
+            assert item.suspended == (expected is SSRFBlockedError)
+            assert item.next_run_at > now()
+            if item.suspended:
+                db.get(AppSettings, 1).local_automation = "paused"
+                src = reviewed(db, item)
+                assert item.suspended
+                src.permission.revoked_at = now()
+                db.flush()
+                with pytest.raises(PermissionError):
+                    reviewed(db,item)

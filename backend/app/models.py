@@ -197,12 +197,16 @@ class Job(Record):
         CheckConstraint(
             "state IN ('pending','verified','queued','published','quarantined','rejected','archived','expired')"
         ),
-        CheckConstraint("work_mode IN ('onsite','hybrid','remote')"),
+        CheckConstraint("work_mode IN ('onsite','hybrid','remote','unknown')"),
         CheckConstraint("visibility_scope IN ('private_local','public_export')"),
         Index("ix_jobs_review", "state", "last_checked_at", "id"),
         Index("ix_jobs_pay", "salary_currency", "salary_min", "salary_max"),
         Index("ix_jobs_req", "company_id", "requisition_id"),
         Index("ix_jobs_feed", "state", "published_at"),
+        Index("uq_jobs_application", "apply_url", unique=True,
+              sqlite_where=text("ingestion_method NOT IN ('government_manual','government_rss')")),
+        Index("uq_jobs_advertisement", "source_id", "requisition_id", unique=True,
+              sqlite_where=text("ingestion_method IN ('government_manual','government_rss')")),
         Index("ix_jobs_country_mode", "country", "work_mode"),
         Index("ix_jobs_visibility_local", "visibility_scope", "local_published_at"),
     )
@@ -215,7 +219,7 @@ class Job(Record):
     employment_type: Mapped[str]
     is_fresher: Mapped[bool] = mapped_column(index=True)
     description: Mapped[str] = mapped_column(Text)
-    apply_url: Mapped[str] = mapped_column(unique=True)
+    apply_url: Mapped[str]
     apply_host: Mapped[str] = mapped_column(index=True)
     deadline: Mapped[date | None] = mapped_column(index=True)
     state: Mapped[str] = mapped_column(default="pending")
@@ -261,6 +265,7 @@ class Job(Record):
     source_evidence: Mapped[str | None] = mapped_column(Text, default=None)
     company: Mapped[Company] = relationship(back_populates="jobs")
     source: Mapped[Source] = relationship()
+    notice: Mapped["GovernmentNotice | None"] = relationship(back_populates="job", passive_deletes="all")
     source_references: Mapped[list["JobSourceReference"]] = relationship(
         back_populates="job", passive_deletes="all"
     )
@@ -772,3 +777,121 @@ class LocalSchedule(Base):
     retry_count: Mapped[int] = mapped_column(default=0)
     last_error: Mapped[str | None]
     suspended: Mapped[bool] = mapped_column(default=False)
+
+
+class Member(Record):
+    __tablename__ = "members"
+    email: Mapped[str] = mapped_column(String(254, collation="NOCASE"), unique=True)
+    verifier: Mapped[str]
+    profile: Mapped[str] = mapped_column(Text, default="{}")
+    operator: Mapped[bool] = mapped_column(default=False)
+    disabled: Mapped[bool] = mapped_column(default=False)
+    trial_at: Mapped[datetime | None]
+    plan: Mapped[str] = mapped_column(default="free")
+    until: Mapped[datetime | None]
+    day: Mapped[date | None]
+    analyses: Mapped[int] = mapped_column(default=0)
+
+
+class MemberSession(Record):
+    __tablename__ = "member_sessions"
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"), index=True)
+    digest: Mapped[str] = mapped_column(unique=True)
+    until: Mapped[datetime]
+
+
+class TrackedOpening(Record):
+    __tablename__ = "tracked_openings"
+    __table_args__ = (UniqueConstraint("member_id", "job_id"),)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"))
+    stage: Mapped[str]
+    interview: Mapped[datetime | None]
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class SandboxOrder(Record):
+    __tablename__ = "sandbox_orders"
+    __table_args__ = (UniqueConstraint("member_id", "reference"),)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"))
+    reference: Mapped[str]
+    plan: Mapped[str]
+    amount: Mapped[int]
+    coupon: Mapped[str]
+    until: Mapped[datetime]
+    refunded_at: Mapped[datetime | None]
+
+
+class Article(Record):
+    __tablename__ = "articles"
+    slug: Mapped[str] = mapped_column(unique=True)
+    topic: Mapped[str]
+    title: Mapped[str]
+    body: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(default="draft")
+    release: Mapped[datetime | None] = mapped_column(index=True)
+
+
+class SupportCase(Record):
+    __tablename__ = "support_cases"
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"), index=True)
+    subject: Mapped[str]
+    message: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(default="open")
+    response: Mapped[str] = mapped_column(Text, default="")
+
+
+class EmployerAccess(Record):
+    __tablename__ = "employer_access"
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"), unique=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"), index=True)
+    evidence: Mapped[str]
+    approved: Mapped[bool] = mapped_column(default=False)
+    decision: Mapped[str] = mapped_column(default="")
+
+
+class HiringDraft(Record):
+    __tablename__ = "hiring_drafts"
+    access_id: Mapped[int] = mapped_column(ForeignKey("employer_access.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str]
+    description: Mapped[str] = mapped_column(Text)
+    apply_url: Mapped[str] = mapped_column(unique=True)
+    closing: Mapped[date]
+    event: Mapped[datetime | None]
+    venue: Mapped[str]
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), unique=True)
+    featured: Mapped[bool] = mapped_column(default=False)
+
+
+class ExpressionOfInterest(Record):
+    __tablename__ = "expressions_of_interest"
+    __table_args__ = (UniqueConstraint("draft_id", "member_id"),)
+    draft_id: Mapped[int] = mapped_column(ForeignKey("hiring_drafts.id", ondelete="CASCADE"))
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"), index=True)
+    introduction: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(default="received")
+
+
+class GovernmentNotice(Record):
+    """One searchable job per issuer/advertisement, even for a shared application portal."""
+    __tablename__ = "government_notices"
+    identity: Mapped[str] = mapped_column(unique=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), unique=True)
+    digest: Mapped[str]
+    payload: Mapped[str] = mapped_column(Text)
+    status: Mapped[str]
+    checked: Mapped[datetime]
+    job: Mapped[Job] = relationship(back_populates="notice")
+
+
+class GovernmentReview(Record):
+    __tablename__ = "government_reviews"
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), index=True)
+    digest: Mapped[str]
+    permission_digest: Mapped[str]
+    payload: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(index=True)
+    reason: Mapped[str] = mapped_column(default="")
+    attempts: Mapped[int] = mapped_column(default=0)
+    due: Mapped[datetime] = mapped_column(default=now)
+    processed: Mapped[datetime | None]

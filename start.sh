@@ -10,7 +10,7 @@ fi
 if [[ ! -x .venv/bin/python ]]; then
   python3.12 -m venv .venv
 fi
-if ! .venv/bin/python -c 'import alembic, dotenv, fastapi, pydantic_settings, sqlalchemy, uvicorn' 2>/dev/null; then
+if ! .venv/bin/python -c 'import alembic, dotenv, pypdf, pypdfium2, fastapi, pydantic_settings, sqlalchemy, uvicorn' 2>/dev/null; then
   .venv/bin/python -m pip install -r requirements.txt
 fi
 if [[ ! -d frontend/node_modules ]]; then

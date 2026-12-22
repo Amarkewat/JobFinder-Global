@@ -1,5 +1,21 @@
 # Limits and open evidence
 
+## Government recruitment · 22 December 2026
+
+There are two active Indian notices from Goa and zero from Maharashtra at this checkpoint. India's new recruitment profiles have no live scheduled web feed. The Income Tax subscription has a cross-host robots redirect. District policies require permission. Complex PDFs can omit or misorder text and need review. The local site trusts the operator on loopback. Private approval never authorizes publication. Three local application or source blocks predate migration. They hide 965 earlier jobs and restrict the Swedish schedule. Previous network and account limitations still apply.
+
+## Phase 3.1H · Latest verified local state
+
+Historical failures are retained. 24 schedules have retry counters pending a real successful scan. Unverified sectors, direct Indian government feeds, full administrative authorization and third-party integrations remain outstanding. No external deployment, messages or paid transactions.
+
+## Phase 3.1H · Recovery and employer verification
+
+33 historical scan failures remain visible. All holds passed rechecks. 24 schedules are waiting for a successful retry. No Indian government listings, new direct tenant grants or live employer submissions. Unknown locations and sectors stay explicit. Legacy admin remains machine-trusted.
+
+## Phase 3.1H · Local roadmap continuation
+
+Original network failures cannot be attributed conclusively from historical error classes. No new government or direct tenant grants. Legacy admin uses trusted loopback. Identity verification, full AI evaluation, gateway integration, external messaging, employer portal and deployment remain open.
+
 ## Phase 3.1H · Verification and handoff
 
 No new direct employer, government or USAJOBS grants. Aggregated listings are source-reported, with no individual employer confirmation. Five thousand and higher targets remain open.
@@ -56,7 +72,7 @@ No commercial vacancy grant exists for any of the 99 disabled sources. The publi
 ## Handover limits
 
 <!-- ai:issues -->
-Unverified employer sectors are excluded from sector totals. No new direct employer or Indian government approval.
+Indian government network enrollment remains on hold. Three source or application hosts are blocked locally. Complex OCR needs review and legacy admin trusts the local machine.
 
 - Git history alone does not preserve later local changes, ignored runtime data or operating approvals. Review exported diffs locally before any commit or push.
 - Installed Antigravity conventions and skill files were verified locally and Antigravity read-only handover succeeded; interactive IDE command menu execution remains manual.

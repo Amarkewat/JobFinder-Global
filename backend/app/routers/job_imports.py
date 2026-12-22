@@ -103,7 +103,7 @@ def create_manual_job_entry(data: ManualJobImportIn, db: DB):
         else resolve_or_create_company(
             db,
             prep["company_name"],
-            sector=infer_company_sector(src_obj, apply_url=prep["extracted"].apply_url, source_url=prep["extracted"].source_url),
+            sector=infer_company_sector(src_obj, employer_name=prep["company_name"], country=prep["extracted"].country, apply_url=prep["extracted"].apply_url, source_url=prep["extracted"].source_url),
         )
     )
     job, created = save_candidate_to_drafts(

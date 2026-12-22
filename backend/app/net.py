@@ -39,6 +39,10 @@ class SSRFBlockedError(PermissionError):
     """Raised when a URL, DNS resolution, IP, port, redirect, or block rule fails safety checks."""
 
 
+class DNSLookupUnavailable(SSRFBlockedError):
+    """No resolution was possible. Never dial on failure, retry with fresh DNS later."""
+
+
 class AccessRestrictedError(PermissionError):
     """Raised when robots.txt, login, paywall, CAPTCHA, or anti-bot protection restricts access."""
 
@@ -259,7 +263,7 @@ class SafeHttpClient:
             except ValueError as exc:
                 raise SSRFBlockedError(str(exc)) from exc
             except OSError as exc:
-                raise SSRFBlockedError(f"DNS lookup failed for {host}: {exc}") from exc
+                raise DNSLookupUnavailable("DNS lookup unavailable") from exc
         else:
             ips = {"93.184.216.34"}
         return clean_url, host, ips

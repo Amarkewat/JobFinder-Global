@@ -1,5 +1,9 @@
 # Local automation guide
 
+## Government recruitment · 22 December 2026
+
+The existing private worker drains up to three due reviews and checks the [local PDF inbox](GOVERNMENT_RECRUITMENT.md) every five minutes when running. No additional daemon or unrestricted crawler. Approved remote adapters use the existing rate floors, retry and stop controls. RSS is covered by isolated tests, with no live Indian network enrollment. The Swedish route respects application-host blocks.
+
 Current state is recorded in [status](../PROJECT_STATUS.md). A scheduler loop starts with FastAPI. Dispatch depends on settings and enabled tasks. Private schedules operate independently of general automation and automatic publishing, which remain off. See the Phase 3.1G instructions below. Manual publication is a separate switch. An operator-triggered scanner request can still perform network I/O. Never use it as a startup check.
 
 | Task type | Scope and dependency |
@@ -39,3 +43,9 @@ The first result window can miss high-volume or short-lived postings. All feeds 
 After local setup, pause private automation in Admin → Automation. Preview the reviewed catalog from the project root using `.venv/bin/python -m scripts.expand_feeds`. This sends robots requests only. To install missing reviewed schedules use `.venv/bin/python -m scripts.expand_feeds --apply`. Resume once and leave the managed backend running. The current workspace has already been enrolled. Do not override suspended schedules. Check the registry, verify current terms and document approval before changing any existing grant.
 
 A single worker shares a five-minute robots cache with path checks, respects per-host pacing, uses bounded provider-specific pages, stops on an entirely known page, and writes scan history. The schedule minimum, retry delay, grant digest and availability status are independent of the public publishing controls. Source review and scan history lists recent results and additional detected endpoints. Unregistered endpoints receive no network requests or inferred permission. See [source evidence](SOURCE_REGISTRY.md).
+
+## Rechecking a network hold
+
+Unresolved DNS stops the current request and schedules a bounded backoff. A private, mixed or otherwise unsafe answer, denied robots policy, revoked grant or unexpected destination still fails closed. Historical failures remain visible after recovery. Do not reset permission hashes or shorten cooldowns.
+
+After reviewing a held provider's current rights and the specific failure, pause private automation. Run `.venv/bin/python -m scripts.review_schedules SOURCE_ID` with the reviewed numeric IDs separated by spaces. This validates failed scan history and uses the guarded client to recheck the host and robots policy without requesting vacancies. Use the same command with `--apply` only for reviewed transport holds and resume the queue. It cannot override a disabled source, changed permission digest, revoked grant, host block, emergency stop or failed current robots check. A subsequent real scan must succeed to clear the retry count.

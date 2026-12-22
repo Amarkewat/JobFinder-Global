@@ -1,5 +1,9 @@
 # Architecture
 
+## Government recruitment · 22 December 2026
+
+The government package and dedicated router use one searchable Job per confirmed notice. The scheduler shares its existing worker lock, memory controls and stop state. The review queue rechecks issuer and terms before local activation. The public projection excludes government-only ingestion routes. [Details](GOVERNMENT_RECRUITMENT.md).
+
 ## Runtime and boundaries
 
 ```text
@@ -57,3 +61,7 @@ See [database operations](DATABASE.md), [HTTP contract](API.md) and [operational
 ## Phase 3.1E acquisition flow
 
 The existing seed importer retains source evidence alongside verification results. A linked-only discovery pass can use employer navigation without guessing careers or policy paths. Platform markers remain distinct from verified ATS boards. Source activation, scanner dispatch and the matrix use the shared endpoint predicates in `safety.py`. Job review checks run again for manual transitions. The existing overview combines seed matches, sources, career sites, drafts, job references, batch counters and the associated seed research event. No new database or worker.
+
+## Local roadmap services
+
+The same FastAPI process serves the private queue and [member workspace](LOCAL_ROADMAP.md). The latter has path-scoped session authentication, operator-only editorial and support actions, quota enforcement, a local transaction simulator and local term matching. No additional daemon or third-party SDK is needed. Next renders public job metadata using the public projection and requests private discovery only on the protected loopback stack. Alerts poll while the relevant tab is visible. Legacy admin is still a separate machine-trusted surface.

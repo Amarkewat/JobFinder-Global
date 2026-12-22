@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 from sqlalchemy import func, literal, or_, select
 
 from .database import now
-from .models import AppSettings, Block, CareerSite, Company, Job, Permission, Source
+from .models import AppSettings, Block, CareerSite, Company, GovernmentNotice, Job, Permission, Source
 
 _NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
 _NAT64_LOCAL = ipaddress.ip_network("64:ff9b:1::/48")
@@ -345,6 +345,28 @@ def local_eligible():
         .correlate(Job)
         .exists()
     )
+    # An official notice needs its own reviewed identity and a live grant on every read.
+    from .government.registry import GOA, GOA_POLICY, TAX, TAX_POLICY
+    notice_ok = select(GovernmentNotice.id).where(
+        GovernmentNotice.job_id == Job.id, GovernmentNotice.status == "active",
+        func.json_extract(GovernmentNotice.payload, "$.title") == Job.title,
+        select(Company.id).where(Company.id == Job.company_id, Company.sector == "government",
+            Company.name == func.json_extract(GovernmentNotice.payload, "$.issuer"),
+            Company.country == Job.country).correlate(Job, GovernmentNotice).exists(),
+        func.json_extract(GovernmentNotice.payload, "$.application") == Job.apply_url,
+        func.json_extract(GovernmentNotice.payload, "$.pdf") == Job.source_evidence,
+        func.json_extract(GovernmentNotice.payload, "$.advertisement") == Job.requisition_id,
+        func.json_extract(GovernmentNotice.payload, "$.deadline") == Job.deadline,
+        select(Source.id).where(Source.id == Job.source_id, Source.enabled, Source.status == "approved",
+             Source.url == Job.source_url, unblocked(Source.host),
+             ((Job.ingestion_method == "government_manual") & (Source.kind == "official")
+              & (Source.url == GOA) & Source.permission.has(Permission.evidence_url == GOA_POLICY)
+              & (Source.permitted_method == "manual_only") & manual_local_display_permitted())
+             | ((Job.ingestion_method == "government_rss") & (Source.kind == "rss")
+                & (Source.url == TAX) & Source.permission.has(Permission.evidence_url == TAX_POLICY)
+                & authorized_feed_or_api_source() & local_display_permitted())
+        ).correlate(Job).exists()
+    ).correlate(Job).exists()
     company_ok = (
         select(Company.id)
         .where(
@@ -360,7 +382,9 @@ def local_eligible():
     return (
         unblocked(Job.apply_host)
         & company_ok
-        & (employer_endpoint_ok | api_or_feed_ok | manual_ok)
+        & (((~Job.ingestion_method.in_(("government_manual", "government_rss")))
+            & (employer_endpoint_ok | api_or_feed_ok | manual_ok))
+           | (Job.ingestion_method.in_(("government_manual", "government_rss")) & notice_ok))
         & (Job.expires_at.is_(None) | (Job.expires_at > current))
         & (posted_or_created <= current)
         & (func.julianday(posted_or_created) >= func.julianday(current) - days)
@@ -386,6 +410,7 @@ def local_visible():
 def visible():
     return (
         (Job.visibility_scope == "public_export")
+        & ~Job.ingestion_method.in_(("government_manual", "government_rss"))
         & (Job.state == "published")
         & Job.verified_at.is_not(None)
         & Job.published_at.is_not(None)

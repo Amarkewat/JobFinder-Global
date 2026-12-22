@@ -1,0 +1,29 @@
+.gov-browse {margin: 1rem auto 1.25rem; max-width: 1100px; font-size: .9rem}
+.gov-summary,.gov-links,.gov-options {display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+.gov-browse .gov-links,.gov-summary,.gov-options {justify-content:center}
+.gov-summary {gap:.5rem 1.25rem;margin:1rem auto;color:var(--sub)}
+.gov-summary strong {color:var(--ink)}
+.gov-summary svg {color:var(--accent)}
+.gov-filter {display:inline-flex;align-items:center;gap:.45rem;font-weight:600;padding:.38rem .75rem;border-radius:12px;border:1px solid var(--edge);background:var(--paper)}
+.gov-filter b {color:var(--accent);font-variant-numeric:tabular-nums}
+.gov-filter:hover,.gov-filter[aria-current] {border-color:var(--accent)}
+.gov-options {gap:1.25rem;margin-top:.8rem}
+.gov-options summary {cursor:pointer;color:var(--accent);font-weight:650}
+.gov-options details[open] {width:100%}
+.gov-options .gov-links {margin-top:.8rem}
+.gov-detail details {border-bottom:1px solid var(--edge);padding:.9rem 0}
+.gov-detail summary {font-weight:700;cursor:pointer}
+.gov-detail p {margin:.5rem 0;overflow-wrap:anywhere}
+.gov-dates {display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.gov-dates div {background:var(--soft);border-radius:12px;padding:.85rem}
+.gov-dates dd {font-weight:700}
+.gov-dates dt {font-size:.85rem;color:var(--sub)}
+@media(max-width:550px){.gov-summary{display:grid;grid-template-columns:1fr 1fr;text-align:left}.gov-summary svg{display:none}.gov-options{gap:.5rem}.gov-browse .gov-links{justify-content:flex-start}}
+.filter-bar .extra-filters {display:contents}
+.government-results .filter-bar #gov-advanced:not(:checked) ~ .extra-filters {display:none}
+.gov-more {align-self:center;cursor:pointer}
+#gov-advanced:focus-visible ~ .gov-more {outline:2px solid var(--accent)}
+#gov-advanced:checked ~ .gov-more {text-decoration:underline}
+.government-results .cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.government-results .card {gap:.25rem}
+@media(max-width:550px){.government-results .filter-bar .field {max-width:100%}.government-results .section-head{gap:.75rem;flex-wrap:wrap}.government-results .gov-links{gap:.4rem}.gov-browse .gov-filter{font-size:.83rem}}

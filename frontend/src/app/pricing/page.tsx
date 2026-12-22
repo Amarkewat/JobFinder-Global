@@ -5,13 +5,13 @@ export default function Pricing() {
     <div className="wrap view">
       <div className="search-top">
         <h1>Plans and pricing</h1>
-        <p>Job search is free. Paid plans and a 24-hour trial are planned for a future release.</p>
+        <p>Job search is free. Try a 24-hour Premium trial or simulate a subscription locally. No money changes hands.</p>
       </div>
       <div className="cards">
         {[
           ["Free", "₹0", "Search jobs, explore companies and bookmark openings on this device."],
-          ["Premium", "₹200", "Planned tools include job alerts and application tracking."],
-          ["Premium Pro", "₹499", "Planned extras include resume tools and personalized matching."],
+          ["Premium", "₹200", "Higher daily resume comparison allowance with Premium."],
+          ["Premium Pro", "₹499", "The largest daily allowance for local resume matching."],
         ].map(([name, price, copy], i) => (
           <article className="panel card" key={name}>
             <h3>{name}</h3>
@@ -25,7 +25,7 @@ export default function Pricing() {
                 Browse jobs
               </Link>
             ) : (
-              <span className="tag self-start mt-auto">Coming soon</span>
+              <Link href="/account" className="btn mt-auto">Open local account</Link>
             )}
           </article>
         ))}

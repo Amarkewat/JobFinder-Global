@@ -7,6 +7,7 @@ import logging
 import time
 
 from . import local
+from ..government import inbox
 from datetime import timedelta
 import json
 import os
@@ -149,6 +150,12 @@ class AutomationManager:
                 db.commit()
                 self._expire_after = time.monotonic() + 60
             if len(self._active_tasks) >= cfg.http_worker_limit or current_process_memory_mb() > MEMORY_SOFT_LIMIT_MB:
+                return
+            from ..government.engine import drain
+            drain(db)
+            db.commit()
+            if inbox.ready():
+                self._feed_task = asyncio.create_task(inbox.scan(), name="government-pdf-inbox")
                 return
             claim = local.claim(db)
             if claim:
@@ -293,7 +300,8 @@ class AutomationManager:
                         model = Job
                         states = {"job_verify": ["pending"], "publish": ["verified","queued"],
                                   "expiry_check": ["verified","queued","published"]}[task_type]
-                        query = select(Job.id).where(Job.state.in_(states))
+                        query = select(Job.id).where(Job.state.in_(states),
+                            ~Job.ingestion_method.in_(("government_manual", "government_rss")))
                         if source_id:
                             query = query.where(Job.source_id == source_id)
                     ids = db.scalars(query.where(model.id > int(cursor_before or 0)).order_by(model.id).limit(limit)).all()

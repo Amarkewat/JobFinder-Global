@@ -1,5 +1,9 @@
 # Development log
 
+## Government recruitment · 22 December 2026
+
+Government job discovery now uses issuer evidence and database-backed recruitment details. The private worker verifies queued inputs and checks a local inbox. Two official notices are visible in local search. See [operator instructions](GOVERNMENT_RECRUITMENT.md) and [tests](TEST_REPORT.md).
+
 ## Phase 3.1G · 21 December 2026
 
 The private scheduler and dashboard share the existing backend and launcher. Seven scheduled endpoints returned 493 candidates. The local index added 194 jobs, reaching 548 active. Source-level evidence, limits and coverage are in [the source registry](SOURCE_REGISTRY.md). See [project progress](../PROGRESS.md) for the current handover.
@@ -181,3 +185,7 @@ See the [employer pilot](PHASE_3_1E.md). Verified 30 new sites and 22 new career
 ## Phase 3.1H · 21 December 2026
 
 Three new provider integrations and 20 regional searches brought the private scheduler to 31 windows. Verified the 1,000-vacancy target during the first cycle. The [test report](TEST_REPORT.md) separates live counts from isolated 10k, 50k and 100k search benchmarks.
+
+## Approved local roadmap continuation
+
+Private main was compared to the 43-file reviewed H checkpoint at `3c5982b`. Subsequent changes are local. Alembic head `a40c826bd091` adds six tables and no business records. Tested a disposable upgrade, 33-table downgrade comparison and second upgrade. Rechecked a later 39-table backup. See [local feature guide](LOCAL_ROADMAP.md) for access and limits and [inventory](FEATURE_INVENTORY.md) for the 144 original capabilities.

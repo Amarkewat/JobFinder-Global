@@ -48,7 +48,7 @@ def check_site(client):
             raise SystemExit(f"Proxy mismatch for {resource}")
         if results["items"]:
             page(f"/{resource}/{results['items'][0]['id']}")
-    for path in ("pricing", "saved", "contact", "about", "remote-jobs", "government-jobs",
+    for path in ("account", "guides", "pricing", "saved", "contact", "about", "remote-jobs", "government-jobs",
                  "fresher-jobs", "private-jobs", "international-jobs", "internships", "experienced-jobs",
                  "external-search", "jobs?recent_days=1", "jobs?recent_days=1&date_basis=discovered"):
         page("/" + path)

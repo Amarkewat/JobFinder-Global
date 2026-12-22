@@ -488,6 +488,11 @@ nav .active:after {
   background: var(--soft);
   font-weight: 600;
 }
+.detail, .detail .tag {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 .detail {
   padding: clamp(25px, 4vw, 50px);
 }

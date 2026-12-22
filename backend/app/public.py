@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 from collections import Counter
 import ipaddress
+import json
 import re
 from typing import Annotated, Literal
 
@@ -14,7 +15,7 @@ from .data.candidate_sources import build_external_search_links
 from .database import now
 from .discovery.india_geo import INDIAN_STATES_AND_UTS, INDUSTRIES
 from .extraction.normalizer import JOB_CATEGORIES
-from .models import AppSettings, CareerSite, Company, Job, Message
+from .models import AppSettings, CareerSite, Company, Job, Message, GovernmentNotice
 from .safety import local_visible, visible
 from .schemas import Category, Country, Industry, MessageIn, RecordId
 
@@ -105,12 +106,17 @@ def sector_field():
 def company_visibility(request, scope):
     if scope != "public" and _is_localhost_request(request):
         return literal(True)
-    return or_(Company.discovery_source.is_(None), Company.discovery_source != "job_extraction",
+    return or_(Company.discovery_source.is_(None), Company.discovery_source.not_in(("job_extraction", "official_notice")),
                Company.id.in_(select(Job.company_id).where(visible())))
 
 
 def listing(job: Job) -> dict:
+    recruitment = None
+    if job.visibility_scope == "private_local" and job.ingestion_method in ("government_manual","government_rss") and job.notice:
+        recruitment = json.loads(job.notice.payload)
+        recruitment.pop("document_hash", None)
     return {
+        **({"recruitment": recruitment} if recruitment else {}),
         **{
             key: getattr(job, key)
             for key in (
@@ -195,6 +201,8 @@ def _query_jobs(
     industry: Industry | None = None,
     closing_soon: bool = False,
     recent_days: int | None = None,
+    age: int | None = None,
+    recruitment: str = "",
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
 ):
@@ -205,6 +213,29 @@ def _query_jobs(
         .options(joinedload(Job.company), joinedload(Job.source))
         .where(vis_filter)
     )
+    if age is not None or recruitment:
+        from .government.engine import TAGS
+        if recruitment and recruitment not in TAGS:
+            raise HTTPException(422, "Unknown recruitment type")
+        query = query.where(sector_field() == "government")
+        if recruitment:
+            tags = func.json_each(GovernmentNotice.payload, "$.tags").table_valued("value")
+            matches_tag = select(GovernmentNotice.job_id).join(tags, literal(True)).where(tags.c.value == recruitment)
+            condition = Job.id.in_(matches_tag)
+            if recruitment == "municipal":
+                from .automation.catalog import SWEDEN
+                condition = condition | (Job.source_url == SWEDEN)
+            query = query.where(condition)
+        if age is not None:
+            posts = func.json_each(GovernmentNotice.payload, "$.posts").table_valued("value")
+            lo = func.json_extract(posts.c.value, "$.min_age")
+            hi = func.json_extract(posts.c.value, "$.max_age")
+            stmt = select(GovernmentNotice.job_id).join(posts, literal(True)).where(
+                lo.is_not(None) | hi.is_not(None), lo.is_(None) | (lo <= age), hi.is_(None) | (hi >= age))
+            if qualification.strip():
+                labels = func.json_each(posts.c.value, "$.qualifications").table_valued("value")
+                stmt = stmt.join(labels, literal(True)).where(func.lower(labels.c.value) == qualification.lower().strip())
+            query = query.where(Job.id.in_(stmt))
     if q.strip():
         tokens = re.findall(r"[^\W_]+", q, re.UNICODE)
         if tokens:
@@ -395,6 +426,8 @@ def jobs(
     industry: Industry | None = None,
     closing_soon: bool = False,
     recent_days: int | None = Query(None, ge=1, le=365),
+    age: int | None = Query(None, ge=1, le=100),
+    recruitment: Search = "",
     sector: Literal["government", "private"] | None = None,
     work_mode: Literal["onsite", "hybrid", "remote"] | None = None,
     scope: Literal["auto", "local", "public"] = "auto",
@@ -407,7 +440,7 @@ def jobs(
         employment_type=employment_type, job_category=job_category, qualification=qualification,
         cursor=cursor, salary_min=salary_min, salary_max=salary_max, currency=currency,
         closing_soon=closing_soon, date_basis=date_basis, posted_since=posted_since, industry=industry, recent_days=recent_days,
-        sector=sector, work_mode=work_mode,
+        sector=sector, work_mode=work_mode, age=age, recruitment=recruitment,
     )
 
 

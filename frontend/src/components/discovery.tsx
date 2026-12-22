@@ -30,16 +30,19 @@ const icons = {
 };
 
 export function SearchBox({
+  keep,
   q = "",
   location = "",
   category,
 }: {
+  keep?: Record<string,string>;
   q?: string;
   location?: string;
   category?: Category;
 }) {
   return (
     <form className="searchbox" action={category ? categoriesPath(category) : "/jobs"} role="search">
+      {Object.entries(keep || {}).map(([key,value]) => <input type="hidden" key={key} name={key} value={value}/>)}
       <label>
         <Search size={22} />
         <input
@@ -195,13 +198,18 @@ export function Cards({ jobs }: { jobs: Job[] }) {
           </h3>
           <p className="flex items-center gap-2 mt-2">
             <MapPin size={16} />
-            {j.location}, {countryName(j.country)}
+            {j.recruitment ? [j.recruitment.district,j.recruitment.state,countryName(j.country)].filter(Boolean).join(", ") : [j.location,countryName(j.country)].join(", ")}
           </p>
           <div className="flex gap-2 flex-wrap my-5">
             {j.is_local_only && <span className="tag">Local index</span>}
             {j.job_category && j.job_category !== "general" && <span className="tag">{title(j.job_category)}</span>}
-            <span className="tag">{title(j.work_mode)}</span>
-            <span className="tag">{j.employment_type}</span>
+            {j.recruitment && <>
+              <span className="tag">{j.recruitment.posts.length} post entries</span>
+              <span className="tag">{j.vacancy_count ?? "Undisclosed"} vacancies</span>
+              <span className="tag">Apply by {j.deadline}</span>
+            </>}
+            {j.work_mode !== "unknown" && <span className="tag">{title(j.work_mode)}</span>}
+            {j.employment_type !== "Unspecified" && <span className="tag">{j.employment_type}</span>}
             {j.is_fresher && <span className="tag">Fresher</span>}
             {j.experience_text && <span className="tag">{j.experience_text}</span>}
             {j.salary_text && <span className="tag">{j.salary_text}</span>}

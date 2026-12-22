@@ -9,9 +9,10 @@ from sqlalchemy import select
 
 from ..ats.adapters import USAJOBS_URL, usajobs_credentials
 from ..database import now
+from ..government.registry import TAX
 from .catalog import GLOBAL, GRANTS, INDIA, JOBICY, REGIONAL, SWEDEN
 from ..models import LocalSchedule, Source
-from ..safety import authorized_feed_or_api_source, local_display_permitted, website
+from ..safety import is_host_blocked, authorized_feed_or_api_source, local_display_permitted, website
 
 REMOTIVE = "https://remotive.com/api/remote-jobs"
 REMOTE_OK = "https://remoteok.com/api"
@@ -23,7 +24,7 @@ REGIONS = {
 }
 REGIONS.update(REGIONAL)
 # Local polling floors in minutes. Unknown upstream limits are never treated as unlimited.
-FLOORS = {REMOTIVE: 360, REMOTE_OK: 60, HIMALAYAS: 120, ARBEITNOW: 60, USAJOBS_URL: 360,
+FLOORS = {TAX: 1440, REMOTIVE: 360, REMOTE_OK: 60, HIMALAYAS: 120, ARBEITNOW: 60, USAJOBS_URL: 360,
           **dict.fromkeys(REGIONS, 360), **{u: g.minutes for u, g in GRANTS.items()}}
 
 
@@ -55,12 +56,15 @@ def enroll(db, source):
 def require_feed(db, item):
     if item.suspended or item.endpoint not in FLOORS:
         raise PermissionError("Schedule requires review")
+    if item.endpoint == SWEDEN and is_host_blocked(db, "arbetsformedlingen.se"):
+        raise PermissionError("Platsbanken application host is blocked")
+    kind = "rss" if item.endpoint == TAX else "api"
     source = db.scalar(select(Source).where(
         Source.id == item.source_id, Source.url == item.endpoint,
         Source.host == urlsplit(item.endpoint).hostname, Source.enabled, Source.status == "approved",
-        Source.kind == "api", Source.permitted_method == "api",
+        Source.kind == kind, Source.permitted_method == kind,
         authorized_feed_or_api_source(), local_display_permitted()))
-    if not source or not source.permission.api_available:
+    if not source or not (source.permission.rss_available if kind == "rss" else source.permission.api_available):
         raise PermissionError("Source disabled or missing current local API rights")
     p = source.permission
     if (p.id != item.permission_id or digest(p) != item.grant_digest

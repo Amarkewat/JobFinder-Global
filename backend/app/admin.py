@@ -527,6 +527,8 @@ def add_job(data: JobIn, db: DB):
 
 @router.put("/jobs/{key}")
 def edit_job(key: RecordId, data: JobIn, db: DB):
+    if require(db, Job, key).notice:
+        raise HTTPException(409, "Submit a verified recruitment amendment instead")
     return save(db, Job, data, key)
 
 
@@ -566,6 +568,8 @@ def transition(
 ):
     """Submit an optional reason in JSON body to request a manual state transition."""
     job = require(db, Job, key)
+    if job.notice and action in ("enqueue", "publish", "verify", "reopen"):
+        raise HTTPException(409, "Use the private recruitment review queue")
     allowed, target = TRANSITIONS[action]
     if job.state not in allowed:
         raise HTTPException(409, f"Cannot {action} a {job.state} job")

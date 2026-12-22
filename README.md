@@ -1,6 +1,10 @@
 # JobFinder Global
 
-When switching editors, follow [AGENTS.md](AGENTS.md) and the [AI handover guide](docs/AI_HANDOVER_GUIDE.md) first. The local Phase 3 checkpoint includes all three phases and handover tools. Use this checkout for existing records. Git excludes local data and backups.
+## Government recruitment · 22 December 2026
+
+Open [Indian government jobs](http://localhost:3000/government-jobs?country=IN) or [Government recruitment](http://localhost:3000/admin/government). See [the private recruitment guide](docs/GOVERNMENT_RECRUITMENT.md) for PDF imports, grants, schedule constraints and deadlines. No public deployment.
+
+When switching editors, follow [AGENTS.md](AGENTS.md) and the [AI handover guide](docs/AI_HANDOVER_GUIDE.md) first. The Phase 3.1H checkpoint and later local roadmap changes share this checkout. Use this checkout for existing records. Git excludes local data and backups.
 
 On the existing installation, verify the migration head with `./scripts/project-status.sh`. Run `./start.sh` and open [JobFinder](http://localhost:3000/). Stop both services with `./stop.sh`. See [local startup and VS Code tasks](docs/STARTUP.md) for setup, checks and troubleshooting.
 
@@ -15,6 +19,8 @@ JobFinder Global is a local vacancy directory with an operator-reviewed publishi
 | Service | Address |
 | --- | --- |
 | Job search | [localhost:3000](http://localhost:3000) |
+| My career | [localhost:3000/account](http://localhost:3000/account) |
+| Reviewed guides | [localhost:3000/guides](http://localhost:3000/guides) |
 | Local admin | [localhost:3000/admin](http://localhost:3000/admin) |
 | Companies | [localhost:3000/companies](http://localhost:3000/companies) |
 | Website review | [localhost:3000/admin/website-review](http://localhost:3000/admin/website-review) |
@@ -39,7 +45,7 @@ Use Ctrl+C to stop foreground development. Choose one launcher at a time. The ba
 
 Use [local admin](http://localhost:3000/admin) to register the employer and source. Confirm identity, application destination and permissions for collection, storage, reuse and republication before enabling any source. Review commercial rights separately. Add the actual job, inspect it in Verification queue, verify it and move it to Publishing queue. Publish and check the public result. See the [operator walkthrough](admin-dashboard/README.md) for details.
 
-Search supports keywords, company names, locations, country codes and five category views. International means outside India. Bookmarks stay in this browser, up to 50. Contact goes to the local inbox. Pricing describes future plans. Collection and publishing automation default off. No payment, cloud, external messaging or account service runs.
+Search supports keywords, company names, locations, country codes and five category views. International means outside India. Bookmarks stay in this browser, up to 50. Contact goes to the local inbox. Pricing links to the local simulator. Collection and publishing automation default off. No payment, cloud, external messaging or account service runs.
 
 ### Maintenance
 
@@ -64,3 +70,5 @@ Data and backups live under the ignored `data/` directory. Read [Security](docs/
 - [Source register](docs/SOURCE_REGISTRY.md), [automation](docs/AUTOMATION.md) and [deployment](docs/DEPLOYMENT.md)
 - [Tasks](TASKS.md), [known issues](KNOWN_ISSUES.md), [progress](PROGRESS.md) and [portable context](AI_CONTEXT.md)
 - [Contributor instructions](AGENTS.md)
+
+See [member account setup, operator role and local services](docs/LOCAL_ROADMAP.md). Never forward these local ports.

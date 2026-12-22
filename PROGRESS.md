@@ -1,5 +1,21 @@
 # Phase 3 work log
 
+## Government recruitment · 22 December 2026
+
+Delivered the [government queue and discovery pages](docs/GOVERNMENT_RECRUITMENT.md). Reviewed the two authoritative PDFs and application dates. Two local queue items activated without a publishing action. An isolated RSS transport verified the automated path. Production build, frontend checks, 117 backend tests, desktop and mobile browser flows, 49 HTTP checks and isolated backup restoration passed. See [evidence](docs/TEST_REPORT.md).
+
+## Phase 3.1H · Latest verified local state
+
+The final full run passed 109 backend tests, migration drift checks, lint, types, build, browser workflows and 48 live checks. The post-upgrade backup matched all 42 tables. A credential rule flagged adjacent browser autocomplete strings. Changed their representation and passed the unchanged rule.
+
+## Phase 3.1H · Recovery and employer verification
+
+Two reversible local roadmap upgrades passed disposable round trips. Live backup restored with all 42 tables equal. All 144 original entries remain in the feature inventory. Local work continues separately from the approved H push.
+
+## Phase 3.1H · Local roadmap continuation
+
+The first 24 new scheduled scans added 918 live API vacancies. During later operation, 33 failures included 22 safety errors whose original subtypes were not logged. Rechecked 24 suspended endpoints using the unchanged grants and fresh robots checks. Preserved prior cooldowns and history.
+
 ## Phase 3.1H · Verification and handoff
 
 Passed 104 isolated tests, lint, types, production build, desktop and mobile workflow, 46 live route checks and separate Chrome checks. See [report](docs/TEST_REPORT.md).

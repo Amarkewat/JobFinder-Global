@@ -1,5 +1,11 @@
 # Local API
 
+## Government recruitment · 22 December 2026
+
+The API uses the existing loopback and scope rules. Under `/api/v1`, `GET /government` provides country-scoped live totals. `GET /jobs` supports `recruitment` and base `age` filters. A private job may include a recruitment object with original dates, evidence, official URLs, posts, eligibility and category counts. Public views exclude those rows and their private-only issuers.
+
+The local center uses `GET /admin/government`, `GET /admin/government/review/{key}`, `POST /admin/government/preview` with an octet-stream body and optional OCR, `POST /admin/government/entry` with a confirmed, source-bound notice and `POST /admin/government/scan` with optional source ID. The last action queues eligible work within current limits. A queued response is not proof of activation. Check verification history.
+
 Use [Swagger UI](http://127.0.0.1:8000/docs) for request schemas or [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) for tooling. All write endpoints enforce local loopback access and `application/json` (except streaming file upload endpoints).
 
 ## Conventions
@@ -208,3 +214,21 @@ A listing includes `posted_at`, `discovered_at`, `attribution_url`, required and
 ### Phase 3.1H
 
 GET `/api/v1/home` returns rights-filtered totals and country, industry, role, degree and company facets. GET `/api/v1/jobs?closing_soon=true` includes the current UTC date through six days ahead. Company lists and detail also accept `scope=public`. GET `/api/v1/admin/automation/registry` evaluates enrolled grants, observed coverage, additional career candidates and recent scan history locally. The registry sends no outbound requests.
+
+## Local member and editorial routes
+
+All routes under `/api/v1/member` require local requests. The account cookie is HttpOnly and restricted to that path. All writes use JSON. See [local setup](LOCAL_ROADMAP.md).
+
+| Methods | Relative paths | Result |
+|---|---|---|
+| POST | `auth/register`, `auth/login`, `logout`, `erase` | Local account and session lifecycle |
+| GET | `session`, `me`, `resume.docx` | Optional session, private account export and saved resume |
+| PUT | `profile`, `tracker` | Saved resume, alert preferences and personal application state |
+| POST | `analysis`, `support` | Local text comparison and a private case |
+| POST | `trial`, `sandbox`, `sandbox/{id}/refund` | Simulated entitlements only |
+| GET | `articles`, `articles/{slug}` | Released local articles only |
+| GET | `office` | Operator dashboard, most recent 100 cases, members and articles |
+| PUT | `office/article`, `office/cases/{id}` | Operator drafts and local responses |
+| POST | `office/article/{id}`, `office/accounts/{id}/{action}` | Editorial transitions and local suspension controls |
+
+The local `/api/v1/member/hiring` GET endpoint returns member-specific hiring records. POST `register` and `draft` open review requests. Only an independent operator can use `verify/{key}` or `link/{key}`. The applicant must affirm consent to `apply/{key}` and can withdraw via `application/{key}/withdraw`. Verified representatives use `shortlist`, `interview` and `decline` on applications for their own eligible postings.

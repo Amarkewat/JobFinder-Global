@@ -13,13 +13,14 @@ from .automation.scheduler import automation_manager
 from .common import DB
 from .routers import acquisition as acquisition_router
 from .routers import automation as automation_router
-from .routers import control
+from .routers import control, members, hiring, government
 from .routers import discovery as discovery_router
 from .routers import job_imports as job_imports_router
 from .routers import scanner as scanner_router
 
 LOCAL_ORIGINS = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (3000, 8000)}
 UPLOAD_PATHS = {
+    "/api/v1/admin/government/preview",
     "/api/v1/admin/companies/imports/upload",
     "/api/v1/admin/acquisition/seeds/upload",
     "/api/v1/admin/job-imports/upload",
@@ -46,6 +47,9 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="JobFinder Global", version="0.3.0", lifespan=lifespan)
 app.include_router(public.router)
+app.include_router(members.router)
+app.include_router(hiring.router)
+app.include_router(government.router)
 app.include_router(control.router)
 # Register specialized Phase 2 routers before generic /{key} routes in admin.router.
 app.include_router(acquisition_router.router)
@@ -103,7 +107,7 @@ def conflict(_, exc):
 
 @app.exception_handler(SQLAlchemyError)
 def unavailable(_, exc):
-    logging.error("Database failure (%s): %s", type(exc).__name__, exc)
+    logging.error("Database failure (%s)", type(exc).__name__)
     return error(503, "database", "Database unavailable. Check migrations and retry.")
 
 

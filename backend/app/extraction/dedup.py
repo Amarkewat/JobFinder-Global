@@ -145,16 +145,21 @@ def infer_company_sector(
     apply_url: str | None = None,
     source_url: str | None = None,
     sector_hint: str | None = None,
+    employer_name: str | None = None,
+    country: str | None = None,
 ) -> str:
     """Infer whether an employer belongs to government or private sector from explicit evidence."""
     if sector_hint in ("government", "private"):
         return sector_hint
-    if source is not None and source.kind == "government":
+    # Exact, reviewed public bodies on operator-verified Indian references.
+    if (source and source.kind == "official" and source.permitted_method == "manual_only"
+            and source.enabled and source.status == "approved" and (country or "").upper() == "IN"
+            and (employer_name or "").strip().casefold() in {
+                "national informatics centre", "union public service commission",
+                "goa staff selection commission", "income tax department",
+                "ministry of electronics and information technology"}):
         return "government"
-    for raw_url in (apply_url, source_url, source.url if source else None):
-        host = (urlsplit(raw_url or "").hostname or "").lower()
-        if host and host.endswith((".gov", ".gov.in", ".nic.in", ".gov.uk", ".gc.ca", ".europa.eu")):
-            return "government"
+    # A government board can advertise private employers. Never infer ownership from a URL.
     return "private"
 
 

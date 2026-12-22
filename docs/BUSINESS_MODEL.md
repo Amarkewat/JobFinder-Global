@@ -1,6 +1,6 @@
 # Proposed commercial model
 
-The current pricing UI in frontend/src/app/pricing/page.tsx offers free browsing and displays future plans. No accounts, entitlement ledger, trial timer, ads, checkout or paid access enforcement exist. Today’s search filters are available without a subscription.
+The [local simulator](LOCAL_ROADMAP.md) tests free access, trials, plan limits, expiry, renewal, discounts, receipts and refunds. Prices below describe intended plans. No money changes hands and no provider is configured.
 
 | Offering | Intended experience | Controls still required |
 |---|---|---|

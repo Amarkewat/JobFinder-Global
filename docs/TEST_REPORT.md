@@ -1,3 +1,59 @@
+# Post-checkpoint local verification · 21 December 2026, 22:14 IST
+
+## Government recruitment · 22 December 2026
+
+On 22 December the India government page returned two Goa notices, 28 post entries and 708 advertised vacancies. The live worker processed two reviewed local submissions. A later snapshot showed 700 searchable jobs, including 602 known international and 34 classified private. These counts overlap. Three existing blocks were present in the pre-upgrade backup. The release retains them. Four of 31 schedules remained eligible at this snapshot. No live Indian government website schedule ran.
+
+- The final backend run passed 117 tests. An earlier Marathi test caught a deadline mistaken for the posting date. A legacy manual-import test exposed a named issuer missing after removal of hostname inference. Both were corrected. Additional cases cover private company isolation, future opening dates, duplicate fingerprints, SSRF gates, PDF preview, age and qualification on the same post, cancellation, amendment, expiry and emergency stops.
+- The synthetic Indian RSS test used isolated transport and a disposable database. It verified scheduled automatic Maharashtra activation, FTS-backed search, homepage counts and public exclusion. No production data was used as test input to the external scanner.
+- Lint, TypeScript, Next.js production build and isolated Chrome smoke on desktop and mobile passed. Live Chrome at 1360 and 390 pixels verified the India page, the recruitment center, job detail and homepage. A real permitted PDF preview detected an existing notice. Qualification plus age, official links, the Maharashtra empty state and a downloaded calendar reminder passed. The read-only site check returned 49 HTTP 200 responses.
+- Live list and detail tests excluded the private records from public views. A private issuer initially appeared in the public company directory. Corrected the company predicate, added a regression test and rechecked zero results, public detail 404 and local detail 200. Public job export and forwarded government summaries were empty.
+- Verified the online backup before updating the database. On a disposable copy, upgrade, downgrade and upgrade preserved 1,716 job rows, 1,716 FTS entries and four triggers. After activation the restored copy had 44 tables with matching counts, 1,718 jobs and FTS entries, intact integrity and no foreign key issues. The live database received only a forward upgrade and passed migration drift checks. Counts change while unrelated approved feeds run.
+- The three Tesseract languages were available locally and the fallback ran on an isolated blank page. Language label tests used synthetic text. Full accuracy on real scanned Marathi and Hindi notices remains unmeasured. See [operator limits](GOVERNMENT_RECRUITMENT.md).
+
+The private GitHub checkpoint at `3c5982bfa685c1c7c4b8db1cb98bd6aae0f58bba` followed a verified 43-path manifest. Subsequent local account, employer and recovery changes have not been pushed.
+
+## Final local checks
+
+- `./scripts/check-project.sh --full` passed the migration drift check, 109 pytest tests, lint at zero warnings, TypeScript, Next production build, intercepted desktop and mobile workflows and 48 HTTP 200 checks. Browser checks covered scheduled homepage updates, private structured-data and sitemap exclusion, account registration and logout, tracking, resume preview, PDF creation, local alert matching, comparison, employer access and simulated trial, purchase and refund.
+- The final manifest check initially matched two adjacent HTML autocomplete strings in a ternary expression. Confirmed that neither was a credential. Switched to a typed autocomplete map, kept the scanner rules unchanged and repeated the dry run. All 48 local paths are accounted for. A final rerun of ESLint, type checking, production build and browser smoke after that change passed. The reviewed remote checkpoint remains unchanged.
+- Latest operator-controlled verification kept existing data in place. Database, live WAL files and temporary verification material were restricted to the local owner. No member accounts, introductions, articles, charges or employer records were added to the workspace for testing.
+
+## Current local data
+
+| Measure | Observed |
+|---|---:|
+| Source-reported, distinct private API links | 1,652 |
+| Active local search | 1,651 |
+| Increase vs. 548 baseline | 1,103 |
+| Primary India / explicit India eligibility | 292 / 301 |
+| Known primary outside India / unknown | 1,256 / 103 |
+| Distinct known primary codes / eligibility codes | 43 / 59 |
+| First posted today / first discovered today | 904 / 1,297 |
+| Remote / fresher / experienced / internships | 712 / 30 / 451 / 20 |
+| Government / apprenticeships / closing within seven days | 0 / 0 / 2 |
+| Verified or structurally classified private sector / unclassified | 316 / 1,335 |
+| Private schedules / suspended / pending retry | 31 / 0 / 24 |
+| Cumulative successful / failed scans / duplicates skipped | 45 / 33 / 1,783 |
+| Publicly searchable jobs / public export jobs | 0 / 0 |
+
+Of the primary India openings, one was marked as an internship, one qualified as a fresher opening and 23 had evidence of a positive minimum experience requirement. These filters can span industries.
+
+Counts reflect the live visibility predicate and reported source metadata. No independent employer revalidation of every listing. All private records have distinct canonical application URLs. FTS5 contains 1,716 rows including 64 legacy review records with zero mismatched titles or countries. One private API record is outside active search.
+
+Primary country counts include India 292, US 361, UK 108, Canada 51, Australia 23, Germany 134, France 92, Japan 13, Singapore 6, UAE 13, Saudi Arabia 5, South Africa 6, Kenya 5, Brazil 25 and Argentina 15. Qatar has 18 explicitly eligible roles and no primary record. India primary role groups include 111 engineering and IT, 52 sales and marketing, 38 data and AI, 20 operations and support, 16 finance and HR, nine healthcare and science, nine product and design, two logistics, one retail and 34 general. Groupings are heuristic. Employment in every industry is not established.
+
+## Recovery
+
+The first 24 new windows completed and saved 918 listings. Later scans recorded 33 failures, including 22 generic SSRF errors, two permission errors and nine network or runtime errors. Historical class-only logs cannot establish the exact DNS cause. No guard was removed. Current resolver checks returned public addresses. With private automation paused, the 24 held schedules were reviewed against original grants, host blocks and current robots policies. Preserved source floors, cooldowns, retry counts and scan history. After resuming, Remote OK added ten, Himalayas added 13 and Dev Global Jobs added 105. Other retries remain scheduled. Unresolved DNS now fails the request and backs off. Unsafe answers still suspend.
+
+## Verification
+
+- Added a six-table local workspace at `a40c826bd091`, followed by three local hiring tables at `bd521ae2c483`. Disposable upgrades, drift checks, downgrades and re-upgrades passed. Compared all original 33 tables and then all 39 pre-hiring tables after downgrade. No live downgrade. The restored final backup matched 42 tables with no integrity or foreign key failures.
+- Verified browser layout at 1366 and 390 pixels. A long job-detail label overflowed at 390. Added wrapping and repeated both widths successfully. Ten live homepage filters matched search. The public projection, public report, sitemap and private structured-data isolation checks passed.
+- Local fixture-only account and employer tests include password verifier and cookie isolation, export, erasure, quotas, trial expiry, idempotent simulated orders, refunds, editorial review, release timing, access controls, private hiring, consent, withdrawal and revocation.
+- The live workspace has no seeded member, employer, article or billing fixtures. No payment gateway, site publication, external messaging or cloud synchronization was enabled.
+
 # Phase 3.1H verification · 21 December 2026
 
 - Verified the exact 56-file private 3.1G checkpoint `196154e`. Two restored SQLite backups matched all 33 tables with integrity and foreign keys intact. No migration for H.
@@ -70,7 +126,7 @@ All synthetic rows remained pending. The temporary directory was cleaned up on e
 ## Memory system checks · 19 December 2026
 
 <!-- ai:tests -->
-Passed 104 isolated tests, lint, types, production build, mobile and desktop, live routes, isolation, FTS benchmarks and two backup restores.
+Passed 117 isolated backend tests, lint, types, production build, desktop and mobile flows, 49 HTTP checks, 44 table restore and private data isolation.
 
 Verified the existing startup command in place. The stop script passed shell syntax validation and a run with isolated empty process records. No live service was stopped. No source probe, provider query, scheduling, publication or new migration was part of this work. Seven workspace skills passed local format validation. The Antigravity command menu was not exercised.
 
