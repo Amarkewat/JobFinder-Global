@@ -1,5 +1,5 @@
 """Only isolated, synthetic recruitment inputs. No contact with live issuers."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 import httpx
 import pytest
 from sqlalchemy import select, func
@@ -9,7 +9,7 @@ from backend.app.automation import local
 from backend.app.automation.feeds import enroll
 from backend.app.database import now, open_session
 from backend.app.extraction.dedup import infer_company_sector
-from backend.app.government.engine import Notice, PROFILES, drain, submit
+from backend.app.government.engine import IST, Notice, PROFILES, drain, submit
 from backend.app.government.parser import parse
 from backend.app.government.registry import GOA, TAX, TAX_POLICY, REGIONS, install
 from backend.app.models import AppSettings, GovernmentNotice, GovernmentReview, Job, Permission, ScanJob, Source
@@ -220,7 +220,9 @@ async def test_duplicate_document_changed_and_gate(api):
         submit(db,src,original)
         drain(db)
         submit(db,src,original.model_copy(update={"advertisement":"OTHER-123"}))
-        submit(db,src,sample(start=day(1),deadline=day(5),advertisement="NEXT-123",
+        # The queue opens at midnight in India, which can be a day ahead of UTC.
+        tomorrow = datetime.now(IST).date() + timedelta(days=1)
+        submit(db,src,sample(start=tomorrow,deadline=day(5),advertisement="NEXT-123",
                              pdf="https://gssc.goa.gov.in/docs/recruitment/second.pdf"))
         drain(db)
         assert db.scalar(select(GovernmentReview).where(GovernmentReview.stage=="queued")).due>now()

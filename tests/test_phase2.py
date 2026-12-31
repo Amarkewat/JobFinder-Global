@@ -462,7 +462,7 @@ async def test_scanner_preview_dedup_summary_and_public_filters(api, db, authori
               "description": "<p>Fresher and 0-2 years Python FastAPI SQL developer needed for 2026 batch. 3 vacancies.</p>"
             }
             </script></head><body>TechCorp Careers</body></html>
-            """.replace("TODAY", database.now().date().isoformat()),
+            """.replace("TODAY", database.now().isoformat() + "Z"),
         )
 
     with Session(db) as session:
