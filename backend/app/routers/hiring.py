@@ -169,7 +169,19 @@ def board(db: DB, user: User):
                              closing=item.closing, event=item.event if item.event and item.event > now() else None,
                              venue=item.venue if item.event and item.event > now() else None,
                              featured=item.featured and entitlement(user)["plan"] == "free"))
-    return dict(registered=bool(access), approved=bool(access and access.approved and verified(db, access)),
+    analytics=[]
+    if access and access.approved and verified(db,access):
+        from sqlalchemy import func
+        counts=select(HiringDraft.id,HiringDraft.title,HiringDraft.closing,ExpressionOfInterest.stage,func.count(
+            ExpressionOfInterest.id)).outerjoin(ExpressionOfInterest,ExpressionOfInterest.draft_id==HiringDraft.id).where(
+            HiringDraft.access_id==access.id).group_by(HiringDraft.id,ExpressionOfInterest.stage).order_by(HiringDraft.id.desc())
+        grouped={}
+        for key,title,closing,stage,n in db.execute(counts):
+            stats=grouped.setdefault(key,dict(id=key,title=title,closing=closing,stages={}))
+            if stage:
+                stats["stages"][stage]=n
+        analytics=list(grouped.values())[:100]
+    return dict(analytics=analytics,registered=bool(access), approved=bool(access and access.approved and verified(db, access)),
                 openings=openings, inbox=inbox, totals=totals, applications=applications,
                 registrations=list(db.scalars(select(EmployerAccess).limit(100))) if user.operator else [],
                 drafts=list(db.scalars(select(HiringDraft).order_by(HiringDraft.id.desc()).limit(100))) if user.operator else [])

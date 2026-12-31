@@ -10,6 +10,8 @@ from ..discovery.india_geo import INDIAN_STATES_AND_UTS
 from ..models import Permission, Source
 from ..safety import website, is_host_blocked
 
+PORT = "https://mumbaiport.gov.in/people/advertisements"
+PORT_POLICY = "https://mumbaiport.gov.in/page/copyright-policy"
 GOA = "https://gssc.goa.gov.in/recruitment/candidates/advertisements/"
 GOA_POLICY = "https://gssc.goa.gov.in/copyright-policy/"
 TAX = "https://wm.incometaxindia.gov.in/recruitment-notices-rss-feed/-/asset_publisher/bxhj/rss"
@@ -86,6 +88,7 @@ def candidates():
     for name, host in THIRD.items():
         yield name, "https://" + host + "/", "third_party", "Discovery only. Verify against original issuer."
     yield "Income Tax Department recruitment RSS", TAX, "rss", TAX_POLICY
+    yield "Mumbai Port Authority", PORT, "official", PORT_POLICY
     yield "Goa Staff Selection Commission", GOA, "official", GOA_POLICY
     yield "Sashastra Seema Bal", SSB, "official", SSB_POLICY
     yield "PIB Delhi · UPSC releases", PIB, "official", PIB_POLICY
@@ -94,7 +97,7 @@ def candidates():
         yield label, url, "official", "Recruitment reference only. Verify the issuer, terms and automation separately."
 
 
-def install(db, *, reviewed_pib=False, reviewed_ssb=False):
+def install(db, *, reviewed_pib=False, reviewed_ssb=False, reviewed_port=False):
     """Idempotent. Never update a pre-existing permission, suspension or block."""
     existing = db.execute(select(Source.name, Source.url)).all()
     names, urls = {r.name for r in existing}, {r.url for r in existing}
@@ -104,7 +107,7 @@ def install(db, *, reviewed_pib=False, reviewed_ssb=False):
         host = urlsplit(website(url)).hostname
         names.add(label)
         urls.add(url)
-        approved = url == GOA or (url == PIB and reviewed_pib) or (url == SSB and reviewed_ssb)
+        approved = url == GOA or (url == PORT and reviewed_port) or (url == PIB and reviewed_pib) or (url == SSB and reviewed_ssb)
         manual = approved and not is_host_blocked(db, host)
         src = Source(name=label, url=url, country="IN", host=host, kind=kind, category_group="government",
                      enabled=manual, status="approved" if manual else "candidate",
@@ -115,7 +118,8 @@ def install(db, *, reviewed_pib=False, reviewed_ssb=False):
                 local_display_allowed=True, evidence_quality="terms_documented", evidence_url=note,
                 notes="Reviewed first-party recruitment notices only. No automated requests.",
                 terms_summary="Accurate factual local summaries only. Exclude third-party material.",
-                attribution_requirements=("Credit Goa Staff Selection Commission, open official links in new tabs."
+                attribution_requirements=("Credit Mumbai Port Authority. First-party only. No hyperlinks."
+                                          if url == PORT else "Credit Goa Staff Selection Commission, open official links in new tabs."
                                           if url == GOA else "Credit Sashastra Seema Bal and link to its notices."
                                           if url == SSB else "Credit PIB Delhi and UPSC. Link to the original release."),
                 rate_limit_rpm=1)

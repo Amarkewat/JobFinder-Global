@@ -1,11 +1,12 @@
 "use client";
 
+import { textOnlySource } from "@/lib/source-links";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { request, uploadFile } from "@/lib/data";
 
 const path = "/api/v1/admin/government";
-type Source = {id:number; name:string; url:string; kind:string; manual:boolean; inbox:boolean; permission:string; status:string; schedule:boolean;
+type Source = {id:number; name:string; url:string; kind:string; manual:boolean; inbox:boolean; disposition:string;local_display:boolean;collection:boolean;commercial:boolean;republication:boolean;permission:string; status:string; schedule:boolean;
   minutes?:number; last?:string; next?:string; reason?:string; evidence?:string};
 type Center = {
   scheduler:boolean; busy:boolean; authorized:number; indian_automated:number; registry:number; new_day:number; received_day:number;
@@ -92,6 +93,7 @@ export function GovernmentPanel() {
   const [ocr,setOcr]=useState(false);
   const [verified,setVerified]=useState(false);
   const [locations,setLocations]=useState<Record<string,string>>();
+  const [fileId,setFileId]=useState<number>();
   const [review,setReview]=useState<number>();
   const [source,setSource]=useState("");
   useEffect(()=>{
@@ -114,11 +116,11 @@ export function GovernmentPanel() {
     });
   }
   function view(value:unknown,key?:number) {
-    setLocations(undefined);setReview(key);setText(JSON.stringify(value,null,2));setVerified(false);
+    setFileId(undefined);setLocations(undefined);setReview(key);setText(JSON.stringify(value,null,2));setVerified(false);
   }
   if(!data)return <p role="status">{error || "Loading recruitment data…"}</p>;
   const allowed=data.sources.filter(s=>s.manual);
-  const choices=data.sources.filter(s=>(s.name+" "+s.url+" "+s.status+" "+s.permission).toLowerCase().includes(filter.toLowerCase()));
+  const choices=data.sources.filter(s=>(s.name+" "+s.url+" "+s.status+" "+s.permission+" "+s.disposition).toLowerCase().includes(filter.toLowerCase()));
   const selected=Number(source || allowed[0]?.id);
   return <div className="grid gap-5 min-w-0">
     <section className="panel detail">
@@ -141,18 +143,27 @@ export function GovernmentPanel() {
         <p>Central notices without a specified state are counted separately.</p>
       </details>
       <Link className="action block" href="/admin/blocks">Review blocked domains and affected listings →</Link>
-      <p>Scans respect permission holds and cooldowns. Goa uses a local PDF inbox. Only files you put in data/government-inbox/gssc are checked every five minutes. No Goa website polling.</p>
+      <p>Local files and scheduled web sources are checked separately. The original Goa review folder still works.</p>
       <Link className="action" href="/admin/automation">Manage automation and intervals →</Link>
       {error && <p role="alert">{error}</p>}{feedback && <p role="status">{feedback}</p>}
     </section>
+    <FileWatcher allowed={allowed} load={(notice,id,sourceId)=>{
+      view({...blank,...(notice as object)});setFileId(id);setSource(sourceId?String(sourceId):"");
+      document.getElementById("notice-editor")?.scrollIntoView();
+    }}/>
     <details className="panel detail">
       <summary className="cursor-pointer font-bold">Source registry · {data.registry} Indian references · {data.sources.length} total</summary>
+      <div className="gov-links my-4">{Array.from(new Set(data.sources.map(s=>s.disposition))).map(tag=>
+        <button className="btn" key={tag} onClick={()=>setFilter(tag)}>{tag} · {data.sources.filter(s=>s.disposition===tag).length}</button>)}
+        <button className="action" onClick={()=>setFilter("")}>Reset</button></div>
+      <p>Grant flags describe the recorded rights. Holds and blocks override them.</p>
       <input className="field my-3" placeholder="Filter sources" value={filter} onChange={e=>setFilter(e.target.value)}/>
       <div className="max-h-96 overflow-auto">
         {choices.map(s=><div className="py-3 border-b border-[var(--edge)]" key={s.id}>
-          <a className="action" href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>
+          {textOnlySource(s.url) ? <strong>{s.name} · text only</strong> : <a className="action" href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>}
           <span> · {s.kind} · {s.status} · {s.permission} · {s.manual?"Verified manual import":s.schedule?"Eligible schedule":"No active grant"}</span>
-          {s.evidence?.startsWith("https://") && <a className="action" href={s.evidence} target="_blank" rel="noopener noreferrer"> · Evidence ↗</a>}
+          <p>{s.disposition} · Collection {s.collection?"yes":"no"} · Local display {s.local_display?"yes":"no"} · Republication {s.republication?"yes":"no"} · Commercial reuse {s.commercial?"yes":"no"}</p>
+          {!textOnlySource(s.evidence) && s.evidence?.startsWith("https://") && <a className="action" href={s.evidence} target="_blank" rel="noopener noreferrer"> · Evidence ↗</a>}
           {s.reason && <p>{s.reason}</p>}
           {s.inbox && <button className="btn" disabled={busy || data.worker!=="running"} onClick={()=>scan(s.id)}>Scan local inbox now</button>}
           {s.schedule && <div className="flex gap-3 flex-wrap items-center">
@@ -184,7 +195,7 @@ export function GovernmentPanel() {
         }}/>
         <button className="btn" onClick={()=>view(blank)}>New manual entry</button>
       </div>
-      <h3 className="mt-4">Extracted notification preview</h3>
+      <h3 id="notice-editor" className="mt-4">Extracted notification preview</h3>
       <details className="my-3"><summary className="cursor-pointer">Field evidence · extracted page and line</summary>
         <pre className="text-xs whitespace-pre-wrap break-all">{fieldEvidence(locations?JSON.stringify({field_evidence:locations}):text)}</pre>
       </details>
@@ -198,9 +209,15 @@ export function GovernmentPanel() {
       <label className="block my-3"><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/> I verified the government employer, official document, dates and permitted use.</label>
       <button className="btn primary" disabled={!verified || !allowed.some(s=>s.id===selected) || busy} onClick={()=>void run(async()=>{
         const result=await request<{id:number}>(path+"/entry",{method:"POST",body:JSON.stringify({
-          notice:JSON.parse(text),verified:true,source_id:selected,review_id:review})});
-        setVerified(false);setReview(undefined);return "Queued local verification #"+result.id;
+          notice:JSON.parse(text),verified:true,source_id:selected,review_id:review,file_id:fileId})});
+        setFileId(undefined);setVerified(false);setReview(undefined);return "Queued local verification #"+result.id;
       })}>Queue verified notice</button>
+      {!fileId && !review && <button className="btn ml-2" disabled={!verified || busy || !allowed.some(s=>s.id===selected)}
+        onClick={()=>void run(async()=>{
+          const result=await request<{id:number}>(path+"/attest",{method:"POST",body:JSON.stringify({
+            notice:JSON.parse(text),verified:true,source_id:selected})});
+          setVerified(false);return "Verified receipt #"+result.id+" saved. Waiting for the matching PDF.";
+        })}>Approve for future PDF delivery</button>}
       {error && <p role="alert">{error}</p>}{feedback && <p>{feedback}</p>}
     </section>
     <section className="panel detail"><h2>Verification history</h2>
@@ -247,16 +264,84 @@ export function BlockImpact(){
     {data.domains.map(d=><details key={d.id} className="my-4">
       <summary className="cursor-pointer font-bold break-all">{d.host} · {d.hidden} hidden · {d.matched} matched</summary>
       <p className="break-words">Blocked {stamp(d.blocked)} · {d.reason}</p>
+      <Affected id={d.id}/>
       {d.sources.map(s=><div className="my-3" key={s.id}>
         <b>#{s.id} {s.name}</b> · {s.hidden} hidden · {s.matched} matched · {s.enabled?s.status:"disabled"} · {s.method}
         {s.grant ? <p>Recorded grant · {s.grant.revoked?"revoked "+stamp(s.grant.revoked):s.grant.expires?"expires "+s.grant.expires:"no recorded expiry"}
           {" · robots "+s.grant.robots}
           {(["collection","storage","display","reuse","commercial","public"] as const).map(k=>
             <span key={k}> · {k} {s.grant?.[k]?"yes":"no"}</span>)}
-          {s.grant.evidence.startsWith("https://") && <a target="_blank" rel="noopener noreferrer" className="action" href={s.grant.evidence}> · Evidence ↗</a>}
+          {!textOnlySource(s.grant.evidence) && s.grant.evidence.startsWith("https://") && <a target="_blank" rel="noopener noreferrer" className="action" href={s.grant.evidence}> · Evidence ↗</a>}
         </p>:<p>No grant recorded</p>}
       </div>)}
       {!d.sources.length && <p>No matching sources or jobs</p>}
     </details>)}
   </section>;
+}
+
+type Intake = {phase:string;last?:string;next?:string;oversized:number;warning?:string;items:{
+  id:number;stage:string;action?:string;source?:string;source_id?:number;duplicates:number;archive?:string;reason?:string
+}[]};
+function FileWatcher({allowed,load}:{allowed:Source[];load:(data:unknown,id:number,source?:number)=>void}){
+  const [data,setData]=useState<Intake>();
+  const [message,setMessage]=useState("");
+  useEffect(()=>{
+    let active=true;
+    const refresh=()=>request<Intake>(path+"/files").then(r=>{if(active)setData(r)}).catch(e=>{if(active)setMessage(e.message)});
+    void refresh();
+    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh()},15000);
+    return ()=>{active=false;window.clearInterval(timer)};
+  },[]);
+  return <section className="panel detail min-w-0">
+    <h2>PDF inbox · {data?.phase || "checking"}</h2>
+    <p>Place permitted PDFs in <code>data/government/inbox/</code>. The worker checks stable files every 15 seconds while running. Files over 6 MiB stay in place.</p>
+    <p>Last check {stamp(data?.last)} · Oversized {data?.oversized||0} {data?.warning}</p>
+    <details className="my-4"><summary className="cursor-pointer font-semibold">Register a verified original before delivery</summary>
+      <p>Confirm the hash independently against a trusted first-party PDF. A receipt authorizes only the exact file. Incomplete or conflicting fields need review.</p>
+      <form className="grid gap-3 my-3" onSubmit={async e=>{
+        e.preventDefault();
+        const f=e.currentTarget, form=new FormData(f);
+        try{
+          await request(path+"/original",{method:"POST",body:JSON.stringify({...Object.fromEntries(form),source_id:Number(form.get("source_id")),verified:true})});
+          setMessage("Registered. Waiting for matching bytes.");f.reset();
+        } catch(e){setMessage((e as Error).message)}
+      }}>
+        <select required name="source_id" aria-label="First-party PDF source" className="field">
+          {allowed.filter(s=>s.inbox||s.permission==="explicit_written"||s.url.includes("gssc.goa.gov.in")).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+        <input name="fingerprint" className="field" required pattern="[a-f0-9]{64}" placeholder="Verified SHA-256, lowercase"/>
+        <input name="official" required type="url" className="field" placeholder="Original official PDF URL"/>
+        <input name="evidence" required minLength={10} className="field" placeholder="Verification and attribution notes"/>
+        <label><input required type="checkbox"/> I verified the official PDF and private reuse rights.</label>
+        <button className="btn">Register original</button>
+      </form>
+    </details>
+    {message && <p role="status">{message}</p>}
+    <div className="max-h-72 overflow-auto">
+      {data?.items.map(f=><div key={f.id} className="py-2 border-b break-words">
+        <strong>#{f.id} · {f.source||"Issuer unconfirmed"}</strong> · {f.stage} · {f.action} · {f.duplicates} repeats
+        <p>{f.reason}</p><p className="break-all">{f.archive}</p>
+        {["review","failed"].includes(f.stage) && <button className="action" onClick={()=>void request(path+"/files/"+f.id).then(d=>load(d,f.id,f.source_id)).catch(e=>setMessage(e.message))}>Inspect extracted fields</button>}
+      </div>)}
+    </div>
+  </section>;
+}
+
+function Affected({id}:{id:number}) {
+  type Page={items:{id:number;source:string;state:string;checked?:string;deadline?:string;matched:string[];availability:string}[];more:boolean};
+  const [data,setData]=useState<Page>();
+  const [start,setStart]=useState(0);
+  const [error,setError]=useState("");
+  async function inspect(offset:number){
+    try{setData(await request<Page>(path+"/block-impact/"+id+"?offset="+offset));setStart(offset);setError("")}
+    catch(e){setError((e as Error).message)}
+  }
+  return <div className="my-3">
+    <button className="btn" onClick={()=>data?setData(undefined):void inspect(0)}>{data?"Close records":"Inspect affected records"}</button>
+    {error && <p role="alert">{error}</p>}
+    {data && <><p>Local record IDs and quality checks only. Job text and application links stay hidden.</p>
+      {data.items.map(i=><p key={i.id}>#{i.id} · {i.source} · {i.state} · {i.matched.join(", ")} · {i.availability} · Checked {stamp(i.checked)} · Deadline {i.deadline || "unknown"}</p>)}
+      <button disabled={!start} className="btn" onClick={()=>void inspect(start-25)}>Previous</button>
+      <button disabled={!data.more} className="btn" onClick={()=>void inspect(start+25)}>Next</button></>}
+  </div>;
 }

@@ -5,6 +5,7 @@ import "@fontsource-variable/source-serif-4/wght-italic.css";
 import "./globals.css";
 import { Brand, Header } from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LocalApp } from "@/components/local-app";
 
 export const metadata: Metadata = {
   title: { default: "JobFinder Global — Find your next opportunity", template: "%s | JobFinder Global" },
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/contact">Contact</Link>
               <Link href="/account">My career</Link>
               <Link href="/guides">Career guides</Link>
-              <Link href="/admin">Local admin</Link>
+              <Link href="/admin">Local admin</Link><LocalApp />
             </div>
           </div>
         </footer>

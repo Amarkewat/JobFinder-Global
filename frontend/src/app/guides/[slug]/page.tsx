@@ -16,6 +16,8 @@ export async function generateMetadata(props: Props) {
   return {
     title: article.title,
     description: article.body.slice(0, 150),
+    openGraph: {type:"article", title:article.title, description:article.body.slice(0,150),
+      publishedTime:article.release, url:"http://localhost:3000/guides/"+article.slug},
     alternates: { canonical: "http://localhost:3000/guides/" + article.slug },
   };
 }
@@ -23,6 +25,11 @@ export default async function Article(props: Props) {
   const article = await guide(props);
   return (
     <article className="wrap view narrow break-words">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({
+        "@context":"https://schema.org","@type":"Article",headline:article.title,datePublished:article.release,
+        articleSection:article.topic,description:article.body.slice(0,150),
+        url:"http://localhost:3000/guides/"+article.slug
+      }).replace(/</g,"\\u003c")}} />
       <Link className="action" href="/guides">
         Career guides
       </Link>

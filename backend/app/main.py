@@ -13,7 +13,7 @@ from .automation.scheduler import automation_manager
 from .common import DB
 from .routers import acquisition as acquisition_router
 from .routers import automation as automation_router
-from .routers import control, members, hiring, government
+from .routers import control, members, hiring, government, local_tools
 from .routers import discovery as discovery_router
 from .routers import job_imports as job_imports_router
 from .routers import scanner as scanner_router
@@ -48,6 +48,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="JobFinder Global", version="0.3.0", lifespan=lifespan)
 app.include_router(public.router)
 app.include_router(members.router)
+app.include_router(local_tools.router)
 app.include_router(hiring.router)
 app.include_router(government.router)
 app.include_router(control.router)

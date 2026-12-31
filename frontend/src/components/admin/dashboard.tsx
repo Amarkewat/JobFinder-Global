@@ -1,4 +1,5 @@
 "use client";
+import { textOnlySource } from "@/lib/source-links";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Bot, Building2, CopyCheck, Download, Globe2, Plus, RefreshCw, ScanLine } from "lucide-react";
@@ -33,7 +34,7 @@ function Properties({ row }: { row: Row }) {
           <div key={key}>
             <dt>{title(key)}</dt>
             <dd>
-              {typeof value === "string" &&
+              {typeof value === "string" && !textOnlySource(value) &&
               /^https:\/\//.test(value) &&
               ["url", "apply_url", "website", "evidence_url", "source_url"].includes(key) ? (
                 <a className="action" href={value} rel="noreferrer" target="_blank">

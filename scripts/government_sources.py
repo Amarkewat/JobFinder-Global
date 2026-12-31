@@ -12,8 +12,8 @@ from backend.app.models import Job
 from backend.app.safety import local_visible
 
 
-def setup(db, reviewed_pib=False, reviewed_ssb=False):
-    install(db, reviewed_pib=reviewed_pib, reviewed_ssb=reviewed_ssb)
+def setup(db, reviewed_pib=False, reviewed_ssb=False, reviewed_port=False):
+    install(db, reviewed_pib=reviewed_pib, reviewed_ssb=reviewed_ssb, reviewed_port=reviewed_port)
     return sum(classify_municipal(db, job) for job in db.scalars(
         select(Job).where(Job.source_url == SWEDEN, local_visible())))
 
@@ -25,10 +25,12 @@ if __name__ == "__main__":
                         help="Include first-party UPSC releases on new manual PIB registration only")
     parser.add_argument("--reviewed-ssb", action="store_true",
                         help="Include first-party SSB advertisements on new manual registration only")
+    parser.add_argument("--reviewed-port",action="store_true",
+                        help="First-party Mumbai Port board facts with credit and no hyperlinks on initial registration")
     args = parser.parse_args()
     print("Registry entries", len(list(candidates())))
     if args.apply:
         directory().mkdir(mode=0o700,parents=True,exist_ok=True)
         with open_session() as db:
-            print("Municipal employer matches", setup(db, args.reviewed_pib, args.reviewed_ssb))
+            print("Municipal employer matches", setup(db, args.reviewed_pib, args.reviewed_ssb,args.reviewed_port))
             db.commit()

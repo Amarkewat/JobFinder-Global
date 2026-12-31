@@ -4,9 +4,17 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { ApiError, request, title, type Job, type Page } from "@/lib/data";
 import { Office } from "./office";
+import { CareerSecurity, Operations, Salary, Practice } from "./tools";
 import HiringPanel from "./hiring";
 
 type Profile = {
+  summary:string;
+  projects:string;
+  certifications:string;
+  achievements:string;
+  languages:string;
+  alert_country:string;
+  alert_remote:boolean;
   name: string;
   goal: string;
   experience: string;
@@ -47,14 +55,27 @@ type User = {
 };
 type Analysis = {
   coverage: number;
+  examples:string[];
+  checks:string[];
+  words:number;
   matched: string[];
   gaps: string[];
   missing_sections: string[];
   roadmap: string[];
   letter: string;
   questions: string[];
-  recommendations: { job_id: number; score: number }[];
+  recommendations: { job_id: number; score: number; reasons:string[] }[];
 };
+function meeting(id:number, value:string) {
+  const utc=(date:Date)=>date.toISOString().replace(/[-:]/g,"").replace(/\.\d+Z$/,"Z");
+  const date=new Date(value+"Z");
+  return "data:text/calendar;charset=utf-8,"+encodeURIComponent([
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JobFinder//Interviews//EN","BEGIN:VEVENT",
+    "UID:interview-"+id+"@localhost","DTSTAMP:"+utc(new Date()),"DTSTART:"+utc(date),
+    "SUMMARY:JobFinder interview "+id,"BEGIN:VALARM","TRIGGER:-PT30M","ACTION:DISPLAY",
+    "DESCRIPTION:Upcoming interview","END:VALARM","END:VEVENT","END:VCALENDAR",""
+  ].join("\r\n"));
+}
 type Fields = Record<string, string>;
 const passphraseHints = { login: "current-password", register: "new-password" } as const;
 const base = "/api/v1/member";
@@ -128,7 +149,7 @@ export default function Workspace({ job }: { job?: number }) {
     setMessage("");
     try {
       const result = await request<Analysis>(base + path, { method, body: JSON.stringify(data) });
-      if (path === "/logout" || path === "/erase") {
+      if (path === "/passphrase" || path === "/logout" || path === "/erase") {
         setUser(null);
         setOpenings({});
         setAnalysis(undefined);
@@ -269,6 +290,9 @@ export default function Workspace({ job }: { job?: number }) {
                   autoComplete={passphraseHints[mode]}
                 />
               </label>
+              {mode === "register" && <label>Local referral code (optional)
+                <input className="field" name="invite" maxLength={32} autoComplete="off"/>
+              </label>}
               <div className="controls">
                 <button disabled={busy} className="btn primary">
                   {mode === "login" ? "Sign in" : "Register locally"}
@@ -318,7 +342,7 @@ export default function Workspace({ job }: { job?: number }) {
                     Target role
                     <input className="field" name="goal" defaultValue={p.goal} />
                   </label>
-                  {(["skills", "experience", "education"] as const).map((key) => (
+                  {(["summary", "skills", "experience", "education", "projects", "achievements", "certifications", "languages"] as const).map((key) => (
                     <label key={key}>
                       {title(key)}
                       <textarea className="field" name={key} defaultValue={p[key]} />
@@ -348,8 +372,8 @@ export default function Workspace({ job }: { job?: number }) {
                   <p>{user.email}</p>
                   <p>{p.goal}</p>
                   {(p.template === "skills"
-                    ? (["skills", "experience", "education"] as const)
-                    : (["experience", "education", "skills"] as const)
+                    ? (["summary", "skills", "experience", "education", "projects", "achievements", "certifications", "languages"] as const)
+                    : (["summary", "experience", "education", "skills", "projects", "achievements", "certifications", "languages"] as const)
                   ).map(
                     (k) =>
                       p[k] && (
@@ -390,17 +414,20 @@ export default function Workspace({ job }: { job?: number }) {
                 </form>
                 {analysis && (
                   <>
-                    <h3>{analysis.coverage}% keyword overlap</h3>
+                    <h3>{analysis.coverage}% keyword overlap · {analysis.words} resume words</h3>
+                    {analysis.checks.map(c=><p key={c}>{c}</p>)}
                     <p>Matches · {analysis.matched.join(", ") || "None"}</p>
                     <p>Review these words · {analysis.gaps.join(", ") || "None"}</p>
                     <p>Missing resume sections · {analysis.missing_sections.join(", ") || "None"}</p>
+                    {analysis.examples.length>0 && <><h3>Relevant lines from your resume</h3>
+                      {analysis.examples.map(line=><blockquote key={line} className="border-l-2 pl-3">{line}</blockquote>)}</>}
                     <h3>Related jobs</h3>
                     <p className="muted">
-                      Text similarity against titles and skills in up to 2,000 recent openings.
+                      TF-IDF similarity gives more weight to distinctive terms across up to 2,000 recent openings.
                     </p>
                     {analysis.recommendations.map((r) => (
                       <p key={r.job_id}>
-                        <Opening id={r.job_id} /> · {r.score}% similarity
+                        <Opening id={r.job_id} /> · {r.score}% similarity · {r.reasons.join(", ")}
                       </p>
                     ))}
                     {!analysis.recommendations.length && <p>No matching keywords yet.</p>}
@@ -410,10 +437,7 @@ export default function Workspace({ job }: { job?: number }) {
                     ))}
                     <h3>Interview practice</h3>
                     {analysis.questions.map((q) => (
-                      <label key={q}>
-                        {q}
-                        <textarea className="field" placeholder="Practice here. Answers are not saved." />
-                      </label>
+                      <Practice question={q} key={q}/>
                     ))}
                     <label>
                       Cover letter draft · review before use
@@ -488,9 +512,11 @@ export default function Workspace({ job }: { job?: number }) {
                           <input className="field" type="datetime-local" name="interview" />
                         </label>
                         {r.interview && (
-                          <label>
+                          <><label>
                             <input type="checkbox" name="clear" /> Clear interview time
                           </label>
+                          <a className="action" download={"interview-"+r.job_id+".ics"}
+                            href={meeting(r.job_id,r.interview)}>Download interview reminder</a></>
                         )}
                         <label>
                           Notes
@@ -515,13 +541,17 @@ export default function Workspace({ job }: { job?: number }) {
                 <form
                   onSubmit={(e) => {
                     const v = fields(e);
-                    void send("/profile", { ...p, alerts: v.alerts, government_alerts: !!v.government_alerts, alert_district: v.alert_district, notify: !!v.notify }, "PUT");
+                    void send("/profile", { ...p, alerts: v.alerts, alert_country:v.alert_country, alert_remote:!!v.alert_remote, government_alerts: !!v.government_alerts, alert_district: v.alert_district, notify: !!v.notify }, "PUT");
                   }}
                 >
                   <label>
                     Job title contains
                     <input className="field" name="alerts" defaultValue={p.alerts} />
                   </label>
+                  <label>Country code
+                    <input className="field" name="alert_country" placeholder="Any country" pattern="[A-Za-z]{2}" maxLength={2} defaultValue={p.alert_country}/>
+                  </label>
+                  <label><input type="checkbox" name="alert_remote" defaultChecked={p.alert_remote}/> Remote only</label>
                   <label>
                     <input type="checkbox" name="government_alerts" defaultChecked={p.government_alerts} /> Indian government notices only
                   </label>
@@ -629,7 +659,9 @@ export default function Workspace({ job }: { job?: number }) {
               </section>
             )}
             {tab === "Hiring" && <HiringPanel operator={user.operator} />}
-            {tab === "Office" && user.operator && <Office />}
+            {tab === "Office" && user.operator && <><Office /><Operations /></>}
+            {tab === "Compare" && <Salary />}
+            {tab === "Account" && <CareerSecurity onRotate={e=>void send("/passphrase",fields(e))} busy={busy}/>}
             {tab === "Account" && (
               <section className="panel">
                 <h2>Privacy and account</h2>

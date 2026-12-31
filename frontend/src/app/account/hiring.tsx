@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { request } from "@/lib/data";
 
 type Hiring = {
+  analytics: {id:number; title:string; closing:string; stages:Record<string,number>}[];
   registered: boolean;
   approved: boolean;
   openings: {
@@ -165,6 +166,10 @@ export default function HiringPanel({ operator }: { operator: boolean }) {
               <p>Employer verification is pending or access is on hold.</p>
             ) : (
               <>
+                <h3>Applications by opening</h3>
+                {data.analytics.map(a=><p key={a.id}><strong>{a.title}</strong> · closes {a.closing.slice(0,10)} · {
+                  Object.entries(a.stages).map(([stage,n])=>n+" "+stage).join(" · ") || "No applications"}</p>)}
+                {!data.analytics.length && <p>No submissions yet.</p>}
                 <form
                   onSubmit={(e) => {
                     const v = values(e);

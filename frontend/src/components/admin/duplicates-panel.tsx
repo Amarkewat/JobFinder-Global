@@ -1,4 +1,5 @@
 "use client";
+import { textOnlySource } from "@/lib/source-links";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { request, type Page } from "@/lib/data";
@@ -96,9 +97,9 @@ export function DuplicatesPanel() {
                       <td>#{ref.source_id}</td>
                       <td>{ref.extraction_method}</td>
                       <td>
-                        <a className="action" href={ref.source_url} target="_blank" rel="noreferrer">
+                        {textOnlySource(ref.source_url) ? ref.source_url : <a className="action" href={ref.source_url} target="_blank" rel="noreferrer">
                           {ref.source_url} <ArrowUpRight size={14} />
-                        </a>
+                        </a>}
                       </td>
                       <td>{ref.last_seen_at.slice(0, 16).replace("T", " ")} UTC</td>
                     </tr>

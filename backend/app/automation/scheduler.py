@@ -7,7 +7,7 @@ import logging
 import time
 
 from . import local
-from ..government import inbox
+from ..government import inbox, intake
 from datetime import timedelta
 import json
 import os
@@ -154,6 +154,9 @@ class AutomationManager:
             from ..government.engine import drain
             drain(db)
             db.commit()
+            if intake.ready():
+                self._feed_task = asyncio.create_task(intake.scan(), name="government-intake")
+                return
             if inbox.ready():
                 self._feed_task = asyncio.create_task(inbox.scan(), name="government-pdf-inbox")
                 return

@@ -51,3 +51,21 @@ def report(db):
                          sources=sources))
     return dict(visible=sum(baseline.values()), hidden=sum(all_clear.values())-sum(baseline.values()),
                 domains=rows)
+
+
+def affected_records(db, block, offset):
+    """Operator diagnostics only. Keep excluded text, descriptions and URLs out of the response."""
+    def matches(value):
+        return (value==block.host) | value.like(literal("%.")+block.host)
+    query=(select(Job.id,Job.state,Job.last_checked_at,Job.deadline,Source.name,
+                  matches(Job.apply_host),matches(Source.host),matches(Company.official_domain),
+                  Source.last_scanned_at,Source.availability_status)
+           .select_from(Job).join(Source,Job.source_id==Source.id).join(Company,Job.company_id==Company.id)
+           .where(Job.visibility_scope=="private_local",
+                  or_(matches(Job.apply_host),matches(Source.host),matches(Company.official_domain)))
+           .order_by(Job.id).offset(offset).limit(26))
+    rows=db.execute(query).all()
+    return dict(more=len(rows)>25, items=[
+        dict(id=r[0],state=r[1],checked=r[2],deadline=r[3],source=r[4],
+             matched=[kind for kind,hit in zip(("application","source","employer"),r[5:8]) if hit],
+             source_checked=r[8],availability=r[9]) for r in rows[:25]])

@@ -346,7 +346,14 @@ def local_eligible():
         .exists()
     )
     # An official notice needs its own reviewed identity and a live grant on every read.
-    from .government.registry import GOA, GOA_POLICY, TAX, TAX_POLICY, PIB, PIB_POLICY, PIB_RSS, PIB_FEEDS, SSB, SSB_POLICY, SSB_APPLICATION
+    from .government.registry import PORT, PORT_POLICY, GOA, GOA_POLICY, TAX, TAX_POLICY, PIB, PIB_POLICY, PIB_RSS, PIB_FEEDS, SSB, SSB_POLICY, SSB_APPLICATION
+    from .government.maharashtra import WRITTEN
+    written = (Source.url.in_(tuple(WRITTEN)) & (Source.country == "IN")
+               & Source.permission.has((Permission.evidence_quality == "explicit_written")
+                                      & ~Permission.collection_allowed
+                                      & (func.length(func.trim(Permission.attribution_requirements)) > 0))
+               & (Job.apply_host == Source.host)
+               & Job.source_evidence.startswith(literal("https://")+Source.host+"/"))
     notice_ok = select(GovernmentNotice.id).where(
         GovernmentNotice.job_id == Job.id, GovernmentNotice.status == "active",
         func.json_extract(GovernmentNotice.payload, "$.title") == Job.title,
@@ -360,7 +367,12 @@ def local_eligible():
         select(Source.id).where(Source.id == Job.source_id, Source.enabled, Source.status == "approved",
              Source.url == Job.source_url, unblocked(Source.host),
              ((Job.ingestion_method == "government_manual") & (Source.kind == "official")
-              & (((Source.url == GOA) & Source.permission.has(Permission.evidence_url == GOA_POLICY))
+              & (written | ((Source.url == GOA) & Source.permission.has(Permission.evidence_url == GOA_POLICY))
+                 | ((Source.url == PORT) & (Source.host=="mumbaiport.gov.in")
+                    & Source.permission.has(Permission.evidence_url==PORT_POLICY)
+                    & (Job.source_evidence==PORT) & (Job.apply_url==PORT)
+                    & (Job.location_state=="Maharashtra")
+                    & (func.json_extract(GovernmentNotice.payload,"$.issuer")=="Mumbai Port Authority"))
                  | ((Source.url == SSB) & Source.permission.has(Permission.evidence_url == SSB_POLICY)
                     & (Job.source_evidence == SSB) & (Job.apply_url == SSB_APPLICATION))
                  | ((Source.url == PIB) & Source.permission.has(Permission.evidence_url == PIB_POLICY)
@@ -374,7 +386,7 @@ def local_eligible():
                       & Job.source_evidence.startswith(PIB + "PressReleasePage.aspx?PRID=")
                       & (Job.apply_url == "https://upsconline.nic.in/") & unblocked(literal("www.pib.gov.in"))))
                 & authorized_feed_or_api_source() & local_display_permitted())
-        ).correlate(Job).exists()
+        ).correlate(Job, GovernmentNotice).exists()
     ).correlate(Job).exists()
     company_ok = (
         select(Company.id)

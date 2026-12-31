@@ -895,3 +895,48 @@ class GovernmentReview(Record):
     attempts: Mapped[int] = mapped_column(default=0)
     due: Mapped[datetime] = mapped_column(default=now)
     processed: Mapped[datetime | None]
+
+
+class RecruitmentFile(Record):
+    """Private receipt keyed on the bytes, independent of filenames or worker lifetimes."""
+    __tablename__ = "recruitment_files"
+    fingerprint: Mapped[str] = mapped_column(unique=True)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"))
+    review_id: Mapped[int | None] = mapped_column(ForeignKey("government_reviews.id", ondelete="SET NULL"))
+    stage: Mapped[str] = mapped_column(index=True)
+    reason: Mapped[str] = mapped_column(default="")
+    permission_digest: Mapped[str | None]
+    payload: Mapped[str] = mapped_column(Text, default="{}")
+    archive: Mapped[str | None]
+    received: Mapped[datetime | None]
+    duplicates: Mapped[int] = mapped_column(default=0)
+
+
+class Campaign(Record):
+    """Local drafts and explicitly entered, aggregate campaign outcomes only."""
+    __tablename__ = "campaigns"
+    name: Mapped[str]
+    channel: Mapped[str]
+    content: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(default="draft")
+    visits: Mapped[int] = mapped_column(default=0)
+    conversions: Mapped[int] = mapped_column(default=0)
+    __table_args__ = (CheckConstraint("conversions >= 0 AND visits >= conversions"),)
+
+
+class Invite(Record):
+    __tablename__ = "member_invites"
+    owner_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"),unique=True)
+    code: Mapped[str] = mapped_column(unique=True)
+
+
+class Referral(Record):
+    __tablename__ = "member_referrals"
+    invite_id: Mapped[int] = mapped_column(ForeignKey("member_invites.id", ondelete="CASCADE"))
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"),unique=True)
+
+
+class SecurityEvent(Record):
+    __tablename__ = "security_events"
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"),index=True)
+    action: Mapped[str]

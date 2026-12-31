@@ -3,7 +3,7 @@ from collections import Counter, deque
 from datetime import datetime, timedelta, timezone
 from hashlib import scrypt, sha256
 from hmac import compare_digest
-from math import sqrt
+from math import log, sqrt
 import os
 import re
 from secrets import token_hex, token_urlsafe
@@ -18,7 +18,7 @@ from sqlalchemy.orm import joinedload
 
 from ..common import DB
 from ..database import now
-from ..models import Article, GovernmentNotice, Job, Member, MemberSession, SandboxOrder, SupportCase, TrackedOpening
+from ..models import Invite, Referral, SecurityEvent, Article, GovernmentNotice, Job, Member, MemberSession, SandboxOrder, SupportCase, TrackedOpening
 from ..public import _is_localhost_request, _visibility_filter
 from ..schemas import Input, RecordId
 
@@ -33,6 +33,7 @@ COOKIE = "jf_local_session"
 PATH = "/api/v1/member"
 _hash_gate = Semaphore(1)
 _attempts = deque()
+_reauth = deque()
 _attempt_lock = Lock()
 
 
@@ -70,15 +71,24 @@ def operator(account: User):
 Operator = Annotated[Member, Depends(operator)]
 
 
-@router.post("/auth/{action}")
-def authenticate(action: Literal["register", "login"], data: Login, db: DB, response: Response):
+class Credentials(Login):
+    invite:str=Field(default="",max_length=32)
+
+
+def limit_attempt(*, reauth=False):
+    attempts = _reauth if reauth else _attempts
     with _attempt_lock:
         t = monotonic()
-        while _attempts and _attempts[0] < t-60:
-            _attempts.popleft()
-        if len(_attempts) >= 15:
+        while attempts and attempts[0] < t-60:
+            attempts.popleft()
+        if len(attempts) >= 15:
             raise HTTPException(429, "Wait a minute before trying again")
-        _attempts.append(t)
+        attempts.append(t)
+
+
+@router.post("/auth/{action}")
+def authenticate(action: Literal["register", "login"], data: Credentials, db: DB, response: Response):
+    limit_attempt()
     email = data.email.casefold()
     user = db.scalar(select(Member).where(Member.email == email))
     salt = user.verifier.split(".")[0] if user else token_hex(16)
@@ -89,8 +99,17 @@ def authenticate(action: Literal["register", "login"], data: Login, db: DB, resp
         user = Member(email=email, verifier=digest)
         db.add(user)
         db.flush()
+        if data.invite:
+            code = db.scalar(select(Invite).join(Member,Member.id==Invite.owner_id).where(
+                Invite.code==data.invite,~Member.disabled))
+            if not code:
+                raise HTTPException(422,"Unknown local referral code")
+            db.add(Referral(invite_id=code.id,member_id=user.id))
     elif not user or user.disabled or not compare_digest(user.verifier, digest):
+        db.add(SecurityEvent(member_id=user.id if user else None,action="sign_in_denied"))
+        db.commit()
         raise HTTPException(401, "Sign-in failed")
+    db.add(SecurityEvent(member_id=user.id,action=action))
     raw = token_urlsafe(32)
     db.execute(delete(MemberSession).where(or_(MemberSession.until <= now(), MemberSession.member_id == user.id)))
     db.add(MemberSession(member_id=user.id, digest=sha256(raw.encode()).hexdigest(), until=now()+timedelta(hours=12)))
@@ -101,6 +120,7 @@ def authenticate(action: Literal["register", "login"], data: Login, db: DB, resp
 
 @router.post("/logout")
 def logout(request: Request, response: Response, db: DB, user: User):
+    db.add(SecurityEvent(member_id=user.id,action="logout"))
     db.delete(request.state.session)
     db.commit()
     response.delete_cookie(COOKIE, path=PATH)
@@ -110,6 +130,13 @@ def logout(request: Request, response: Response, db: DB, user: User):
 class Profile(Input):
     name: str = Field(default="", max_length=100)
     goal: str = Field(default="", max_length=160)
+    summary: str = Field(default="", max_length=1500)
+    projects: str = Field(default="", max_length=5000)
+    certifications: str = Field(default="", max_length=2000)
+    achievements: str = Field(default="", max_length=3000)
+    languages: str = Field(default="", max_length=600)
+    alert_country: str = Field(default="", pattern="^(?:[a-zA-Z]{2})?$")
+    alert_remote: bool = False
     education: str = Field(default="", max_length=3000)
     experience: str = Field(default="", max_length=8000)
     skills: str = Field(default="", max_length=2000)
@@ -129,6 +156,7 @@ def profile(data: Profile, db: DB, user: User):
 
 @router.post("/erase")
 def erase(data: Login, db: DB, user: User, response: Response):
+    limit_attempt(reauth=True)
     salt, saved = user.verifier.split(".")
     if user.email != data.email.casefold() or not compare_digest(saved, verifier(data.passphrase, salt)):
         raise HTTPException(403, "Reauthentication required")
@@ -152,6 +180,7 @@ def entitlement(user):
 def trial(db: DB, user: User):
     if user.trial_at or entitlement(user)["plan"] != "free":
         raise HTTPException(409, "Trial unavailable")
+    db.add(SecurityEvent(member_id=user.id,action="trial_started"))
     user.trial_at = now()
     user.plan, user.until = "premium", user.trial_at+timedelta(hours=24)
     db.commit()
@@ -182,6 +211,7 @@ def purchase(data: Checkout, db: DB, user: User):
     user.plan = data.plan
     user.until = max(now(),user.until or now()) + timedelta(days=30)
     order = SandboxOrder(member_id=user.id, amount=amount, until=user.until, **data.model_dump())
+    db.add(SecurityEvent(member_id=user.id,action="sandbox_checkout"))
     db.add(order)
     db.commit()
     return order
@@ -192,9 +222,16 @@ def refund(key: RecordId, db: DB, user: User):
     order = db.get(SandboxOrder, key)
     if not order or order.member_id != user.id:
         raise HTTPException(404, "Order unavailable")
+    return simulate_refund(db,user,order,user)
+
+
+def simulate_refund(db,user,order,actor):
     if not order.refunded_at:
         if user.until != order.until or order.until <= now():
             raise HTTPException(409, "Refund the latest active order first")
+        db.add(SecurityEvent(member_id=actor.id,action="sandbox_refund" if actor.id==user.id else "operator_refund"))
+        if actor.id!=user.id:
+            db.add(SecurityEvent(member_id=user.id,action="sandbox_refunded_by_operator"))
         order.refunded_at = now()
         user.until = order.until - timedelta(days=30)
         db.commit()
@@ -269,13 +306,17 @@ def me(db: DB, user: User, request: Request):
         tracking.append(dict(job_id=row.job_id, stage=row.stage, notes=row.notes, interview=row.interview,
                              reminder=due, available=bool(job_id)))
     alerts = []
-    if profile.notify and (profile.alerts or profile.government_alerts):
+    if profile.notify and (profile.alerts or profile.government_alerts or profile.alert_country or profile.alert_remote):
         matches = select(Job.id).where(_visibility_filter(request))
         if profile.government_alerts:
             matches = matches.join(GovernmentNotice).where(GovernmentNotice.status == "active", Job.country == "IN")
             if profile.alert_district:
                 matches = matches.where(func.lower(func.json_extract(
                     GovernmentNotice.payload, "$.district")) == profile.alert_district.strip().lower())
+        if profile.alert_country:
+            matches=matches.where(Job.country==profile.alert_country.upper())
+        if profile.alert_remote:
+            matches=matches.where(Job.work_mode=="remote")
         if profile.alerts:
             matches = matches.where(Job.title.icontains(profile.alerts, autoescape=True))
         alerts = list(db.scalars(matches.order_by(Job.created_at.desc(), Job.id.desc()).limit(8)))
@@ -300,7 +341,9 @@ def terms(value):
 def analyze(data: Analysis, user: User, db: DB, request: Request):
     """Explicitly requested local term-frequency matching. Never transmit candidate information."""
     profile = Profile.model_validate_json(user.profile)
-    cv = terms(" ".join([profile.experience, profile.skills, profile.education]))
+    resume=" ".join([profile.experience,profile.skills,profile.education,profile.summary,
+                      profile.projects,profile.certifications,profile.achievements,profile.languages])
+    cv = terms(resume)
     if not cv:
         raise HTTPException(422, "Save your skills, education or experience first")
     if not entitlement(user)["remaining"]:
@@ -315,14 +358,31 @@ def analyze(data: Analysis, user: User, db: DB, request: Request):
     recent = select(Job.id, Job.title, Job.skills, Job.job_category).where(_visibility_filter(request)).order_by(
         Job.created_at.desc()).limit(2000)
     vector = cv + terms(profile.goal)
-    length = sqrt(sum(v*v for v in vector.values()))
-    def scores():
+    # Learn term weights from the currently visible corpus only. Keep a bounded vocabulary
+    # for the member and stream the rows again inside this same transaction.
+    df=Counter()
+    size=0
+    def documents():
         for row in db.execute(recent.execution_options(yield_per=100)):
-            features = terms(" ".join((row.title, row.skills or "", row.job_category or "")))
-            dot = sum(vector[w]*n for w,n in features.items())
-            if dot:
-                yield round(100*dot/(length*sqrt(sum(n*n for n in features.values()))), 1), row.id
-    matches = [dict(score=s, job_id=i) for s,i in nlargest(10, scores())]
+            yield row.id,terms(" ".join((row.title,row.skills or "",row.job_category or "")))
+    for _,features in documents():
+        size+=1
+        df.update(features.keys())
+    def weighted(counts):
+        return {word:(1+log(n))*(1+log((1+size)/(1+df[word]))) for word,n in counts.items()}
+    query=weighted(vector)
+    length=sqrt(sum(v*v for v in query.values()))
+    def scores():
+        for job_id,words in documents():
+            shared=words.keys() & query.keys()
+            if not shared:
+                continue
+            features=weighted(words)
+            products={word:query[word]*features[word] for word in shared}
+            score=sum(products.values())/(length*sqrt(sum(v*v for v in features.values())))
+            reasons=sorted(shared,key=lambda w:(-products[w],w))[:5]
+            yield round(100*score,1),job_id,reasons
+    matches = [dict(score=s, job_id=i,reasons=why) for s,i,why in nlargest(10, scores())]
     if user.day != now().date():
         user.analyses, user.day = 0, now().date()
     user.analyses += 1
@@ -334,7 +394,22 @@ def analyze(data: Analysis, user: User, db: DB, request: Request):
     if profile.skills:
         letter += "\n\nMy relevant skills include " + profile.skills[:400] + "."
     letter += "\n\nI would welcome a conversation about your priorities for this role.\n\n" + profile.name
-    return dict(coverage=round(100*len(set(cv)&set(target))/len(target)), matched=matched, gaps=gaps,
+    checks = []
+    if not re.search(r"\d",profile.experience+profile.achievements+profile.projects):
+        checks.append("Where verifiable, describe a result with its scale or quantity.")
+    if len(resume.split())<80:
+        checks.append("Add context about relevant projects, responsibilities and outcomes.")
+    if any(len(line)>350 for line in profile.experience.splitlines()):
+        checks.append("Break long experience paragraphs into short achievement statements.")
+    if re.search(r"[│┃▏]|\t",resume):
+        checks.append("Check the reading order of column separators in a plain text export.")
+    if not profile.goal:
+        checks.append("Name the role you are targeting.")
+    # Extractive suggestions quote only the member's own evidence. Never invent achievements.
+    statements=[s.strip() for block in (profile.summary,profile.projects,profile.experience,profile.achievements) for s in block.splitlines() if len(s.strip())>=12]
+    examples=sorted((s for s in dict.fromkeys(statements) if terms(s).keys() & target.keys()),
+                    key=lambda s:-sum(query.get(w,0) for w in terms(s) if w in target))[:3]
+    return dict(examples=examples,checks=checks,words=len(resume.split()),coverage=round(100*len(set(cv)&set(target))/len(target)), matched=matched, gaps=gaps,
                 missing_sections=[key for key in ("name","education","skills","experience") if not getattr(profile,key)],
                 letter=letter, recommendations=matches,
                 questions=[f"Why are you interested in the {data.role} role?",
@@ -351,6 +426,7 @@ def document(user: User):
     from zipfile import ZipFile, ZIP_DEFLATED
     p = Profile.model_validate_json(user.profile)
     fields = ["skills","experience","education"] if p.template == "skills" else ["experience","education","skills"]
+    fields=["summary",*fields,"projects","achievements","certifications","languages"]
     lines = [p.name, user.email, p.goal]
     for field in fields:
         if getattr(p, field):
@@ -394,6 +470,7 @@ def reply(key: RecordId, data: Reply, db: DB, user: Operator):
     if not case:
         raise HTTPException(404, "Case unavailable")
     case.stage, case.response = data.stage, data.response
+    db.add(SecurityEvent(member_id=user.id,action="case_"+data.stage))
     db.commit()
     return case
 
@@ -404,6 +481,7 @@ def manage(key: RecordId, action: Literal["disable", "enable"], db: DB, user: Op
     if not target or target.operator:
         raise HTTPException(409, "Only ordinary member accounts may be managed here")
     target.disabled = action == "disable"
+    db.add(SecurityEvent(member_id=user.id,action="account_"+action))
     db.execute(delete(MemberSession).where(MemberSession.member_id == key))
     db.commit()
     return {"disabled": target.disabled}
@@ -422,6 +500,7 @@ def write(data: Draft, db: DB, user: Operator):
     item.title, item.slug, item.topic, item.body = data.title, data.slug, data.topic, data.body
     item.stage, item.release = "draft", None
     db.add(item)
+    db.add(SecurityEvent(member_id=user.id,action="article_draft"))
     db.commit()
     return item
 
@@ -444,6 +523,7 @@ def change(key: RecordId, data: Transition, db: DB, user: Operator):
         item.stage, item.release = "draft", None
     else:
         raise HTTPException(409, "Review the current draft before release")
+    db.add(SecurityEvent(member_id=user.id,action="article_"+data.action))
     db.commit()
     return item
 

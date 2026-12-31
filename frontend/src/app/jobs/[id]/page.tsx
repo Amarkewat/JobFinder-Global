@@ -1,3 +1,4 @@
+import { textOnlySource } from "@/lib/source-links";
 import { RecruitmentDetail, language } from "@/components/government";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -138,7 +139,7 @@ export default async function Detail({ params, searchParams }: { params: Promise
               Powered by Dev Global Jobs
             </a>
           )}
-          {j.source_url && j.source_name && (
+          {textOnlySource(j.source_url) ? <strong>Source · {j.source_name}</strong> : j.source_url && j.source_name && (
             <a
               className="action"
               target="_blank"

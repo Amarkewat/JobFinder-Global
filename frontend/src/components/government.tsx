@@ -1,15 +1,16 @@
+import { textOnlySource } from "@/lib/source-links";
 import Link from "next/link";
 import { ArrowUpRight, CalendarPlus, Landmark, FileText } from "lucide-react";
 import { read, type Job } from "@/lib/data";
 import { FeedRefresh } from "./feed-refresh";
 import "./government.css";
 
-type Stats = { counts: Record<string, number>; states: Record<string, number>; districts: Record<string,number>; coverage: {name:string;listings:number}[] };
+type Stats = { state_counts?:Record<string,Record<string,number>>; maharashtra?:{districts:Record<string,string>;portals:Record<string,string>}; counts: Record<string, number>; states: Record<string, number>; districts: Record<string,number>; coverage: {name:string;listings:number}[] };
 export const branches = {
   central: "Central Government", state: "State Government", banking: "Public sector banking",
   railway: "Railway", defence: "Defence", police: "Police Bharti", mpsc: "MPSC", ssc: "SSC", upsc: "UPSC",
   psu: "PSU", healthcare: "Healthcare", teaching: "Teaching", municipal: "Municipal",
-  apprenticeship: "Apprenticeships", judiciary: "Judiciary", university: "Universities", contract: "Contract",
+  talathi:"Talathi", zilla_parishad:"Zilla Parishad", education:"Education", apprenticeship: "Apprenticeships", judiciary: "Judiciary", university: "Universities", contract: "Contract",
 };
 const portals = [
   ["UPSC", "https://www.upsc.gov.in/advertisements/"], ["SSC", "https://ssc.gov.in/home/notice-board"],
@@ -56,6 +57,8 @@ export async function GovernmentBrowse({country, query}: {country: string; query
     return <Link key={label} prefetch={false} className="gov-filter" aria-current={current?"page":undefined}
       href={link(next)}>{label} <b>{number || 0}</b></Link>;
   }
+  const selectedState=active.get("state") || "";
+  const regional=data.state_counts?.[selectedState];
   const india = !country || country === "IN";
   return <section className="gov-browse" lang={lang} aria-label="Government recruitment collections">
     <FeedRefresh />
@@ -67,6 +70,7 @@ export async function GovernmentBrowse({country, query}: {country: string; query
           aria-current={lang===k?"page":undefined} href={link(params)}>{v}</Link>;
       })}
     </nav>
+    {selectedState && india && <p className="mb-2 font-semibold">{t("All India totals","संपूर्ण भारत","पूरे भारत के आँकड़े")}</p>}
     <div className="gov-summary"><Landmark size={24} />
       <strong>{counts.notices || 0} {t("recruitment notices","भरती जाहिराती","भर्ती सूचनाएँ")}</strong>
       <span>{counts.unique_posts || 0} {t("distinct post names","वेगवेगळी पदनावे","अलग पदनाम")}</span>
@@ -82,6 +86,10 @@ export async function GovernmentBrowse({country, query}: {country: string; query
       {Object.entries(names).map(([key,name])=>chip(name,counts[key],"recruitment",key))}
       {chip(t("Closing soon","अंतिम तारीख जवळ","जल्द समाप्त"),counts.closing,"closing_soon","true")}
     </div>
+    {india && regional && <aside className="panel p-4 mt-4">
+      <strong>{selectedState} · {regional.notices} {t("recruitment notices","भरती जाहिराती","भर्ती सूचनाएँ")}</strong>
+      <p>{regional.posts} {t("post entries","पद नोंदी","पद प्रविष्टियाँ")} · {regional.vacancies} {t("disclosed vacancies","जाहीर जागा","घोषित रिक्तियाँ")} · {t("Notices without a vacancy count","जागांची संख्या उपलब्ध नसलेल्या जाहिराती","रिक्तियों की संख्या के बिना सूचनाएँ")} · {regional.undisclosed}</p>
+    </aside>}
     {india && active.get("state")==="Maharashtra" && !states.Maharashtra &&
       <aside className="panel p-4 mt-4">
         <p>{t("No verified Maharashtra listings in the local index. Check these official recruitment pages directly.",
@@ -96,6 +104,20 @@ export async function GovernmentBrowse({country, query}: {country: string; query
         </div>
       </aside>}
     <div className="gov-options">
+      {india && data.maharashtra && <details><summary>{t("Maharashtra directory","महाराष्ट्र जिल्हे","महाराष्ट्र के ज़िले")}</summary>
+        <p className="mt-3">{t("Official links open separately. Counts show verified local results only.","अधिकृत दुवे स्वतंत्रपणे उघडतील. संख्या स्थानिक जाहिरातींची आहे.","आधिकारिक लिंक अलग खुलेंगे। संख्या स्थानीय सूचनाओं की है।")}</p>
+        <div className="gov-links">{Object.entries(data.maharashtra.portals).map(([name,url])=>
+          <a className="action" target="_blank" rel="noopener noreferrer" key={name} href={url}>{name} ↗</a>)}</div>
+        <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 mt-4">
+          {Object.entries(data.maharashtra.districts).sort(([a],[b])=>a.localeCompare(b)).map(([name,url])=>{
+            const params=new URLSearchParams(base);
+            params.set("state","Maharashtra");params.set("district",name);
+            return <div key={name} className="panel flex justify-between items-center px-3 py-2 gap-2">
+              <Link prefetch={false} href={link(params)}>{name} · {districts[name]||0}</Link>
+              <a className="action" target="_blank" rel="noopener noreferrer" href={url} aria-label={name+" official website"}>↗</a></div>;
+          })}
+        </div>
+      </details>}
       <details><summary>{t("By qualification","पात्रतेनुसार","योग्यता के अनुसार")}</summary>
         <div className="gov-links">{["10th Pass","12th Pass","ITI","Diploma","Graduate","Postgraduate","PhD"].map(q=>chip(q,counts[q],"qualification",q))}</div>
       </details>
@@ -128,22 +150,28 @@ export function RecruitmentDetail({job, lang="en"}: {job: Job; lang?:string}) {
   const r = job.recruitment;
   if (!r) return null;
   const unknown=t("Not confirmed","पुष्टी बाकी","पुष्टि बाकी");
+  const textOnly=textOnlySource(job.source_url);
   const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JobFinder//Recruitment//EN","BEGIN:VEVENT",
     "UID:jobfinder-"+job.id+"@localhost","DTSTAMP:"+new Date().toISOString().replaceAll(/[-:]/g,"").slice(0,15)+"Z",
     "DTSTART;VALUE=DATE:"+r.deadline.replaceAll("-",""),"SUMMARY:Application deadline - "+job.title.replace(/[\r\n,;\\]/g," "),
-    "URL:"+job.apply_url,"BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:Application closes tomorrow",
+    ...(textOnly?[]:["URL:"+job.apply_url]),"BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:Application closes tomorrow",
     "END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
   return <section className="gov-detail" lang={lang}>
     <h2>{t("Recruitment overview","भरतीचा आढावा","भर्ती का विवरण")}</h2>
     <p>{r.evidence}</p>
     <p>{t("Check residency, language and registration requirements in the official notice.",
       "अधिकृत जाहिरातीत निवास, भाषा व नोंदणीच्या अटी तपासा.","आधिकारिक सूचना में निवास, भाषा और पंजीकरण की शर्तें देखें।")}</p>
-    <div className="gov-links my-4">
+    {textOnly ? <div className="my-4">
+      <strong>{r.issuer}</strong>
+      <p>{t("Open the official Mumbai Port Authority website. Choose People & Career → Jobs → Advertisements. Find the advertisement number below and check the full instructions before applying.",
+        "मुंबई बंदर प्राधिकरणाच्या अधिकृत संकेतस्थळावर People & Career → Jobs → Advertisements मध्ये जाहिरात क्रमांक शोधा. अर्ज करण्यापूर्वी सर्व सूचना वाचा.",
+        "मुंबई पत्तन प्राधिकरण की आधिकारिक वेबसाइट पर People & Career → Jobs → Advertisements में विज्ञापन संख्या खोजें। आवेदन से पहले पूरा नोटिस पढ़ें।")}</p>
+    </div> : <div className="gov-links my-4">
       <a className="btn primary" target="_blank" rel="noopener noreferrer" href={job.apply_url}>{job.apply_url==="https://recruitment.ssb.gov.in/notificationUrl" ? t("Application instructions","अर्जाच्या सूचना","आवेदन निर्देश") : t("Apply online","ऑनलाइन अर्ज","ऑनलाइन आवेदन")} <ArrowUpRight size={17}/></a>
       <a className="btn" target="_blank" rel="noopener noreferrer" href={r.pdf}><FileText size={16}/>{t("Official notification","अधिकृत जाहिरात","आधिकारिक सूचना")}</a>
       {r.amendment_pdf && <a className="action" target="_blank" rel="noopener noreferrer" href={r.amendment_pdf}>Official amendment ↗</a>}
       <a className="action" target="_blank" rel="noopener noreferrer" href={r.website}>{t("Official website","अधिकृत संकेतस्थळ","आधिकारिक वेबसाइट")} ↗</a>
-    </div>
+    </div>}
     <h2>{t("Important dates","महत्त्वाच्या तारखा","महत्वपूर्ण तिथियाँ")}</h2>
     <dl className="gov-dates">{[[t("Notice issued","प्रसिद्धी दिनांक","प्रकाशन तिथि"),r.posted],[t("Opens","अर्ज सुरू","आवेदन शुरू"),r.start],[t("Apply by","अंतिम दिनांक","अंतिम तिथि"),r.deadline],[t("Exam","परीक्षा","परीक्षा"),r.exam]].map(([key,value])=>
       <div key={key}><dt>{key}</dt><dd>{date(lang,value)}</dd></div>)}</dl>

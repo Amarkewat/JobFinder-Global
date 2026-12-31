@@ -17,14 +17,17 @@ from ..discovery.job_importer import try_activate_local_job
 from ..models import AppSettings, Company, GovernmentNotice, GovernmentReview, Job, Source
 from ..review import log
 from ..safety import is_host_blocked, local_display_permitted, manual_local_display_permitted, website
-from .registry import GOA, GOA_POLICY, TAX, TAX_POLICY, PIB, PIB_POLICY, PIB_RSS, PIB_FEEDS, SSB, SSB_APPLICATION, SSB_POLICY
+from .maharashtra import WRITTEN, DISTRICTS
+from .registry import PORT, PORT_POLICY, GOA, GOA_POLICY, TAX, TAX_POLICY, PIB, PIB_POLICY, PIB_RSS, PIB_FEEDS, SSB, SSB_APPLICATION, SSB_POLICY
 
 TAGS = {"central", "state", "psu", "banking", "railway", "defence", "police", "teaching",
         "healthcare", "judiciary", "municipal", "apprenticeship", "contract", "university",
-        "mpsc", "ssc", "upsc"}
+        "mpsc", "ssc", "upsc", "talathi", "zilla_parishad", "education"}
 DEGREES = {"10th Pass", "12th Pass", "ITI", "Diploma", "Graduate", "Postgraduate", "PhD"}
 # Never accept an issuer, employer or application domain solely from extracted text.
 PROFILES = {
+    PORT: ("Mumbai Port Authority", "Maharashtra", "central", PORT_POLICY, "https://mumbaiport.gov.in/",
+           {"mumbaiport.gov.in"}),
     GOA: ("Goa Staff Selection Commission", "Goa", "state", GOA_POLICY, "https://gssc.goa.gov.in/",
           {"gssc.goa.gov.in", "cbes.goa.gov.in"}),
     SSB: ("Sashastra Seema Bal", None, "central", SSB_POLICY, "https://recruitment.ssb.gov.in/",
@@ -123,12 +126,26 @@ class Notice(Strict):
         return self
 
 
+def profile(src):
+    if src.url in WRITTEN:
+        issuer, group, _, _ = WRITTEN[src.url]
+        return issuer, "Maharashtra", group, src.permission.evidence_url, "https://"+src.host+"/", {src.host}
+    return PROFILES[src.url]
+
+
 def permitted(db, src):
-    if not src or src.url not in PROFILES or src.host != urlsplit(src.url).hostname:
+    if not src or not src.permission or src.host != urlsplit(src.url).hostname:
         return False
-    rights = manual_local_display_permitted() if src.url in (GOA, PIB, SSB) else local_display_permitted()
+    if src.url in WRITTEN:
+        p = src.permission
+        if (src.kind != "official" or src.country != "IN" or src.permitted_method != "manual_only"
+                or p.evidence_quality != "explicit_written" or p.collection_allowed or not p.attribution_requirements):
+            return False
+    elif src.url not in PROFILES:
+        return False
+    rights = manual_local_display_permitted() if src.url in (GOA, PIB, SSB, PORT) or src.url in WRITTEN else local_display_permitted()
     return bool(src.enabled and src.status == "approved" and src.permission
-                and src.permission.evidence_url == PROFILES[src.url][3]
+                and src.permission.evidence_url == profile(src)[3]
                 and not is_host_blocked(db, src.host)
                 and db.scalar(select(Source.id).where(Source.id == src.id, rights)))
 
@@ -138,7 +155,13 @@ def validate(db, src, doc):
         raise ValueError("Amendment metadata is managed by the notice queue")
     if not permitted(db, src):
         raise ValueError("No current private grant for this issuer")
-    issuer, state, group, _, homepage, hosts = PROFILES[src.url]
+    issuer, state, group, _, homepage, hosts = profile(src)
+    if src.url in WRITTEN:
+        _, _, expected, tag = WRITTEN[src.url]
+        if (tag not in doc.tags or (expected and doc.district != expected)
+                or (doc.district and doc.district not in DISTRICTS) or not doc.document_hash
+                or any(urlsplit(u).query for u in (doc.pdf,doc.application or doc.pdf))):
+            raise ValueError("Check written grant, document hash, district, category and exact official routes")
     if (doc.issuer != issuer or doc.website != homepage or (state and state != doc.state)
             or doc.country != "IN" or doc.posted > datetime.now(IST).date()):
         raise ValueError("Issuer, jurisdiction, website or date mismatch")
@@ -154,6 +177,13 @@ def validate(db, src, doc):
                 or doc.application not in (None, "https://upsconline.nic.in/")
                 or set(doc.tags) != {"upsc", "central"} or doc.state or doc.district):
             raise ValueError("Only reviewed UPSC bulletins and the official application portal")
+    elif src.url == PORT:
+        # This shared first-party board carries other employers too. Reject cross-posts,
+        # personal redirects, unrelated agencies and unnumbered announcements.
+        if (doc.pdf != PORT or doc.application not in (None, PORT) or doc.district
+                or not re.fullmatch(r"GAD/P/RECT-[^/\s]{1,26}/[0-9]{3,6}",doc.advertisement)
+                or not set(doc.tags) <= {"central","healthcare"}):
+            raise ValueError("Only numbered Mumbai Port Authority recruitment on the official board")
     elif src.url == SSB:
         if (doc.pdf != SSB or doc.application not in (None, SSB_APPLICATION)
                 or doc.state or doc.district or not re.search(r"(^|/)SSB/",doc.advertisement,re.I)):
@@ -239,7 +269,7 @@ def process(db, row):
         if doc.action != "new":
             raise ValueError("Unmatched amendment")
         # SSB's first-party board uses a shared URL for individually numbered notices.
-        if src.url != SSB and db.scalar(select(GovernmentNotice.id).where(
+        if src.url not in (SSB,PORT) and db.scalar(select(GovernmentNotice.id).where(
                 func.json_extract(GovernmentNotice.payload, "$.pdf") == doc.pdf)):
             raise ValueError("Notification URL already in use")
         company = db.scalar(select(Company).where(Company.name == doc.issuer))
@@ -254,7 +284,7 @@ def process(db, row):
             db.add(company)
         job = Job(company=company, source=src, state="pending", visibility_scope="private_local",
                   work_mode="unknown", is_fresher=False,
-                  ingestion_method="government_manual" if src.url in (GOA, PIB, SSB) else "government_rss")
+                  ingestion_method="government_manual" if src.url in (GOA, PIB, SSB, PORT) or src.url in WRITTEN else "government_rss")
         record = GovernmentNotice(identity=key, job=job, status="active")
         db.add(record)
     if doc.start and doc.start > datetime.now(IST).date():

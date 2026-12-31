@@ -111,6 +111,7 @@ def company_visibility(request, scope):
 
 
 def listing(job: Job) -> dict:
+    from .government.registry import PORT
     recruitment = None
     if job.visibility_scope == "private_local" and job.ingestion_method in ("government_manual","government_rss") and job.notice:
         recruitment = json.loads(job.notice.payload)
@@ -164,7 +165,7 @@ def listing(job: Job) -> dict:
         # Private or automated releases display generated factual summaries + source attribution.
         "description": job.generated_summary if (job.source_references or job.visibility_scope == "private_local") and job.generated_summary else job.description,
         "discovered_at": job.created_at,
-        "attribution_url": job.apply_url if job.ingestion_method in ("public_api", "scheduled_api") else job.source_url,
+        "attribution_url": None if job.source_url == PORT else job.apply_url if job.ingestion_method in ("public_api", "scheduled_api") else job.source_url,
         "is_local_only": job.visibility_scope == "private_local",
         "company_name": job.company.name,
         "sector": sector_label(job.company),

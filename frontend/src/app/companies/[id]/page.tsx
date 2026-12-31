@@ -1,3 +1,4 @@
+import { textOnlySource } from "@/lib/source-links";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -35,7 +36,7 @@ export default async function CompanyPage({
   const data = await read<Page<Job>>(
     "jobs?company_id=" + id + "&page=" + pageNumber((await searchParams).page),
   );
-  const verifiedWebsite = c.website && c.website_status === "verified" ? c.website : null;
+  const verifiedWebsite = c.website && !textOnlySource(c.website) && c.website_status === "verified" ? c.website : null;
   const activeCount = c.active_vacancies_count ?? 0;
   const displayStatus =
     activeCount > 0 ? "actively_hiring" : c.website_status === "verified" ? "verified" : "discovered";
